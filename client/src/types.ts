@@ -236,3 +236,98 @@ export interface GlobalSearchResult {
   employees: Array<{ id: number; employee_no: string; full_name: string; department: string; branch: string; title: string }>;
   inventory: Array<{ id: number; sku: string; name: string; quantity: number; unit: string; min_quantity: number; branch: string }>;
 }
+
+export interface AuditSession {
+  id: number;
+  title: string;
+  branch: string;
+  status: 'active' | 'completed';
+  started_by: string;
+  started_at: string;
+  completed_at: string | null;
+  notes: string;
+  total_items: number;
+  verified_count: number;
+  missing_count: number;
+  pending_count: number;
+}
+
+export interface AuditItem {
+  id: number;
+  session_id: number;
+  asset_id: number;
+  status: 'pending' | 'verified' | 'missing';
+  checked_by: string;
+  checked_at: string | null;
+  note: string;
+  asset_code: string;
+  asset_name: string;
+  asset_brand: string;
+  asset_serial: string;
+  asset_location: string;
+  asset_branch: string;
+  asset_image: string;
+  assigned_employee_name: string | null;
+}
+
+export interface AuditDetail extends Omit<AuditSession, 'total_items' | 'verified_count' | 'missing_count' | 'pending_count'> {
+  items: AuditItem[];
+}
+
+export interface AssetRequest {
+  id: number;
+  requester_name: string;
+  requester_email: string;
+  department: string;
+  type: 'asset' | 'consumable' | 'license' | 'maintenance';
+  title: string;
+  quantity: number;
+  urgency: 'low' | 'normal' | 'high';
+  status: 'pending' | 'approved' | 'rejected';
+  reason: string;
+  manager_note: string;
+  decided_by: string;
+  created_at: string;
+  decided_at: string | null;
+}
+
+export interface SoftwareLicense {
+  id: number;
+  name: string;
+  vendor: string;
+  category: string;
+  seats_total: number;
+  seats_used: number;
+  annual_cost: number;
+  billing_cycle: string;
+  renewal_date: string;
+  license_key: string;
+  owner_department: string;
+  notes: string;
+  daysLeft: number | null;
+}
+
+export interface Supplier {
+  id: number;
+  name: string;
+  category: string;
+  contact_name: string;
+  email: string;
+  phone: string;
+  tax_no: string;
+  city: string;
+  website: string;
+  notes: string;
+  asset_count: number;
+  total_spend: number;
+  stock_count: number;
+}
+
+export interface SystemStatus {
+  status: string;
+  nodeVersion: string;
+  uptimeSeconds: number;
+  memoryMb: number;
+  dbSizeKb: number;
+  counts: Record<string, number>;
+}

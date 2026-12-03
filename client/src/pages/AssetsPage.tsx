@@ -16,6 +16,7 @@ import type { Asset } from '../types';
 import { api, formatTRY } from '../api';
 import { AssetStatusBadge } from '../components/Badge';
 import { ConfirmModal, Modal } from '../components/Modal';
+import { CsvImportModal } from '../components/CsvImportModal';
 import { useToast } from '../components/Toast';
 
 const CATEGORIES = [
@@ -51,6 +52,7 @@ export function AssetsPage({
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [addOpen, setAddOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Asset | null>(null);
   const [bulkAction, setBulkAction] = useState<'retire' | 'delete' | null>(null);
   const [saving, setSaving] = useState(false);
@@ -246,8 +248,17 @@ export function AssetsPage({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
           >
             <Download className="w-3.5 h-3.5" />
-            CSV
+            CSV İndir
           </a>
+          {isAdmin && (
+            <button
+              onClick={() => setImportOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-blue-500/50 transition cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5 text-blue-500" />
+              CSV İçe Aktar
+            </button>
+          )}
           {isAdmin && (
             <button
               onClick={() => setAddOpen(true)}
@@ -718,6 +729,12 @@ export function AssetsPage({
         confirmLabel={bulkAction === 'retire' ? 'Hurdaya Ayır' : 'Seçilenleri Sil'}
         danger={bulkAction === 'delete'}
         loading={saving}
+      />
+
+      <CsvImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={onRefresh}
       />
     </div>
   );

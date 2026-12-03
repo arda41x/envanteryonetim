@@ -2,7 +2,10 @@ import type {
   ActivityLog,
   Asset,
   AssetDetail,
+  AssetRequest,
   Assignment,
+  AuditDetail,
+  AuditSession,
   AuthUser,
   CompanySettings,
   DashboardData,
@@ -12,7 +15,10 @@ import type {
   InventoryItem,
   MaintenanceRecord,
   NotificationItem,
-  StockMovement
+  SoftwareLicense,
+  StockMovement,
+  Supplier,
+  SystemStatus
 } from './types';
 
 const TOKEN_KEY = 'varlikpro_token';
@@ -147,7 +153,71 @@ export const api = {
     }),
 
   getDepreciationReport: () => request<DepreciationRow[]>('/api/reports/depreciation'),
-  getLogs: () => request<ActivityLog[]>('/api/logs')
+  getLogs: () => request<ActivityLog[]>('/api/logs'),
+
+  // Bulk CSV Import
+  importAssets: (rows: Array<Record<string, unknown>>) =>
+    request<{ imported: number; skipped: number; errors: string[] }>('/api/assets/import', {
+      method: 'POST',
+      body: JSON.stringify({ rows })
+    }),
+
+  // Physical Audits
+  getAudits: () => request<AuditSession[]>('/api/audits'),
+  getAuditDetail: (id: number) => request<AuditDetail>(`/api/audits/${id}`),
+  createAudit: (body: { title: string; branch: string; notes?: string }) =>
+    request<{ id: number }>('/api/audits', { method: 'POST', body: JSON.stringify(body) }),
+  checkAuditItem: (
+    sessionId: number,
+    body: { asset_id?: number; code?: string; status: 'verified' | 'missing' | 'pending'; note?: string }
+  ) =>
+    request<{ ok: boolean; asset_id: number; status: string }>(`/api/audits/${sessionId}/check`, {
+      method: 'POST',
+      body: JSON.stringify(body)
+    }),
+  completeAudit: (id: number) =>
+    request<{ ok: boolean }>(`/api/audits/${id}/complete`, { method: 'POST' }),
+
+  // Requests
+  getRequests: () => request<AssetRequest[]>('/api/requests'),
+  createRequest: (body: {
+    requester_name?: string;
+    department: string;
+    type: 'asset' | 'consumable' | 'license' | 'maintenance';
+    title: string;
+    quantity?: number;
+    urgency?: 'low' | 'normal' | 'high';
+    reason?: string;
+  }) => request<AssetRequest>('/api/requests', { method: 'POST', body: JSON.stringify(body) }),
+  decideRequest: (id: number, body: { status: 'approved' | 'rejected'; manager_note?: string }) =>
+    request<AssetRequest>(`/api/requests/${id}/decide`, {
+      method: 'POST',
+      body: JSON.stringify(body)
+    }),
+
+  // Software Licenses
+  getLicenses: () => request<SoftwareLicense[]>('/api/licenses'),
+  createLicense: (body: Partial<SoftwareLicense>) =>
+    request<SoftwareLicense>('/api/licenses', { method: 'POST', body: JSON.stringify(body) }),
+  updateLicense: (id: number, body: Partial<SoftwareLicense>) =>
+    request<SoftwareLicense>(`/api/licenses/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deleteLicense: (id: number) =>
+    request<{ ok: boolean }>(`/api/licenses/${id}`, { method: 'DELETE' }),
+
+  // Suppliers
+  getSuppliers: () => request<Supplier[]>('/api/suppliers'),
+  createSupplier: (body: Partial<Supplier>) =>
+    request<Supplier>('/api/suppliers', { method: 'POST', body: JSON.stringify(body) }),
+  deleteSupplier: (id: number) =>
+    request<{ ok: boolean }>(`/api/suppliers/${id}`, { method: 'DELETE' }),
+
+  // System Health & Backup/Restore
+  getSystemStatus: () => request<SystemStatus>('/api/system/status'),
+  restoreBackup: (payload: unknown) =>
+    request<{ ok: boolean; restoredAssets: number }>('/api/restore', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    })
 };
 
 export function formatTRY(amount: number): string {

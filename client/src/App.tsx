@@ -5,8 +5,11 @@ import {
   Building2,
   Calculator,
   ClipboardCheck,
+  ClipboardList,
   Globe,
   History,
+  Inbox,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -16,6 +19,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Store,
   Sun,
   Users,
   Wrench,
@@ -25,6 +29,7 @@ import { api, getAuthToken, setAuthToken } from './api';
 import type {
   ActivityLog,
   Asset,
+  AssetRequest,
   Assignment,
   AuthUser,
   CompanySettings,
@@ -32,7 +37,9 @@ import type {
   Employee,
   InventoryItem,
   MaintenanceRecord,
-  NotificationItem
+  NotificationItem,
+  SoftwareLicense,
+  Supplier
 } from './types';
 import { LandingPage } from './pages/LandingPage';
 import { AuthPage } from './pages/AuthPage';
@@ -42,6 +49,10 @@ import { AssignmentsPage } from './pages/AssignmentsPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { MaintenancePage } from './pages/MaintenancePage';
 import { EmployeesPage } from './pages/EmployeesPage';
+import { AuditsPage } from './pages/AuditsPage';
+import { RequestsPage } from './pages/RequestsPage';
+import { LicensesPage } from './pages/LicensesPage';
+import { SuppliersPage } from './pages/SuppliersPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { LogsPage } from './pages/LogsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -57,13 +68,17 @@ const NAV_GROUPS = [
       { id: 'dashboard', label: 'Genel Bakış', icon: LayoutDashboard },
       { id: 'assets', label: 'Demirbaşlar', icon: Package },
       { id: 'assignments', label: 'Zimmetler', icon: ClipboardCheck },
-      { id: 'inventory', label: 'Sarf & Stok', icon: Boxes }
+      { id: 'inventory', label: 'Sarf & Stok', icon: Boxes },
+      { id: 'licenses', label: 'Yazılım Lisansları', icon: KeyRound }
     ]
   },
   {
     title: 'Operasyon & Finans',
     items: [
+      { id: 'audits', label: 'Fiziksel Sayım', icon: ClipboardList },
+      { id: 'requests', label: 'Talepler & Onay', icon: Inbox },
       { id: 'maintenance', label: 'Bakım & Servis', icon: Wrench },
+      { id: 'suppliers', label: 'Tedarikçiler', icon: Store },
       { id: 'employees', label: 'Personel', icon: Users },
       { id: 'reports', label: 'Amortisman & Rapor', icon: Calculator }
     ]
@@ -102,6 +117,9 @@ export default function App() {
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [maintenance, setMaintenance] = useState<MaintenanceRecord[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [requests, setRequests] = useState<AssetRequest[]>([]);
+  const [licenses, setLicenses] = useState<SoftwareLicense[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
@@ -148,7 +166,7 @@ export default function App() {
   const refreshAll = useCallback(async () => {
     setError('');
     try {
-      const [set, dash, ast, asg, inv, mnt, emp, lg, notifs] = await Promise.all([
+      const [set, dash, ast, asg, inv, mnt, emp, reqs, lics, sups, lg, notifs] = await Promise.all([
         api.getSettings(),
         api.getDashboard(selectedBranch),
         api.getAssets(),
@@ -156,6 +174,9 @@ export default function App() {
         api.getInventory(),
         api.getMaintenance(),
         api.getEmployees(),
+        api.getRequests(),
+        api.getLicenses(),
+        api.getSuppliers(),
         api.getLogs(),
         api.getNotifications()
       ]);
@@ -166,6 +187,9 @@ export default function App() {
       setInventory(inv);
       setMaintenance(mnt);
       setEmployees(emp);
+      setRequests(reqs);
+      setLicenses(lics);
+      setSuppliers(sups);
       setLogs(lg);
       setNotifications(notifs);
     } catch (err) {
@@ -231,6 +255,7 @@ export default function App() {
   const isAdmin = !user || user.role === 'admin';
   const lowStockCount = dashboard?.inventoryStats.lowStockCount ?? 0;
   const activeMaintCount = dashboard?.totals.maintenanceCount ?? 0;
+  const pendingReqCount = requests.filter((r) => r.status === 'pending').length;
   const currentTitle = ALL_NAV.find((n) => n.id === activeTab)?.label ?? 'Genel Bakış';
 
   const SidebarContent = (
@@ -332,6 +357,17 @@ export default function App() {
                           }`}
                         >
                           {activeMaintCount}
+                        </span>
+                      )}
+                      {item.id === 'requests' && pendingReqCount > 0 && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
+                            active
+                              ? 'bg-white/20 text-white'
+                              : 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300'
+                          }`}
+                        >
+                          {pendingReqCount}
                         </span>
                       )}
                     </button>
@@ -588,10 +624,31 @@ export default function App() {
               onRefresh={refreshAll}
             />
           )}
+          {activeTab === 'audits' && (
+            <AuditsPage isAdmin={isAdmin} onOpenAsset={setDetailAssetId} />
+          )}
+          {activeTab === 'requests' && (
+            <RequestsPage
+              requests={requests}
+              user={user}
+              isAdmin={isAdmin}
+              onRefresh={refreshAll}
+            />
+          )}
+          {activeTab === 'licenses' && (
+            <LicensesPage licenses={licenses} isAdmin={isAdmin} onRefresh={refreshAll} />
+          )}
+          {activeTab === 'suppliers' && (
+            <SuppliersPage suppliers={suppliers} isAdmin={isAdmin} onRefresh={refreshAll} />
+          )}
           {activeTab === 'reports' && <ReportsPage onOpenAsset={setDetailAssetId} />}
           {activeTab === 'logs' && <LogsPage logs={logs} />}
           {activeTab === 'settings' && isAdmin && (
-            <SettingsPage settings={settings} onSaved={(s) => setSettings(s)} />
+            <SettingsPage
+              settings={settings}
+              onSaved={(s) => setSettings(s)}
+              onRestored={refreshAll}
+            />
           )}
         </main>
       </div>

@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const crypto = require('node:crypto');
 const {
   db,
+  dbPath,
   logActivity,
   calcDepreciation,
   hashPassword,
@@ -232,6 +233,37 @@ app.get('/api/notifications', (req, res) => {
       detail: `${m.name} · ${m.vendor}`,
       targetTab: 'maintenance',
       targetId: m.id
+    });
+  }
+
+  const licenses = db.prepare('SELECT id, name, vendor, renewal_date, seats_used, seats_total FROM software_licenses').all();
+  for (const l of licenses) {
+    const end = new Date(l.renewal_date);
+    if (isNaN(end.getTime())) continue;
+    const days = Math.ceil((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    if (days <= 60) {
+      notifications.push({
+        id: `lic-${l.id}`,
+        type: days < 0 ? 'danger' : 'warning',
+        category: 'Lisans',
+        title: days < 0 ? `${l.name} süresi doldu` : `${l.name} yenilemesine ${days} gün`,
+        detail: `${l.vendor} · ${l.seats_used}/${l.seats_total} koltuk · ${l.renewal_date}`,
+        targetTab: 'licenses',
+        targetId: l.id
+      });
+    }
+  }
+
+  const pendingReqs = db.prepare("SELECT id, requester_name, title, urgency FROM requests WHERE status = 'pending'").all();
+  for (const r of pendingReqs) {
+    notifications.push({
+      id: `req-${r.id}`,
+      type: r.urgency === 'high' ? 'danger' : 'info',
+      category: 'Talep',
+      title: `Onay bekleyen talep: ${r.title}`,
+      detail: `${r.requester_name} tarafından oluşturuldu`,
+      targetTab: 'requests',
+      targetId: r.id
     });
   }
 
@@ -786,6 +818,422 @@ app.post('/api/maintenance/:id/complete', requireAdmin, (req, res) => {
   db.prepare('UPDATE assets SET status = ? WHERE id = ?').run(nextStatus, record.asset_id);
   logActivity('maintenance_done', record.asset_code, `${record.asset_name} bakımı tamamlandı`, getActor(req), record.asset_id);
   res.json({ ok: true });
+});
+
+// ---- BULK CSV ASSET IMPORT ----
+app.get('/api/export/assets-template.csv', (req, res) => {
+  const header = 'code,name,category,brand,model,serial_number,purchase_date,purchase_price,useful_life_years,warranty_end,supplier,invoice_no,branch,location,notes';
+  const sample1 = '"","Dell XPS 15 9530","Bilgisayar & IT","Dell","XPS-9530","DL-XPS-99201","2026-03-01",84500,4,"2029-03-01","Arena Bilgisayar A.Ş.","FTR-2026-01920","İstanbul Merkez","3. Kat - Yazılım","32GB RAM, 1TB SSD"';
+  const sample2 = '"","LG 27UP850 4K Monitör","Bilgisayar & IT","LG","27UP850-W","LG-27U-44102","2026-03-01",19200,5,"2028-03-01","Teknosa Kurumsal","FTR-2026-01921","Ankara Şube","Ankara - Yazılım Odası","USB-C 96W"';
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="varlikpro-import-sablon.csv"');
+  res.send('\uFEFF' + [header, sample1, sample2].join('\n'));
+});
+
+app.post('/api/assets/import', requireAdmin, (req, res) => {
+  const { rows } = req.body;
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return res.status(400).json({ error: 'İçe aktarılacak geçerli satır bulunamadı.' });
+  }
+  const settings = getSettingsMap();
+  const prefix = settings.asset_prefix || 'DMB-2026';
+  const today = new Date().toISOString().slice(0, 10);
+  const insert = db.prepare(`
+    INSERT INTO assets (
+      code, name, category, brand, model, serial_number, image_url,
+      purchase_date, purchase_price, useful_life_years, warranty_end,
+      supplier, invoice_no, branch, location, status, notes
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'available', ?)
+  `);
+
+  let imported = 0;
+  let skipped = 0;
+  const errors = [];
+
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i] || {};
+    const name = String(r.name || '').trim();
+    const brand = String(r.brand || '').trim();
+    const serial = String(r.serial_number || '').trim();
+    if (!name || !brand || !serial) {
+      skipped++;
+      errors.push(`Satır ${i + 1}: Ürün adı, marka ve seri no zorunludur.`);
+      continue;
+    }
+    try {
+      const nextNum = db.prepare('SELECT COALESCE(MAX(id), 0) + 1 AS n FROM assets').get().n;
+      const code = String(r.code || '').trim() || `${prefix}-${String(nextNum).padStart(3, '0')}`;
+      const category = String(r.category || 'Bilgisayar & IT').trim();
+      insert.run(
+        code,
+        name,
+        category,
+        brand,
+        String(r.model || '-').trim(),
+        serial,
+        defaultImageForCategory(category, name),
+        String(r.purchase_date || today).trim(),
+        Number(r.purchase_price) || 0,
+        Number(r.useful_life_years) || 4,
+        String(r.warranty_end || '').trim(),
+        String(r.supplier || '').trim(),
+        String(r.invoice_no || '').trim(),
+        String(r.branch || 'İstanbul Merkez').trim(),
+        String(r.location || 'Ana Depo').trim(),
+        String(r.notes || '').trim()
+      );
+      imported++;
+    } catch (err) {
+      skipped++;
+      errors.push(`Satır ${i + 1} (${serial}): ${String(err.message).includes('UNIQUE') ? 'Kod veya seri no zaten mevcut' : err.message}`);
+    }
+  }
+
+  if (imported > 0) {
+    logActivity('asset_create', `CSV (${imported})`, `Toplu CSV aktarımı ile ${imported} yeni demirbaş eklendi`, getActor(req));
+  }
+  res.json({ imported, skipped, errors });
+});
+
+// ---- PHYSICAL INVENTORY AUDITS (FİZİKSEL SAYIM) ----
+app.get('/api/audits', (req, res) => {
+  const sessions = db.prepare(`
+    SELECT s.*,
+      COUNT(i.id) AS total_items,
+      SUM(CASE WHEN i.status = 'verified' THEN 1 ELSE 0 END) AS verified_count,
+      SUM(CASE WHEN i.status = 'missing' THEN 1 ELSE 0 END) AS missing_count,
+      SUM(CASE WHEN i.status = 'pending' THEN 1 ELSE 0 END) AS pending_count
+    FROM audit_sessions s
+    LEFT JOIN audit_items i ON i.session_id = s.id
+    GROUP BY s.id
+    ORDER BY CASE WHEN s.status = 'active' THEN 0 ELSE 1 END, s.id DESC
+  `).all();
+  res.json(sessions);
+});
+
+app.get('/api/audits/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const session = db.prepare('SELECT * FROM audit_sessions WHERE id = ?').get(id);
+  if (!session) return res.status(404).json({ error: 'Sayım dönemi bulunamadı.' });
+  const items = db.prepare(`
+    SELECT i.*, a.code AS asset_code, a.name AS asset_name, a.brand AS asset_brand,
+           a.serial_number AS asset_serial, a.location AS asset_location, a.branch AS asset_branch,
+           a.image_url AS asset_image, e.full_name AS assigned_employee_name
+    FROM audit_items i
+    JOIN assets a ON a.id = i.asset_id
+    LEFT JOIN employees e ON e.id = a.assigned_employee_id
+    WHERE i.session_id = ?
+    ORDER BY CASE WHEN i.status = 'pending' THEN 0 WHEN i.status = 'missing' THEN 1 ELSE 2 END, a.code ASC
+  `).all(id);
+  res.json({ ...session, items });
+});
+
+app.post('/api/audits', requireAdmin, (req, res) => {
+  const { title, branch, notes } = req.body;
+  if (!title) return res.status(400).json({ error: 'Sayım dönemi başlığı zorunludur.' });
+  const targetBranch = branch || 'all';
+  const assets = targetBranch === 'all'
+    ? db.prepare("SELECT id FROM assets WHERE status != 'retired'").all()
+    : db.prepare("SELECT id FROM assets WHERE branch = ? AND status != 'retired'").all(targetBranch);
+
+  if (assets.length === 0) {
+    return res.status(400).json({ error: 'Seçilen şubede sayılacak aktif demirbaş bulunamadı.' });
+  }
+
+  const info = db.prepare(
+    'INSERT INTO audit_sessions (title, branch, status, started_by, notes) VALUES (?, ?, \'active\', ?, ?)'
+  ).run(title.trim(), targetBranch === 'all' ? 'Tüm Şubeler' : targetBranch, getActor(req), (notes || '').trim());
+
+  const sessionId = Number(info.lastInsertRowid);
+  const insItem = db.prepare('INSERT INTO audit_items (session_id, asset_id, status) VALUES (?, ?, \'pending\')');
+  assets.forEach((a) => insItem.run(sessionId, a.id));
+
+  logActivity('audit', `SAYIM-${sessionId}`, `${title.trim()} başlatıldı (${assets.length} demirbaş)`, getActor(req));
+  res.status(201).json({ id: sessionId });
+});
+
+app.post('/api/audits/:id/check', (req, res) => {
+  const sessionId = Number(req.params.id);
+  const { asset_id, code, status, note } = req.body;
+  if (!['verified', 'missing', 'pending'].includes(status)) {
+    return res.status(400).json({ error: 'Geçersiz sayım durumu.' });
+  }
+
+  let targetAssetId = asset_id ? Number(asset_id) : null;
+  if (!targetAssetId && code) {
+    let clean = String(code).trim();
+    try {
+      const parsed = JSON.parse(clean);
+      if (parsed?.code) clean = String(parsed.code);
+    } catch {
+      // plain code
+    }
+    const found = db.prepare('SELECT id FROM assets WHERE code = ? OR serial_number = ?').get(clean, clean);
+    if (!found) return res.status(404).json({ error: `"${clean}" kodlu demirbaş bulunamadı.` });
+    targetAssetId = found.id;
+  }
+
+  const item = db.prepare('SELECT * FROM audit_items WHERE session_id = ? AND asset_id = ?').get(sessionId, targetAssetId);
+  if (!item) return res.status(404).json({ error: 'Bu demirbaş seçili sayım listesinde yer almıyor.' });
+
+  db.prepare(`
+    UPDATE audit_items
+    SET status = ?, checked_by = ?, checked_at = datetime('now', 'localtime'), note = COALESCE(?, note)
+    WHERE id = ?
+  `).run(status, getActor(req), note !== undefined ? note : null, item.id);
+
+  res.json({ ok: true, asset_id: targetAssetId, status });
+});
+
+app.post('/api/audits/:id/complete', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const session = db.prepare('SELECT * FROM audit_sessions WHERE id = ?').get(id);
+  if (!session) return res.status(404).json({ error: 'Sayım dönemi bulunamadı.' });
+  db.prepare("UPDATE audit_sessions SET status = 'completed', completed_at = datetime('now', 'localtime') WHERE id = ?").run(id);
+  logActivity('audit', `SAYIM-${id}`, `${session.title} tamamlanarak kapatıldı`, getActor(req));
+  res.json({ ok: true });
+});
+
+// ---- EMPLOYEE REQUESTS & APPROVALS (TALEPLER) ----
+app.get('/api/requests', (req, res) => {
+  const rows = db.prepare(`
+    SELECT * FROM requests
+    ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, id DESC
+  `).all();
+  res.json(rows);
+});
+
+app.post('/api/requests', (req, res) => {
+  const user = getSessionUser(req);
+  const { requester_name, department, type, title, quantity, urgency, reason } = req.body;
+  if (!title || !department) return res.status(400).json({ error: 'Talep başlığı ve departman zorunludur.' });
+
+  const name = (requester_name || user?.full_name || 'Personel').trim();
+  const email = user?.email || '';
+  const info = db.prepare(`
+    INSERT INTO requests (requester_name, requester_email, department, type, title, quantity, urgency, status, reason)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+  `).run(name, email, department.trim(), type || 'asset', title.trim(), Math.max(1, Number(quantity) || 1), urgency || 'normal', (reason || '').trim());
+
+  logActivity('request', `TLP-${info.lastInsertRowid}`, `${name} yeni talep açtı: ${title.trim()}`, name);
+  res.status(201).json(db.prepare('SELECT * FROM requests WHERE id = ?').get(info.lastInsertRowid));
+});
+
+app.post('/api/requests/:id/decide', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const { status, manager_note } = req.body;
+  if (!['approved', 'rejected'].includes(status)) return res.status(400).json({ error: 'Geçersiz karar.' });
+  const existing = db.prepare('SELECT * FROM requests WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Talep bulunamadı.' });
+
+  db.prepare(`
+    UPDATE requests
+    SET status = ?, manager_note = ?, decided_by = ?, decided_at = datetime('now', 'localtime')
+    WHERE id = ?
+  `).run(status, (manager_note || '').trim(), getActor(req), id);
+
+  const verb = status === 'approved' ? 'onaylandı' : 'reddedildi';
+  logActivity('request', `TLP-${id}`, `${existing.title} (${existing.requester_name}) talebi ${verb}`, getActor(req));
+  res.json(db.prepare('SELECT * FROM requests WHERE id = ?').get(id));
+});
+
+// ---- SOFTWARE LICENSES (YAZILIM LİSANSLARI) ----
+app.get('/api/licenses', (req, res) => {
+  const rows = db.prepare('SELECT * FROM software_licenses ORDER BY renewal_date ASC').all();
+  const now = new Date();
+  res.json(rows.map((l) => {
+    const end = new Date(l.renewal_date);
+    const daysLeft = isNaN(end.getTime()) ? null : Math.ceil((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    return { ...l, daysLeft };
+  }));
+});
+
+app.post('/api/licenses', requireAdmin, (req, res) => {
+  const { name, vendor, category, seats_total, seats_used, annual_cost, billing_cycle, renewal_date, license_key, owner_department, notes } = req.body;
+  if (!name || !vendor || !renewal_date) return res.status(400).json({ error: 'Yazılım adı, sağlayıcı ve yenileme tarihi zorunludur.' });
+
+  const info = db.prepare(`
+    INSERT INTO software_licenses (name, vendor, category, seats_total, seats_used, annual_cost, billing_cycle, renewal_date, license_key, owner_department, notes)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    name.trim(), vendor.trim(), (category || 'Verimlilik').trim(),
+    Math.max(1, Number(seats_total) || 1), Math.max(0, Number(seats_used) || 0),
+    Number(annual_cost) || 0, billing_cycle || 'Yıllık', renewal_date,
+    (license_key || '').trim(), (owner_department || 'Bilgi Teknolojileri').trim(), (notes || '').trim()
+  );
+  logActivity('license', name.trim(), `${name.trim()} (${seats_total || 1} koltuk) yazılım lisansı eklendi`, getActor(req));
+  res.status(201).json(db.prepare('SELECT * FROM software_licenses WHERE id = ?').get(info.lastInsertRowid));
+});
+
+app.put('/api/licenses/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT * FROM software_licenses WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Lisans bulunamadı.' });
+  const f = req.body;
+  db.prepare(`
+    UPDATE software_licenses SET seats_used = ?, seats_total = ?, renewal_date = ?, annual_cost = ?, notes = ? WHERE id = ?
+  `).run(
+    f.seats_used !== undefined ? Math.max(0, Number(f.seats_used)) : existing.seats_used,
+    f.seats_total !== undefined ? Math.max(1, Number(f.seats_total)) : existing.seats_total,
+    f.renewal_date ?? existing.renewal_date,
+    f.annual_cost !== undefined ? Number(f.annual_cost) : existing.annual_cost,
+    f.notes ?? existing.notes,
+    id
+  );
+  res.json(db.prepare('SELECT * FROM software_licenses WHERE id = ?').get(id));
+});
+
+app.delete('/api/licenses/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT * FROM software_licenses WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Lisans bulunamadı.' });
+  db.prepare('DELETE FROM software_licenses WHERE id = ?').run(id);
+  logActivity('license', existing.name, `${existing.name} yazılım lisansı silindi`, getActor(req));
+  res.json({ ok: true });
+});
+
+// ---- SUPPLIERS (TEDARİKÇİLER) ----
+app.get('/api/suppliers', (req, res) => {
+  const vendors = db.prepare('SELECT * FROM suppliers ORDER BY name ASC').all();
+  const assetStats = db.prepare(`
+    SELECT supplier, COUNT(*) AS asset_count, COALESCE(SUM(purchase_price), 0) AS total_spend
+    FROM assets WHERE supplier != '' GROUP BY supplier
+  `).all();
+  const stockStats = db.prepare(`
+    SELECT supplier, COUNT(*) AS stock_count
+    FROM inventory_items WHERE supplier != '' GROUP BY supplier
+  `).all();
+
+  const aMap = new Map(assetStats.map((r) => [r.supplier.toLowerCase(), r]));
+  const sMap = new Map(stockStats.map((r) => [r.supplier.toLowerCase(), r]));
+
+  res.json(vendors.map((v) => {
+    const a = aMap.get(v.name.toLowerCase());
+    const s = sMap.get(v.name.toLowerCase());
+    return {
+      ...v,
+      asset_count: a?.asset_count || 0,
+      total_spend: Math.round(a?.total_spend || 0),
+      stock_count: s?.stock_count || 0
+    };
+  }));
+});
+
+app.post('/api/suppliers', requireAdmin, (req, res) => {
+  try {
+    const { name, category, contact_name, email, phone, tax_no, city, website, notes } = req.body;
+    if (!name) return res.status(400).json({ error: 'Tedarikçi firma adı zorunludur.' });
+    const info = db.prepare(`
+      INSERT INTO suppliers (name, category, contact_name, email, phone, tax_no, city, website, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(name.trim(), (category || 'IT & Donanım').trim(), (contact_name || '').trim(), (email || '').trim(), (phone || '').trim(), (tax_no || '').trim(), (city || 'İstanbul').trim(), (website || '').trim(), (notes || '').trim());
+    logActivity('supplier', name.trim(), `${name.trim()} tedarikçi rehberine eklendi`, getActor(req));
+    res.status(201).json(db.prepare('SELECT * FROM suppliers WHERE id = ?').get(info.lastInsertRowid));
+  } catch {
+    res.status(409).json({ error: 'Bu tedarikçi firma zaten kayıtlı.' });
+  }
+});
+
+app.delete('/api/suppliers/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT * FROM suppliers WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Tedarikçi bulunamadı.' });
+  db.prepare('DELETE FROM suppliers WHERE id = ?').run(id);
+  logActivity('supplier', existing.name, `${existing.name} tedarikçi rehberinden silindi`, getActor(req));
+  res.json({ ok: true });
+});
+
+// ---- SYSTEM HEALTH & JSON BACKUP / RESTORE ----
+app.get('/api/system/status', (req, res) => {
+  let dbSizeKb = 0;
+  try {
+    dbSizeKb = Math.round(fs.statSync(dbPath).size / 1024);
+  } catch {
+    dbSizeKb = 0;
+  }
+  const counts = {
+    assets: db.prepare('SELECT COUNT(*) AS c FROM assets').get().c,
+    employees: db.prepare('SELECT COUNT(*) AS c FROM employees').get().c,
+    assignments: db.prepare('SELECT COUNT(*) AS c FROM assignments').get().c,
+    inventory: db.prepare('SELECT COUNT(*) AS c FROM inventory_items').get().c,
+    licenses: db.prepare('SELECT COUNT(*) AS c FROM software_licenses').get().c,
+    suppliers: db.prepare('SELECT COUNT(*) AS c FROM suppliers').get().c,
+    requests: db.prepare('SELECT COUNT(*) AS c FROM requests').get().c,
+    audits: db.prepare('SELECT COUNT(*) AS c FROM audit_sessions').get().c,
+    users: db.prepare('SELECT COUNT(*) AS c FROM users').get().c
+  };
+  res.json({
+    status: 'healthy',
+    nodeVersion: process.version,
+    uptimeSeconds: Math.round(process.uptime()),
+    memoryMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
+    dbSizeKb,
+    counts
+  });
+});
+
+app.get('/api/backup', requireAdmin, (req, res) => {
+  const payload = {
+    version: '4.0',
+    exportedAt: new Date().toISOString(),
+    data: {
+      settings: db.prepare('SELECT * FROM settings').all(),
+      employees: db.prepare('SELECT * FROM employees').all(),
+      assets: db.prepare('SELECT * FROM assets').all(),
+      assignments: db.prepare('SELECT * FROM assignments').all(),
+      inventory_items: db.prepare('SELECT * FROM inventory_items').all(),
+      stock_movements: db.prepare('SELECT * FROM stock_movements').all(),
+      maintenance_records: db.prepare('SELECT * FROM maintenance_records').all(),
+      suppliers: db.prepare('SELECT * FROM suppliers').all(),
+      software_licenses: db.prepare('SELECT * FROM software_licenses').all(),
+      requests: db.prepare('SELECT * FROM requests').all(),
+      audit_sessions: db.prepare('SELECT * FROM audit_sessions').all(),
+      audit_items: db.prepare('SELECT * FROM audit_items').all(),
+      activity_logs: db.prepare('SELECT * FROM activity_logs').all()
+    }
+  };
+  const dateTag = new Date().toISOString().slice(0, 10);
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="varlikpro-yedek-${dateTag}.json"`);
+  res.send(JSON.stringify(payload, null, 2));
+});
+
+app.post('/api/restore', requireAdmin, (req, res) => {
+  const backup = req.body;
+  if (!backup || !backup.data || !Array.isArray(backup.data.assets)) {
+    return res.status(400).json({ error: 'Geçerli bir VarlıkPro JSON yedek dosyası değil.' });
+  }
+  try {
+    db.exec('PRAGMA foreign_keys = OFF; BEGIN TRANSACTION;');
+    const tables = [
+      'audit_items', 'audit_sessions', 'requests', 'software_licenses', 'suppliers',
+      'maintenance_records', 'stock_movements', 'inventory_items', 'assignments',
+      'assets', 'employees', 'settings', 'activity_logs'
+    ];
+    tables.forEach((t) => db.exec(`DELETE FROM ${t}`));
+
+    const insertOrder = [
+      'settings', 'employees', 'assets', 'assignments', 'inventory_items',
+      'stock_movements', 'maintenance_records', 'suppliers', 'software_licenses',
+      'requests', 'audit_sessions', 'audit_items', 'activity_logs'
+    ];
+    for (const table of insertOrder) {
+      const rows = backup.data[table];
+      if (!Array.isArray(rows) || rows.length === 0) continue;
+      const cols = Object.keys(rows[0]);
+      const placeholders = cols.map(() => '?').join(', ');
+      const stmt = db.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${placeholders})`);
+      for (const row of rows) {
+        stmt.run(...cols.map((c) => row[c] ?? null));
+      }
+    }
+    db.exec('COMMIT; PRAGMA foreign_keys = ON;');
+    logActivity('settings_update', 'Yedekleme', 'Sistem veritabanı JSON yedeğinden başarıyla geri yüklendi', getActor(req));
+    res.json({ ok: true, restoredAssets: backup.data.assets.length });
+  } catch (err) {
+    try { db.exec('ROLLBACK; PRAGMA foreign_keys = ON;'); } catch {}
+    res.status(500).json({ error: `Geri yükleme başarısız: ${err.message}` });
+  }
 });
 
 // ---- REPORTS & EXPORTS ----

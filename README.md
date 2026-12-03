@@ -12,6 +12,11 @@
 - **Zimmet & Resmi Tutanak:** Personele zimmet teslimi, özel iade formu ve kurum ayarlarıyla dinamik oluşan yazdırılabilir **Zimmet Teslim Tutanağı (PDF)**.
 - **Sarf Malzeme & Stok Hareket Tarihçesi:** Depo giriş (`+`) / çıkış (`-`), kritik stok uyarıları ve her stok kalemine ait ayrı hareket geçmişi çekmecesi.
 - **Bakım & Servis Yönetimi:** Öncelik seviyeli arıza kayıtları, servis maliyeti takibi ve bakım kapanış süreci.
+- **Fiziksel Envanter Sayımı:** Şube bazlı sayım dönemleri, QR/kod ile anında doğrulama, canlı ilerleme yüzdesi ve yazdırılabilir sayım raporu.
+- **Personel Talep & Onay Sistemi:** Çalışanların donanım/sarf/lisans talepleri ve yönetici onay/red akışı.
+- **Yazılım Lisans & Abonelik Takibi:** Koltuk doluluğu, yıllık yazılım maliyeti ve 60 günlük yenileme uyarıları.
+- **Tedarikçi Rehberi:** Firma iletişim bilgileri ve demirbaş alım hacmi toplamları.
+- **Toplu CSV İçe Aktar & JSON Yedekleme:** Hazır CSV şablonu ile toplu demirbaş aktarımı, tek tıkla JSON sistem yedeği alma/geri yükleme ve canlı sistem sağlığı paneli.
 - **Amortisman Cetveli & CSV Raporlama:** Muhasebe uyumlu amortisman tablosu, brüt/net değerleme ve Excel/CSV dışa aktarımı.
 - **Kurumsal UX:** `Ctrl+K` Global Hızlı Arama Paleti, canlı Bildirim Merkezi, Aydınlık / Karanlık Tema, Toast bildirimleri, Kurum Ayarları ve Oturum Kilit/Giriş ekranı.
 

@@ -154,6 +154,74 @@ db.exec(`
     actor TEXT DEFAULT 'Arda Kaya',
     created_at TEXT DEFAULT (datetime('now', 'localtime'))
   );
+
+  CREATE TABLE IF NOT EXISTS suppliers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT UNIQUE NOT NULL,
+    category TEXT NOT NULL DEFAULT 'IT & Donanım',
+    contact_name TEXT DEFAULT '',
+    email TEXT DEFAULT '',
+    phone TEXT DEFAULT '',
+    tax_no TEXT DEFAULT '',
+    city TEXT DEFAULT 'İstanbul',
+    website TEXT DEFAULT '',
+    notes TEXT DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now', 'localtime'))
+  );
+
+  CREATE TABLE IF NOT EXISTS software_licenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    vendor TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Verimlilik',
+    seats_total INTEGER NOT NULL DEFAULT 10,
+    seats_used INTEGER NOT NULL DEFAULT 0,
+    annual_cost REAL NOT NULL DEFAULT 0,
+    billing_cycle TEXT NOT NULL DEFAULT 'Yıllık',
+    renewal_date TEXT NOT NULL,
+    license_key TEXT DEFAULT '',
+    owner_department TEXT DEFAULT 'Bilgi Teknolojileri',
+    notes TEXT DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now', 'localtime'))
+  );
+
+  CREATE TABLE IF NOT EXISTS requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    requester_name TEXT NOT NULL,
+    requester_email TEXT DEFAULT '',
+    department TEXT NOT NULL,
+    type TEXT NOT NULL DEFAULT 'asset',
+    title TEXT NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 1,
+    urgency TEXT NOT NULL DEFAULT 'normal',
+    status TEXT NOT NULL DEFAULT 'pending',
+    reason TEXT DEFAULT '',
+    manager_note TEXT DEFAULT '',
+    decided_by TEXT DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now', 'localtime')),
+    decided_at TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS audit_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    branch TEXT NOT NULL DEFAULT 'İstanbul Merkez',
+    status TEXT NOT NULL DEFAULT 'active',
+    started_by TEXT DEFAULT 'Arda Kaya',
+    started_at TEXT DEFAULT (datetime('now', 'localtime')),
+    completed_at TEXT,
+    notes TEXT DEFAULT ''
+  );
+
+  CREATE TABLE IF NOT EXISTS audit_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL REFERENCES audit_sessions(id) ON DELETE CASCADE,
+    asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'pending',
+    checked_by TEXT DEFAULT '',
+    checked_at TEXT,
+    note TEXT DEFAULT ''
+  );
 `);
 
 function logActivity(actionType, entityName, description, actor = 'Arda Kaya', assetId = null) {
@@ -348,8 +416,75 @@ function seedIfEmpty() {
 
 seedIfEmpty();
 
+function seedV4Modules() {
+  if (db.prepare('SELECT COUNT(*) as count FROM suppliers').get().count === 0) {
+    const ins = db.prepare(
+      'INSERT INTO suppliers (name, category, contact_name, email, phone, tax_no, city, website, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    );
+    const vendors = [
+      ['Troy Kurumsal Bilişim', 'Apple & Mobil', 'Kerem Başaran', 'kurumsal@troyestore.com', '0212 319 40 10', '8610421902', 'İstanbul', 'troyestore.com', 'Yetkili Apple kurumsal iş ortağı, 24 saat yedek cihaz SLA'],
+      ['Arena Bilgisayar A.Ş.', 'IT & Donanım', 'Seda Aksoy', 'b2b@arena.com.tr', '0212 364 64 64', '0730041289', 'İstanbul', 'arena.com.tr', 'Dell, Fortinet ve sunucu altyapı distribütörü'],
+      ['İndeks Bilgisayar', 'IT & Donanım', 'Murat Koçak', 'satis@indeks.com.tr', '0212 331 21 21', '4780054192', 'İstanbul', 'index.com.tr', 'Lenovo, APC UPS ve ağ ürünleri ana tedarikçisi'],
+      ['Penta Teknoloji', 'Yazıcı & Elektronik', 'Hakan Yıldız', 'kurumsal@penta.com.tr', '0216 528 00 00', '7280119044', 'İstanbul', 'penta.com.tr', 'HP yazıcı, toner ve Epson projeksiyon çözümleri'],
+      ['Teknosa Kurumsal', 'Elektronik & Mobil', 'Duygu Erdem', 'kurumsal@teknosa.com', '0216 468 36 36', '8360144393', 'İstanbul', 'teknosa.com', 'Toplu mobil cihaz ve monitör tedariki'],
+      ['Nurus Kurumsal', 'Ofis Mobilyası', 'Cemil Karataş', 'proje@nurus.com', '0312 847 52 00', '6320048821', 'Ankara', 'nurus.com', 'Ergonomik çalışma koltukları ve ofis mobilyası (5 yıl garanti)'],
+      ['Renault Mais Filo', 'Araç & Filo', 'Okan Demir', 'filo@mais.com.tr', '0212 335 70 00', '6100028491', 'İstanbul', 'renault.com.tr', 'Şirket araçları ve periyodik yetkili servis anlaşması'],
+      ['Ofix Kurumsal', 'Sarf & Kırtasiye', 'Gamze Şen', 'destek@ofix.com', '0850 532 63 49', '6350421980', 'İstanbul', 'ofix.com', 'Aylık düzenli ofis kırtasiye ve temizlik sarf tedariki']
+    ];
+    vendors.forEach((v) => ins.run(...v));
+  }
+
+  if (db.prepare('SELECT COUNT(*) as count FROM software_licenses').get().count === 0) {
+    const ins = db.prepare(
+      'INSERT INTO software_licenses (name, vendor, category, seats_total, seats_used, annual_cost, billing_cycle, renewal_date, license_key, owner_department, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    );
+    const licenses = [
+      ['Microsoft 365 Business Premium', 'Microsoft', 'Verimlilik', 30, 26, 216000, 'Yıllık', '2027-04-15', 'M365-ENT-8841-TR', 'Bilgi Teknolojileri', 'Exchange, Teams, Intune MDM ve Office uygulamaları'],
+      ['Adobe Creative Cloud Teams', 'Adobe', 'Tasarım', 5, 4, 142500, 'Yıllık', '2027-02-28', 'ADBE-CC-4410-PRO', 'Ürün & Tasarım', 'Photoshop, Illustrator, Premiere Pro, After Effects'],
+      ['Figma Organization', 'Figma', 'Tasarım', 6, 6, 98400, 'Yıllık', '2027-01-20', 'FIG-ORG-2026-TR', 'Ürün & Tasarım', 'Tüm koltuklar dolu — yeni tasarımcı için ek lisans gerekebilir'],
+      ['JetBrains All Products Pack', 'JetBrains', 'Geliştirme', 10, 8, 128000, 'Yıllık', '2027-06-01', 'JB-ALL-9921-DEV', 'Yazılım Mühendisliği', 'IntelliJ IDEA, WebStorm, DataGrip ve Rider'],
+      ['FortiGuard UTM Enterprise', 'Fortinet', 'Güvenlik', 1, 1, 64800, 'Yıllık', '2026-12-30', 'FGT-UTM-100F-26', 'Bilgi Teknolojileri', 'FortiGate 100F IPS/Antivirüs/Web Filter yenilemesi yaklaşıyor'],
+      ['Slack Pro Workspace', 'Salesforce', 'Verimlilik', 35, 29, 109200, 'Yıllık', '2027-01-12', 'SLK-PRO-7741-TR', 'Tüm Şirket', 'Kurumsal iç iletişim ve otomasyon entegrasyonları']
+    ];
+    licenses.forEach((l) => ins.run(...l));
+  }
+
+  if (db.prepare('SELECT COUNT(*) as count FROM requests').get().count === 0) {
+    const ins = db.prepare(
+      'INSERT INTO requests (requester_name, requester_email, department, type, title, quantity, urgency, status, reason, manager_note, decided_by, decided_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    );
+    ins.run('Ahmet Yılmaz', 'ahmet@kuzeytek.com.tr', 'Yazılım Mühendisliği', 'asset', 'İkinci 27" 4K Monitör Talebi', 1, 'normal', 'pending', 'Yeni mikroservis projesi geliştirme ortamı için ek monitör gerekiyor.', '', '', null);
+    ins.run('Zeynep Karahan', 'zeynep.karahan@kuzeytek.com.tr', 'İnsan Kaynakları', 'consumable', 'HP 59A Siyah Toner Acil Tedarik', 3, 'high', 'pending', '2. kat ortak yazıcıda toner %5 seviyesine düştü, işe alım evrakları basılacak.', '', '', null);
+    ins.run('Elif Şahin', 'elif.sahin@kuzeytek.com.tr', 'Ürün & Tasarım', 'license', 'Figma Organization Ek Koltuk', 1, 'normal', 'approved', 'Yeni başlayan UI tasarımcısı için Figma lisansı.', 'Onaylandı, BT tarafından koltuk tanımlandı.', 'Arda Kaya', '2026-11-29 14:20:00');
+    ins.run('Burak Aydın', 'burak.aydin@kuzeytek.com.tr', 'Yazılım Mühendisliği', 'consumable', 'Anker USB-C Hub (4K HDMI)', 2, 'low', 'rejected', 'Ankara ofis toplantı odası için yedek dönüştürücü.', 'Ankara IT dolabında mevcut yedek DisplayPort kablolar kullanılacak.', 'Arda Kaya', '2026-11-25 10:15:00');
+  }
+
+  if (db.prepare('SELECT COUNT(*) as count FROM audit_sessions').get().count === 0) {
+    const info = db.prepare(
+      'INSERT INTO audit_sessions (title, branch, status, started_by, notes) VALUES (?, ?, ?, ?, ?)'
+    ).run('2026 Q4 İstanbul Merkez Fiziksel Sayımı', 'İstanbul Merkez', 'active', 'Arda Kaya', 'Yıl sonu kapanışı öncesi 1., 2. ve 3. kat QR fiziksel envanter doğrulaması');
+    const sessionId = Number(info.lastInsertRowid);
+    const istAssets = db.prepare("SELECT id FROM assets WHERE branch = 'İstanbul Merkez' AND status != 'retired' ORDER BY id ASC").all();
+    const insItem = db.prepare(
+      'INSERT INTO audit_items (session_id, asset_id, status, checked_by, checked_at, note) VALUES (?, ?, ?, ?, ?, ?)'
+    );
+    istAssets.forEach((a, idx) => {
+      if (idx < 8) {
+        insItem.run(sessionId, a.id, 'verified', 'Arda Kaya', '2026-12-02 11:30:00', 'QR etiketi okutuldu, yerinde doğrulandı');
+      } else if (idx === 8) {
+        insItem.run(sessionId, a.id, 'missing', 'Can Öztürk', '2026-12-02 15:10:00', 'Belirtilen masada bulunamadı, personel izin dönüşü teyit edilecek');
+      } else {
+        insItem.run(sessionId, a.id, 'pending', '', null, '');
+      }
+    });
+  }
+}
+
+seedV4Modules();
+
 module.exports = {
   db,
+  dbPath,
   logActivity,
   calcDepreciation,
   hashPassword,
