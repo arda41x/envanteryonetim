@@ -1,34 +1,29 @@
-# EnvanterYönetim — Demirbaş ve Envanter Yönetimi Sistemi
+# VarlıkPro — Kurumsal Demirbaş ve Envanter Yönetimi Sistemi
 
-Şirket ve kurumların **demirbaşlarını** (bilgisayar, monitör, telefon, ofis mobilyası, araç vb.) ve **sarf malzeme stoklarını** (kağıt, toner, kablo, aksesuar vb.) tek merkezden yönetmesini sağlayan tam kapsamlı web uygulaması.
+Çok şubeli şirket ve kurumlar için geliştirilmiş tam kapsamlı **Demirbaş, Zimmet, Amortisman, Bakım ve Sarf Malzeme Stok Yönetimi** platformu.
 
-## Özellikler
+## Öne Çıkan Özellikler
 
-- **Özet Paneli (Dashboard):** Toplam demirbaş sayısı & değeri, zimmet/depo dağılımı, kategori bazlı grafikler, kritik stok uyarıları ve son hareketler.
-- **Demirbaş Yönetimi:** Seri numaralı varlık kaydı, otomatik demirbaş kodu (`DMB-2026-XXX`), arama/filtreleme, yazdırılabilir **Barkod / Demirbaş Etiketi** ve **Excel/CSV dışa aktarımı**.
-- **Zimmet Yönetimi:** Müsait demirbaşları personele zimmetleme, iade alma ve yazdırılabilir resmi **Zimmet Teslim Tutanağı**.
-- **Envanter & Sarf Malzeme Stokları:** Stok girişi (`+`) / çıkışı (`-`), minimum stok eşiği ve otomatik **Kritik Stok Uyarısı**.
-- **Bakım & Arıza Takibi:** Arızalı demirbaşları servise gönderme, servis maliyeti takibi ve bakım tamamlandığında otomatik kullanıma alma.
-- **Personel & Hareket Geçmişi:** Çalışan bazlı zimmet özeti ve tüm sistem hareketlerinin denetim kaydı (Audit Log).
+- **Yönetici Özet Paneli (Dashboard):** Net Defter Değeri, Brüt Aktif Maliyet, Zimmet Kullanım Oranı, Recharts interaktif Aylık Yatırım/Bakım grafiği, Durum Donut grafiği, Departman Zimmet Dağılımı, 90 günlük Garanti Takibi ve Kritik Stok uyarıları.
+- **Çok Şubeli Çalışma:** İstanbul Merkez, Ankara Şube ve İzmir Depo bazlı canlı filtreleme.
+- **Demirbaş Yönetimi & Detay Çekmecesi:** Sıralanabilir ve çoklu seçimli (toplu hurda/silme) tablo; herhangi bir satıra tıklandığında açılan çekmecede **gerçek taranabilir QR etiket**, doğrusal amortisman ve Toplam Sahip Olma Maliyeti (TCO) hesabı, tedarikçi/fatura bilgisi, garanti kalan gün sayacı, satır içi düzenleme ve tam yaşam döngüsü geçmişi.
+- **Zimmet & Resmi Tutanak:** Personele zimmet teslimi, özel iade formu ve kurum ayarlarıyla dinamik oluşan yazdırılabilir **Zimmet Teslim Tutanağı (PDF)**.
+- **Sarf Malzeme & Stok Hareket Tarihçesi:** Depo giriş (`+`) / çıkış (`-`), kritik stok uyarıları ve her stok kalemine ait ayrı hareket geçmişi çekmecesi.
+- **Bakım & Servis Yönetimi:** Öncelik seviyeli arıza kayıtları, servis maliyeti takibi ve bakım kapanış süreci.
+- **Amortisman Cetveli & CSV Raporlama:** Muhasebe uyumlu amortisman tablosu, brüt/net değerleme ve Excel/CSV dışa aktarımı.
+- **Kurumsal UX:** `Ctrl+K` Global Hızlı Arama Paleti, canlı Bildirim Merkezi, Aydınlık / Karanlık Tema, Toast bildirimleri, Kurum Ayarları ve Oturum Kilit/Giriş ekranı.
 
 ## Teknoloji Yığını
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Lucide Icons
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Recharts, QRCode, Lucide Icons
 - **Backend:** Node.js, Express 5, yerleşik SQLite (`node:sqlite`)
 
 ## Kurulum ve Çalıştırma
 
 ```bash
 npm run install:all
-npm run dev
-```
-
-- Web arayüzü: `http://localhost:5173`
-- API sunucusu: `http://localhost:3001`
-
-### Üretim (Production) Derlemesi
-
-```bash
 npm run build
 npm start
 ```
+
+Uygulama `http://localhost:3001` adresinde açılır. Geliştirme modu için `npm run dev` kullanabilirsiniz.

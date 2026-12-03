@@ -5,19 +5,27 @@ const { DatabaseSync } = require('node:sqlite');
 const dataDir = path.join(__dirname, 'data');
 fs.mkdirSync(dataDir, { recursive: true });
 
-const dbPath = path.join(dataDir, 'envanter.db');
+const dbPath = path.join(dataDir, 'envanter_v2.db');
 const db = new DatabaseSync(dbPath);
 
 db.exec('PRAGMA foreign_keys = ON;');
 
 db.exec(`
+  CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS employees (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    employee_no TEXT UNIQUE NOT NULL,
     full_name TEXT NOT NULL,
     department TEXT NOT NULL,
+    branch TEXT NOT NULL DEFAULT 'İstanbul Merkez',
     title TEXT NOT NULL,
     email TEXT NOT NULL,
     phone TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active',
     created_at TEXT DEFAULT (datetime('now', 'localtime'))
   );
 
@@ -31,7 +39,11 @@ db.exec(`
     serial_number TEXT UNIQUE NOT NULL,
     purchase_date TEXT NOT NULL,
     purchase_price REAL NOT NULL DEFAULT 0,
+    useful_life_years INTEGER NOT NULL DEFAULT 4,
     warranty_end TEXT DEFAULT '',
+    supplier TEXT DEFAULT '',
+    invoice_no TEXT DEFAULT '',
+    branch TEXT NOT NULL DEFAULT 'İstanbul Merkez',
     location TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'available',
     assigned_employee_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
@@ -60,14 +72,30 @@ db.exec(`
     min_quantity INTEGER NOT NULL DEFAULT 5,
     unit TEXT NOT NULL DEFAULT 'Adet',
     unit_price REAL NOT NULL DEFAULT 0,
+    supplier TEXT DEFAULT '',
+    branch TEXT NOT NULL DEFAULT 'İstanbul Merkez',
     location TEXT NOT NULL,
     updated_at TEXT DEFAULT (datetime('now', 'localtime'))
+  );
+
+  CREATE TABLE IF NOT EXISTS stock_movements (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id INTEGER NOT NULL REFERENCES inventory_items(id) ON DELETE CASCADE,
+    type TEXT NOT NULL,
+    amount INTEGER NOT NULL,
+    previous_qty INTEGER NOT NULL,
+    new_qty INTEGER NOT NULL,
+    department TEXT DEFAULT '',
+    reason TEXT DEFAULT '',
+    actor TEXT DEFAULT 'Arda Kaya',
+    created_at TEXT DEFAULT (datetime('now', 'localtime'))
   );
 
   CREATE TABLE IF NOT EXISTS maintenance_records (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
     issue TEXT NOT NULL,
+    priority TEXT NOT NULL DEFAULT 'normal',
     vendor TEXT NOT NULL,
     cost REAL NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'in_progress',
@@ -80,124 +108,184 @@ db.exec(`
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     action_type TEXT NOT NULL,
     entity_name TEXT NOT NULL,
+    asset_id INTEGER,
     description TEXT NOT NULL,
-    actor TEXT DEFAULT 'Yönetici',
+    actor TEXT DEFAULT 'Arda Kaya',
     created_at TEXT DEFAULT (datetime('now', 'localtime'))
   );
 `);
 
-function logActivity(actionType, entityName, description, actor = 'Yönetici') {
-  const stmt = db.prepare(
-    'INSERT INTO activity_logs (action_type, entity_name, description, actor) VALUES (?, ?, ?, ?)'
-  );
-  stmt.run(actionType, entityName, description, actor);
+function logActivity(actionType, entityName, description, actor = 'Arda Kaya', assetId = null) {
+  db.prepare(
+    'INSERT INTO activity_logs (action_type, entity_name, asset_id, description, actor) VALUES (?, ?, ?, ?, ?)'
+  ).run(actionType, entityName, assetId, description, actor);
+}
+
+function calcDepreciation(asset, maintenanceCost = 0) {
+  const price = Number(asset.purchase_price) || 0;
+  const lifeYears = Math.max(1, Number(asset.useful_life_years) || 4);
+  const purchase = new Date(asset.purchase_date);
+  const now = new Date();
+  const msInYear = 1000 * 60 * 60 * 24 * 365.25;
+  const elapsedYears = isNaN(purchase.getTime())
+    ? 0
+    : Math.max(0, (now.getTime() - purchase.getTime()) / msInYear);
+
+  const annualDepreciation = price / lifeYears;
+  const accumulatedDepreciation = Math.min(price, annualDepreciation * elapsedYears);
+  const bookValue = Math.max(0, price - accumulatedDepreciation);
+  const depreciationPercent = price > 0 ? Math.min(100, Math.round((accumulatedDepreciation / price) * 100)) : 0;
+  const remainingMonths = Math.max(0, Math.round((lifeYears - elapsedYears) * 12));
+
+  let warrantyDaysLeft = null;
+  if (asset.warranty_end) {
+    const wEnd = new Date(asset.warranty_end);
+    if (!isNaN(wEnd.getTime())) {
+      warrantyDaysLeft = Math.ceil((wEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    }
+  }
+
+  return {
+    annualDepreciation: Math.round(annualDepreciation),
+    accumulatedDepreciation: Math.round(accumulatedDepreciation),
+    bookValue: Math.round(bookValue),
+    depreciationPercent,
+    remainingMonths,
+    warrantyDaysLeft,
+    totalMaintenanceCost: Math.round(maintenanceCost),
+    totalCostOfOwnership: Math.round(price + maintenanceCost)
+  };
 }
 
 function seedIfEmpty() {
   const empCount = db.prepare('SELECT COUNT(*) as count FROM employees').get().count;
   if (empCount > 0) return;
 
+  const defaultSettings = [
+    ['company_name', 'Kuzey Teknoloji ve Danışmanlık A.Ş.'],
+    ['tax_office', 'Büyük Mükellefler V.D.'],
+    ['tax_no', '6080452198'],
+    ['address', 'Maslak Mah. Büyükdere Cad. No:245 Sarıyer / İstanbul'],
+    ['asset_prefix', 'DMB-2026'],
+    ['admin_name', 'Arda Kaya'],
+    ['admin_role', 'BT & Varlık Yöneticisi']
+  ];
+  const insertSetting = db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)');
+  defaultSettings.forEach(([k, v]) => insertSetting.run(k, v));
+
   const insertEmp = db.prepare(
-    'INSERT INTO employees (full_name, department, title, email, phone) VALUES (?, ?, ?, ?, ?)'
+    'INSERT INTO employees (employee_no, full_name, department, branch, title, email, phone) VALUES (?, ?, ?, ?, ?, ?, ?)'
   );
   const employees = [
-    ['Ahmet Yılmaz', 'Yazılım Geliştirme', 'Kıdemli Yazılım Mühendisi', 'ahmet.yilmaz@sirket.com', '0532 101 20 30'],
-    ['Zeynep Kaya', 'İnsan Kaynakları', 'İK Uzmanı', 'zeynep.kaya@sirket.com', '0533 202 30 40'],
-    ['Mehmet Demir', 'Finans & Muhasebe', 'Mali İşler Müdürü', 'mehmet.demir@sirket.com', '0534 303 40 50'],
-    ['Elif Şahin', 'Tasarım & Ürün', 'UI/UX Tasarımcı', 'elif.sahin@sirket.com', '0535 404 50 60'],
-    ['Can Öztürk', 'Bilgi İşlem (IT)', 'Sistem Yöneticisi', 'can.ozturk@sirket.com', '0536 505 60 70'],
-    ['Selin Arslan', 'Operasyon', 'Operasyon Sorumlusu', 'selin.arslan@sirket.com', '0537 606 70 80']
+    ['PRS-101', 'Ahmet Yılmaz', 'Yazılım Mühendisliği', 'İstanbul Merkez', 'Baş Yazılım Mimarı', 'ahmet.yilmaz@kuzeytek.com.tr', '0532 411 22 01'],
+    ['PRS-102', 'Zeynep Karahan', 'İnsan Kaynakları', 'İstanbul Merkez', 'İK İş Ortağı', 'zeynep.karahan@kuzeytek.com.tr', '0533 522 33 02'],
+    ['PRS-103', 'Mehmet Demirtaş', 'Finans & Muhasebe', 'İstanbul Merkez', 'Mali İşler Direktörü', 'mehmet.demirtas@kuzeytek.com.tr', '0532 633 44 03'],
+    ['PRS-104', 'Elif Şahin', 'Ürün & Tasarım', 'İstanbul Merkez', 'Kıdemli Ürün Tasarımcısı', 'elif.sahin@kuzeytek.com.tr', '0535 744 55 04'],
+    ['PRS-105', 'Can Öztürk', 'Bilgi Teknolojileri', 'İstanbul Merkez', 'Altyapı & Güvenlik Uzmanı', 'can.ozturk@kuzeytek.com.tr', '0536 855 66 05'],
+    ['PRS-106', 'Selin Arslan', 'Saha Operasyonları', 'Ankara Şube', 'Bölge Operasyon Müdürü', 'selin.arslan@kuzeytek.com.tr', '0537 966 77 06'],
+    ['PRS-107', 'Burak Aydın', 'Yazılım Mühendisliği', 'Ankara Şube', 'Frontend Ekip Lideri', 'burak.aydin@kuzeytek.com.tr', '0538 177 88 07'],
+    ['PRS-108', 'Derya Koç', 'Satış & Kurumsal İlişkiler', 'İstanbul Merkez', 'Kurumsal Satış Yöneticisi', 'derya.koc@kuzeytek.com.tr', '0539 288 99 08'],
+    ['PRS-109', 'Emre Çelik', 'Lojistik & Depo', 'İzmir Depo', 'Depo & Envanter Sorumlusu', 'emre.celik@kuzeytek.com.tr', '0530 399 10 09'],
+    ['PRS-110', 'Nazlı Yıldırım', 'Finans & Muhasebe', 'Ankara Şube', 'Bütçe ve Raporlama Uzmanı', 'nazli.yildirim@kuzeytek.com.tr', '0531 410 21 10']
   ];
   employees.forEach((e) => insertEmp.run(...e));
 
   const insertAsset = db.prepare(`
     INSERT INTO assets (
       code, name, category, brand, model, serial_number,
-      purchase_date, purchase_price, warranty_end, location,
-      status, assigned_employee_id, notes
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      purchase_date, purchase_price, useful_life_years, warranty_end,
+      supplier, invoice_no, branch, location, status, assigned_employee_id, notes
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const assets = [
-    ['DMB-2026-001', 'MacBook Pro 14" M3 Pro', 'Bilgisayar & IT', 'Apple', 'MRX33TU/A', 'C02YM4K9MD6R', '2025-02-14', 89500, '2027-02-14', 'Merkez Ofis - 3. Kat', 'assigned', 1, '18GB RAM, 512GB SSD, Türkçe Q Klavye'],
-    ['DMB-2026-002', 'Dell UltraSharp 27" 4K Monitör', 'Bilgisayar & IT', 'Dell', 'U2723QE', 'DL-U27-884120', '2025-02-14', 24900, '2028-02-14', 'Merkez Ofis - 3. Kat', 'assigned', 1, 'USB-C Hub dahili'],
-    ['DMB-2026-003', 'ThinkPad X1 Carbon Gen 11', 'Bilgisayar & IT', 'Lenovo', '21HM002FTX', 'PF4L9X21', '2024-11-05', 68000, '2026-11-05', 'Merkez Ofis - 2. Kat', 'assigned', 2, 'Windows 11 Pro lisanslı'],
-    ['DMB-2026-004', 'MacBook Air 15" M3', 'Bilgisayar & IT', 'Apple', 'MRYU3TU/A', 'C02ZN1L7Q82P', '2025-05-20', 62400, '2027-05-20', 'Merkez Ofis - 3. Kat', 'assigned', 4, 'Tasarım yazılımları kurulu'],
-    ['DMB-2026-005', 'iPhone 15 Pro 256GB (Şirket Hattı)', 'Mobil Cihaz', 'Apple', 'A3102', 'F2L99281K0P4', '2025-01-10', 74500, '2027-01-10', 'Merkez Ofis - 2. Kat', 'assigned', 3, 'Şirket GSM hattı ile teslim edildi'],
-    ['DMB-2026-006', 'HP LaserJet Pro MFP 4103fdw', 'Elektronik', 'HP', '2Z629A', 'VNC3M44109', '2024-08-18', 21800, '2026-08-18', 'Ortak Alan - 2. Kat', 'available', null, 'Ortak ağ yazıcısı, duplex tarama'],
-    ['DMB-2026-007', 'Ergonomik Fileli Yönetici Koltuğu', 'Ofis Mobilyası', 'Nurus', 'Me Too Pro', 'NRS-MT-90412', '2024-06-12', 18500, '2029-06-12', 'Merkez Ofis - 2. Kat', 'assigned', 3, 'Bel destekli, siyah kumaş'],
-    ['DMB-2026-008', 'Epson EB-FH52 Full HD Projeksiyon', 'Elektronik', 'Epson', 'V11H978040', 'EPS-9921044', '2024-04-22', 36200, '2026-04-22', 'Büyük Toplantı Odası', 'maintenance', null, 'Lamba ömrü uyarısı ve fan sesi nedeniyle serviste'],
-    ['DMB-2026-009', 'Dell Latitude 5540 Dizüstü', 'Bilgisayar & IT', 'Dell', 'LAT-5540-i7', 'DL5540-77123', '2025-09-01', 49500, '2028-09-01', 'Ana IT Deposu', 'available', null, 'Yeni personel için hazır yedek cihaz'],
-    ['DMB-2026-010', 'LG 34" UltraWide Kavisli Monitör', 'Bilgisayar & IT', 'LG', '34WN750-B', 'LG34-550912', '2025-03-15', 19750, '2027-03-15', 'Merkez Ofis - 3. Kat', 'assigned', 4, 'Tasarım masasında kurulu'],
-    ['DMB-2026-011', 'Renault Clio 1.0 TCe (34 ENM 412)', 'Araç & Ekipman', 'Renault', 'Clio Equilibre', 'VF1RJA00869421', '2024-03-10', 1120000, '2027-03-10', 'Şirket Otoparkı - B1', 'assigned', 6, 'Saha operasyonları için şirket aracı'],
-    ['DMB-2026-012', 'APC Smart-UPS 1500VA Güç Kaynağı', 'Elektronik', 'APC', 'SMT1500I', 'AS241800921', '2024-09-10', 28400, '2026-09-10', 'Sistem Odası', 'available', null, 'Sunucu kabini yedek güç kaynağı']
+    ['DMB-2026-001', 'MacBook Pro 14" M3 Pro (36GB / 1TB)', 'Bilgisayar & IT', 'Apple', 'MRX43TU/A', 'C02YM4K9MD6R', '2025-02-14', 108500, 4, '2027-02-14', 'Troy Kurumsal Bilişim', 'FTR-2025-01842', 'İstanbul Merkez', '3. Kat - Yazılım', 'assigned', 1, 'Türkçe Q klavye, 96W adaptör, AppleCare+ dahil'],
+    ['DMB-2026-002', 'Dell UltraSharp 27" 4K USB-C Hub', 'Bilgisayar & IT', 'Dell', 'U2723QE', 'DL-U27-884120', '2025-02-14', 26900, 5, '2028-02-14', 'Arena Bilgisayar A.Ş.', 'FTR-2025-01843', 'İstanbul Merkez', '3. Kat - Yazılım', 'assigned', 1, 'Çift ekran kurulumu, DP + USB-C kablo'],
+    ['DMB-2026-003', 'ThinkPad X1 Carbon Gen 12 i7', 'Bilgisayar & IT', 'Lenovo', '21KC003FTX', 'PF4L9X21', '2024-12-20', 74500, 4, '2026-12-28', 'İndeks Bilgisayar', 'FTR-2024-09412', 'İstanbul Merkez', '2. Kat - İK', 'assigned', 2, 'Windows 11 Pro OEM, 32GB RAM — garanti yakında bitiyor'],
+    ['DMB-2026-004', 'MacBook Pro 16" M3 Max', 'Bilgisayar & IT', 'Apple', 'MRW13TU/A', 'C02ZN1L7Q82P', '2025-06-18', 139000, 4, '2027-06-18', 'Troy Kurumsal Bilişim', 'FTR-2025-04410', 'İstanbul Merkez', '3. Kat - Tasarım', 'assigned', 4, 'Figma / Adobe CC tasarım iş istasyonu'],
+    ['DMB-2026-005', 'iPhone 16 Pro 256GB Titanyum', 'Mobil Cihaz', 'Apple', 'MYNH3TU/A', 'F2L99281K0P4', '2025-09-12', 84900, 3, '2027-09-12', 'Teknosa Kurumsal', 'FTR-2025-06820', 'İstanbul Merkez', '2. Kat - Yönetim', 'assigned', 3, 'Kurumsal hat + MDM profili aktif'],
+    ['DMB-2026-006', 'HP LaserJet Enterprise MFP M430f', 'Elektronik', 'HP', '3PZ55A', 'VNC3M44109', '2024-08-18', 32400, 5, '2027-01-15', 'Penta Teknoloji', 'FTR-2024-06104', 'İstanbul Merkez', '2. Kat - Ortak Alan', 'available', null, 'Departman ağ yazıcısı, kartlı baskı destekli'],
+    ['DMB-2026-007', 'Nurus Me Too Pro Yönetici Koltuğu', 'Ofis Mobilyası', 'Nurus', 'MT-PRO-BLK', 'NRS-MT-90412', '2024-06-12', 21500, 7, '2029-06-12', 'Nurus Kurumsal', 'FTR-2024-04218', 'İstanbul Merkez', '2. Kat - Finans', 'assigned', 3, 'Senkron mekanizma, 4D kolçak'],
+    ['DMB-2026-008', 'Epson EB-FH52 4000 Lümen Projeksiyon', 'Elektronik', 'Epson', 'V11H978040', 'EPS-9921044', '2024-04-22', 39800, 5, '2026-12-20', 'Penta Teknoloji', 'FTR-2024-03112', 'İstanbul Merkez', 'Yönetim Toplantı Odası', 'maintenance', null, 'Lamba ömrü uyarısı ve fan sesi nedeniyle yetkili serviste'],
+    ['DMB-2026-009', 'Dell Latitude 5550 Core Ultra 7', 'Bilgisayar & IT', 'Dell', 'LAT-5550-U7', 'DL5550-77123', '2026-02-05', 58500, 4, '2029-02-05', 'Arena Bilgisayar A.Ş.', 'FTR-2026-00511', 'İstanbul Merkez', 'IT Ana Depo - Raf 1', 'available', null, 'Yeni işe alım için kurulu yedek cihaz'],
+    ['DMB-2026-010', 'LG 38" UltraWide Curved Monitör', 'Bilgisayar & IT', 'LG', '38WR85QC-W', 'LG38-550912', '2025-07-15', 44200, 5, '2027-07-15', 'Teknosa Kurumsal', 'FTR-2025-05190', 'İstanbul Merkez', '3. Kat - Tasarım', 'assigned', 4, '90W PD USB-C bağlantılı'],
+    ['DMB-2026-011', 'Renault Megane 1.3 TCe (34 KZY 412)', 'Araç & Ekipman', 'Renault', 'Megane Touch EDC', 'VF1RFB00869421', '2024-03-10', 1380000, 5, '2027-03-10', 'Renault Mais Filo', 'FTR-2024-01902', 'Ankara Şube', 'Ankara Şube Otoparkı', 'assigned', 6, 'Saha operasyon aracı, UTTS & HGS aktif'],
+    ['DMB-2026-012', 'APC Smart-UPS 3000VA Rackmount', 'Elektronik', 'APC', 'SMT3000RMI2UC', 'AS241800921', '2024-09-10', 64500, 6, '2027-09-10', 'İndeks Bilgisayar', 'FTR-2024-07190', 'İstanbul Merkez', 'Sistem Odası - Kabin A', 'available', null, 'Sunucu kabini kesintisiz güç kaynağı'],
+    ['DMB-2026-013', 'MacBook Air 15" M3 (24GB / 512GB)', 'Bilgisayar & IT', 'Apple', 'MXD13TU/A', 'C02BK8P1W91A', '2026-01-19', 71900, 4, '2028-01-19', 'Troy Kurumsal Bilişim', 'FTR-2026-00214', 'Ankara Şube', 'Ankara - Yazılım Odası', 'assigned', 7, 'Ankara ekibi geliştirme cihazı'],
+    ['DMB-2026-014', 'iPad Pro 13" M4 + Magic Keyboard', 'Mobil Cihaz', 'Apple', 'MVX23TU/A', 'DM9Q2104KL82', '2025-11-04', 69400, 3, '2027-11-04', 'Troy Kurumsal Bilişim', 'FTR-2025-08119', 'İstanbul Merkez', '1. Kat - Satış', 'assigned', 8, 'Müşteri sunumları için tahsisli'],
+    ['DMB-2026-015', 'Zebra TC22 Kurumsal El Terminali', 'Araç & Ekipman', 'Zebra', 'TC220K-2B22', 'ZBR-2209814', '2025-08-22', 28900, 4, '2027-08-22', 'Barkod Sistemleri A.Ş.', 'FTR-2025-06233', 'İzmir Depo', 'İzmir - Mal Kabul', 'assigned', 9, '2D karekod okuyuculu depo sayım terminali'],
+    ['DMB-2026-016', 'FortiGate 100F Güvenlik Duvarı', 'Bilgisayar & IT', 'Fortinet', 'FG-100F', 'FGT100FTK24091', '2025-04-11', 96000, 5, '2028-04-11', 'Arena Bilgisayar A.Ş.', 'FTR-2025-03110', 'İstanbul Merkez', 'Sistem Odası - Kabin A', 'assigned', 5, '3 yıllık FortiGuard UTM lisanslı'],
+    ['DMB-2026-017', 'Dell PowerEdge T350 Sunucu', 'Bilgisayar & IT', 'Dell', 'PET350-XEON', 'DL-SRV-44102', '2023-09-14', 118000, 5, '2026-09-14', 'Arena Bilgisayar A.Ş.', 'FTR-2023-07401', 'İzmir Depo', 'İzmir - Sunucu Dolabı', 'maintenance', null, 'RAID kontrolcü pil uyarısı — servis bekliyor'],
+    ['DMB-2026-018', 'HP EliteBook 840 G7 (Eski Seri)', 'Bilgisayar & IT', 'HP', '840-G7-i5', '5CG04129KL', '2021-05-10', 22500, 4, '2024-05-10', 'Penta Teknoloji', 'FTR-2021-03920', 'İzmir Depo', 'İzmir - Arşiv / Hurda', 'retired', null, 'Ekonomik ömrünü tamamladı, hurda ayrımında']
   ];
   assets.forEach((a) => insertAsset.run(...a));
 
   const insertAssignment = db.prepare(`
-    INSERT INTO assignments (asset_id, employee_id, assigned_date, returned_date, status, condition_on_assign, notes)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO assignments (asset_id, employee_id, assigned_date, returned_date, status, condition_on_assign, condition_on_return, notes)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const assignments = [
-    [1, 1, '2025-02-15', null, 'active', 'Sıfır / Kutulu', 'Şarj adaptörü ve taşıma çantası ile teslim edildi'],
-    [2, 1, '2025-02-15', null, 'active', 'Sıfır / Kutulu', 'USB-C ve DisplayPort kabloları dahil'],
-    [3, 2, '2024-11-06', null, 'active', 'Sorunsuz / Çalışır Durumda', 'İK süreçleri için tahsis edildi'],
-    [4, 4, '2025-05-22', null, 'active', 'Sıfır / Kutulu', 'Figma & Adobe CC kurulu teslim'],
-    [5, 3, '2025-01-12', null, 'active', 'Sıfır / Kutulu', 'Kılıf ve şarj başlığı dahil'],
-    [7, 3, '2024-06-15', null, 'active', 'Sorunsuz', 'Yönetici odasına kuruldu'],
-    [10, 4, '2025-03-16', null, 'active', 'Sıfır / Kutulu', 'Tasarım masası kurulumu'],
-    [11, 6, '2024-03-12', null, 'active', 'Sıfır / Hasarsız', 'Ruhsat, yedek anahtar ve HGS etiketi ile teslim edildi']
+    [1, 1, '2025-02-15', null, 'active', 'Sıfır / Kutulu', null, '96W adaptör, USB-C kablo ve taşıma çantası ile teslim edildi'],
+    [2, 1, '2025-02-15', null, 'active', 'Sıfır / Kutulu', null, 'Çift ekran kolu ile masaya kuruldu'],
+    [3, 2, '2024-12-22', null, 'active', 'Sıfır / Kutulu', null, 'BitLocker şifrelemesi aktif teslim'],
+    [4, 4, '2025-06-20', null, 'active', 'Sıfır / Kutulu', null, 'Tasarım lisansları tanımlı'],
+    [5, 3, '2025-09-14', null, 'active', 'Sıfır / Kutulu', null, 'Kurumsal SIM + koruyucu kılıf dahil'],
+    [7, 3, '2024-06-15', null, 'active', 'Sorunsuz', null, 'Yönetici odasına kuruldu'],
+    [10, 4, '2025-07-16', null, 'active', 'Sıfır / Kutulu', null, 'Tasarım masası ana monitörü'],
+    [11, 6, '2024-03-12', null, 'active', 'Sıfır / Hasarsız', null, 'Ruhsat, yedek anahtar, trafik seti ve HGS ile teslim'],
+    [13, 7, '2026-01-21', null, 'active', 'Sıfır / Kutulu', null, 'Ankara şubeye kargo ile güvenli teslim'],
+    [14, 8, '2025-11-05', null, 'active', 'Sıfır / Kutulu', null, 'Apple Pencil Pro ve klavye kılıf dahil'],
+    [15, 9, '2025-08-25', null, 'active', 'Sıfır / Kutulu', null, 'Şarj istasyonu ile mal kabul masasına teslim'],
+    [16, 5, '2025-04-12', null, 'active', 'Sıfır / Kutulu', null, 'Sistem odası sorumluluğu kapsamında'],
+    [9, 10, '2026-02-10', '2026-10-05', 'returned', 'Sıfır / Kutulu', 'Sorunsuz / Formatlandı', 'Geçici proje görevi tamamlandığı için IT deposuna iade alındı']
   ];
   assignments.forEach((z) => insertAssignment.run(...z));
 
   const insertInv = db.prepare(`
-    INSERT INTO inventory_items (sku, name, category, quantity, min_quantity, unit, unit_price, location)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO inventory_items (sku, name, category, quantity, min_quantity, unit, unit_price, supplier, branch, location)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const invItems = [
-    ['SRF-001', 'A4 Fotokopi Kağıdı (80 gr, 500 Yaprak)', 'Kırtasiye', 42, 15, 'Paket', 165, 'Ana Depo - Raf A1'],
-    ['SRF-002', 'HP 151A Siyah Orijinal Toner Kartuşu', 'Yazıcı & Toner', 2, 4, 'Adet', 3850, 'IT Dolabı - Raf B2'],
-    ['SRF-003', 'Logitech M185 Kablosuz Mouse', 'IT Aksesuar', 14, 5, 'Adet', 540, 'IT Dolabı - Raf B1'],
-    ['SRF-004', 'CAT6 Ethernet Patch Kablosu (3 Metre)', 'Kablo & Bağlantı', 28, 10, 'Adet', 120, 'IT Dolabı - Raf C1'],
-    ['SRF-005', 'USB-C to HDMI 4K Dönüştürücü Adaptör', 'IT Aksesuar', 3, 5, 'Adet', 790, 'IT Dolabı - Raf B1'],
-    ['SRF-006', 'Beyaz Tahta Kalemi Seti (4 Renk)', 'Kırtasiye', 19, 8, 'Kutu', 145, 'Ana Depo - Raf A2'],
-    ['SRF-007', 'Ekran & Klavye Temizleme Kiti (250 ml)', 'Temizlik & Ofis', 4, 6, 'Adet', 210, 'Ana Depo - Raf D1'],
-    ['SRF-008', 'Demirbaş Barkod Etiketi (Termal Rulo - 1000 Adet)', 'Kırtasiye', 7, 3, 'Rulo', 420, 'IT Dolabı - Raf C2']
+    ['SRF-001', 'A4 Fotokopi Kağıdı (80 gr, 500 Yaprak)', 'Kırtasiye', 54, 20, 'Paket', 175, 'Ofix Kurumsal', 'İstanbul Merkez', 'Ana Depo - Raf A1'],
+    ['SRF-002', 'HP 59A (CF259A) Siyah Orijinal Toner', 'Yazıcı & Toner', 2, 5, 'Adet', 4650, 'Penta Teknoloji', 'İstanbul Merkez', 'IT Dolabı - Raf B2'],
+    ['SRF-003', 'Logitech MX Master 3S Kablosuz Mouse', 'IT Aksesuar', 9, 4, 'Adet', 3690, 'Arena Bilgisayar A.Ş.', 'İstanbul Merkez', 'IT Dolabı - Raf B1'],
+    ['SRF-004', 'CAT6A S/FTP Patch Kablosu (3 Metre)', 'Kablo & Bağlantı', 38, 15, 'Adet', 145, 'İndeks Bilgisayar', 'İstanbul Merkez', 'Sistem Odası - Raf C1'],
+    ['SRF-005', 'Anker 7-in-1 USB-C Hub (4K HDMI + 100W PD)', 'IT Aksesuar', 3, 6, 'Adet', 1850, 'Teknosa Kurumsal', 'İstanbul Merkez', 'IT Dolabı - Raf B1'],
+    ['SRF-006', 'Termal Demirbaş Barkod Etiketi (50x25mm, 2000\'li)', 'Kırtasiye', 8, 3, 'Rulo', 590, 'Barkod Sistemleri A.Ş.', 'İzmir Depo', 'İzmir - Raf D2'],
+    ['SRF-007', 'Ekran & Optik Yüzey Temizleme Kiti (250 ml)', 'Temizlik & Ofis', 3, 8, 'Adet', 240, 'Ofix Kurumsal', 'İstanbul Merkez', 'Ana Depo - Raf D1'],
+    ['SRF-008', 'DisplayPort 1.4 8K Kablo (2 Metre)', 'Kablo & Bağlantı', 14, 6, 'Adet', 380, 'Arena Bilgisayar A.Ş.', 'Ankara Şube', 'Ankara IT Dolabı'],
+    ['SRF-009', 'Apple 96W USB-C Yedek Şarj Adaptörü', 'IT Aksesuar', 2, 4, 'Adet', 3250, 'Troy Kurumsal Bilişim', 'İstanbul Merkez', 'IT Dolabı - Raf B3'],
+    ['SRF-010', 'Beyaz Tahta Kalemi Seti (4 Renk + Silgi)', 'Kırtasiye', 22, 8, 'Kutu', 195, 'Ofix Kurumsal', 'Ankara Şube', 'Ankara - Kırtasiye Dolabı']
   ];
   invItems.forEach((i) => insertInv.run(...i));
 
-  const insertMaint = db.prepare(`
-    INSERT INTO maintenance_records (asset_id, issue, vendor, cost, status, opened_date, completed_date, notes)
+  const insertMove = db.prepare(`
+    INSERT INTO stock_movements (item_id, type, amount, previous_qty, new_qty, department, reason, actor)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `);
-  insertMaint.run(
-    8,
-    'Projeksiyon lambası 3500 saati geçti, fan gürültülü çalışıyor',
-    'Epson Yetkili Teknik Servis',
-    4850,
-    'in_progress',
-    '2026-11-28',
-    null,
-    'Yedek lamba siparişi verildi, tahmini teslim 5 iş günü'
-  );
-  insertMaint.run(
-    11,
-    '30.000 km periyodik araç bakımı ve kış lastiği değişimi',
-    'Renault Mais Yetkili Servis',
-    12400,
-    'completed',
-    '2026-10-14',
-    '2026-10-16',
-    'Yağ, filtreler ve 4 adet kış lastiği yenilendi'
-  );
+  insertMove.run(2, 'out', 3, 5, 2, 'Finans & Muhasebe', '2. Kat ağ yazıcısı toner değişimi', 'Can Öztürk');
+  insertMove.run(5, 'out', 4, 7, 3, 'Yazılım Mühendisliği', 'Yeni başlayan geliştiricilere adaptör teslimi', 'Can Öztürk');
+  insertMove.run(1, 'in', 40, 14, 54, 'İdari İşler', 'Aylık ofis kırtasiye tedariki (#OFX-8821)', 'Arda Kaya');
+  insertMove.run(9, 'out', 2, 4, 2, 'Ürün & Tasarım', 'Arızalı adaptör değişimi', 'Can Öztürk');
 
-  logActivity('asset_create', 'DMB-2026-001', 'MacBook Pro 14" M3 Pro demirbaş olarak kaydedildi');
-  logActivity('assign', 'DMB-2026-001', 'MacBook Pro 14" M3 Pro -> Ahmet Yılmaz adına zimmetlendi');
-  logActivity('stock_out', 'HP 151A Toner', '2 adet toner 2. Kat yazıcısı için çıkış yapıldı (Kritik stok!)');
-  logActivity('maintenance_open', 'DMB-2026-008', 'Epson Projeksiyon fan ve lamba arızası için servise gönderildi');
-  logActivity('maintenance_done', 'DMB-2026-011', 'Renault Clio 30.000 km bakımı tamamlandı');
+  const insertMaint = db.prepare(`
+    INSERT INTO maintenance_records (asset_id, issue, priority, vendor, cost, status, opened_date, completed_date, notes)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  insertMaint.run(8, 'Projeksiyon lambası 3600 saati aştı, fan rulman sesi mevcut', 'high', 'Epson Yetkili Teknik Servis', 5400, 'in_progress', '2026-11-26', null, 'Yedek lamba siparişi onaylandı, tahmini teslim 4 iş günü');
+  insertMaint.run(17, 'PERC RAID kontrolcü bataryası zayıf uyarısı veriyor', 'high', 'Dell ProSupport Türkiye', 7850, 'in_progress', '2026-11-30', null, 'Yerinde servis randevusu talep edildi');
+  insertMaint.run(11, '45.000 km periyodik araç bakımı ve 4 adet kış lastiği değişimi', 'normal', 'Renault Mais Yetkili Servis', 18600, 'completed', '2026-10-14', '2026-10-16', 'Yağ, filtreler, balata kontrolü ve lastik değişimi tamamlandı');
+  insertMaint.run(1, 'Klavye tuş temizliği ve termal macun bakımı', 'low', 'Troy Yetkili Servis', 2450, 'completed', '2026-08-03', '2026-08-05', 'Garanti kapsamında hızlı bakım yapıldı');
+
+  logActivity('asset_create', 'DMB-2026-013', 'MacBook Air 15" M3 Ankara Şube envanterine kaydedildi', 'Arda Kaya', 13);
+  logActivity('assign', 'DMB-2026-013', 'MacBook Air 15" M3 -> Burak Aydın (Ankara Şube) adına zimmetlendi', 'Arda Kaya', 13);
+  logActivity('return', 'DMB-2026-009', 'Dell Latitude 5550 -> Nazlı Yıldırım zimmetinden IT deposuna iade alındı', 'Can Öztürk', 9);
+  logActivity('stock_out', 'SRF-002', 'HP 59A Siyah Toner: 3 adet çıkış yapıldı (Kritik stok: 2)', 'Can Öztürk', null);
+  logActivity('maintenance_open', 'DMB-2026-008', 'Epson EB-FH52 Projeksiyon yüksek öncelikli servise gönderildi', 'Can Öztürk', 8);
+  logActivity('maintenance_open', 'DMB-2026-017', 'Dell PowerEdge T350 RAID pil arızası için Dell ProSupport kaydı açıldı', 'Can Öztürk', 17);
+  logActivity('maintenance_done', 'DMB-2026-011', 'Renault Megane 45.000 km bakımı tamamlandı (₺18.600)', 'Arda Kaya', 11);
 }
 
 seedIfEmpty();
 
-module.exports = { db, logActivity };
+module.exports = { db, logActivity, calcDepreciation };

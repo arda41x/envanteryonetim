@@ -1,12 +1,36 @@
 export type AssetStatus = 'assigned' | 'available' | 'maintenance' | 'retired';
 
+export interface DepreciationInfo {
+  annualDepreciation: number;
+  accumulatedDepreciation: number;
+  bookValue: number;
+  depreciationPercent: number;
+  remainingMonths: number;
+  warrantyDaysLeft: number | null;
+  totalMaintenanceCost: number;
+  totalCostOfOwnership: number;
+}
+
+export interface CompanySettings {
+  company_name: string;
+  tax_office: string;
+  tax_no: string;
+  address: string;
+  asset_prefix: string;
+  admin_name: string;
+  admin_role: string;
+}
+
 export interface Employee {
   id: number;
+  employee_no: string;
   full_name: string;
   department: string;
+  branch: string;
   title: string;
   email: string;
   phone: string;
+  status: string;
   asset_count?: number;
   assigned_value?: number;
   created_at: string;
@@ -22,14 +46,39 @@ export interface Asset {
   serial_number: string;
   purchase_date: string;
   purchase_price: number;
+  useful_life_years: number;
   warranty_end: string;
+  supplier: string;
+  invoice_no: string;
+  branch: string;
   location: string;
   status: AssetStatus;
   assigned_employee_id: number | null;
   assigned_employee_name?: string | null;
   assigned_employee_department?: string | null;
+  assigned_employee_no?: string | null;
+  assigned_employee_title?: string | null;
+  assigned_employee_email?: string | null;
   notes: string;
   created_at: string;
+  depreciation?: DepreciationInfo;
+}
+
+export interface AssetDetail extends Asset {
+  depreciation: DepreciationInfo;
+  assignments: Array<{
+    id: number;
+    employee_name: string;
+    employee_department: string;
+    assigned_date: string;
+    returned_date: string | null;
+    status: 'active' | 'returned';
+    condition_on_assign: string;
+    condition_on_return: string | null;
+    notes: string;
+  }>;
+  maintenance: MaintenanceRecord[];
+  logs: ActivityLog[];
 }
 
 export interface Assignment {
@@ -49,6 +98,8 @@ export interface Assignment {
   asset_serial: string;
   asset_category: string;
   asset_price: number;
+  asset_branch: string;
+  employee_no: string;
   employee_name: string;
   employee_department: string;
   employee_title: string;
@@ -64,14 +115,30 @@ export interface InventoryItem {
   min_quantity: number;
   unit: string;
   unit_price: number;
+  supplier: string;
+  branch: string;
   location: string;
   updated_at: string;
+}
+
+export interface StockMovement {
+  id: number;
+  item_id: number;
+  type: 'in' | 'out';
+  amount: number;
+  previous_qty: number;
+  new_qty: number;
+  department: string;
+  reason: string;
+  actor: string;
+  created_at: string;
 }
 
 export interface MaintenanceRecord {
   id: number;
   asset_id: number;
   issue: string;
+  priority: 'low' | 'normal' | 'high';
   vendor: string;
   cost: number;
   status: 'open' | 'in_progress' | 'completed';
@@ -81,6 +148,7 @@ export interface MaintenanceRecord {
   asset_code: string;
   asset_name: string;
   asset_brand: string;
+  asset_branch: string;
   asset_location: string;
 }
 
@@ -88,19 +156,46 @@ export interface ActivityLog {
   id: number;
   action_type: string;
   entity_name: string;
+  asset_id?: number | null;
   description: string;
   actor: string;
   created_at: string;
 }
 
+export interface NotificationItem {
+  id: string;
+  type: 'danger' | 'warning' | 'info';
+  category: string;
+  title: string;
+  detail: string;
+  targetTab: string;
+  targetId: number;
+}
+
+export interface DepreciationRow extends DepreciationInfo {
+  id: number;
+  code: string;
+  name: string;
+  category: string;
+  branch: string;
+  purchase_date: string;
+  purchase_price: number;
+  useful_life_years: number;
+  status: AssetStatus;
+}
+
 export interface DashboardData {
   totals: {
     totalAssets: number;
-    totalValue: number;
+    totalPurchaseValue: number;
+    totalBookValue: number;
+    totalDepreciation: number;
+    totalMaintenanceCost: number;
     assignedCount: number;
     availableCount: number;
     maintenanceCount: number;
     retiredCount: number;
+    utilizationRate: number;
   };
   inventoryStats: {
     totalItems: number;
@@ -108,9 +203,26 @@ export interface DashboardData {
     inventoryValue: number;
     lowStockCount: number;
   };
-  employeeCount: number;
-  byCategory: Array<{ category: string; count: number; value: number }>;
+  branches: string[];
+  byCategory: Array<{ category: string; count: number; value: number; bookValue: number }>;
+  byBranch: Array<{ branch: string; count: number; value: number }>;
+  byDepartment: Array<{ department: string; count: number; value: number }>;
+  monthlySpend: Array<{ month: string; demirbas: number; bakim: number }>;
+  expiringWarranties: Array<{
+    id: number;
+    code: string;
+    name: string;
+    warranty_end: string;
+    daysLeft: number;
+    branch: string;
+  }>;
   lowStockItems: InventoryItem[];
-  recentLogs: ActivityLog[];
   activeMaintenance: MaintenanceRecord[];
+  recentLogs: ActivityLog[];
+}
+
+export interface GlobalSearchResult {
+  assets: Array<{ id: number; code: string; name: string; brand: string; serial_number: string; status: AssetStatus; branch: string }>;
+  employees: Array<{ id: number; employee_no: string; full_name: string; department: string; branch: string; title: string }>;
+  inventory: Array<{ id: number; sku: string; name: string; quantity: number; unit: string; min_quantity: number; branch: string }>;
 }

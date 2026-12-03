@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { AlertTriangle, X } from 'lucide-react';
 
 interface ModalProps {
   open: boolean;
   onClose: () => void;
   title: string;
   subtitle?: string;
-  size?: 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   children: ReactNode;
 }
 
@@ -14,28 +14,103 @@ export function Modal({ open, onClose, title, subtitle, size = 'md', children }:
   if (!open) return null;
 
   const widthClass =
-    size === 'xl' ? 'max-w-3xl' : size === 'lg' ? 'max-w-2xl' : 'max-w-lg';
+    size === 'xl'
+      ? 'max-w-3xl'
+      : size === 'lg'
+        ? 'max-w-2xl'
+        : size === 'sm'
+          ? 'max-w-md'
+          : 'max-w-lg';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 backdrop-blur-[2px] p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
-        className={`w-full ${widthClass} bg-white rounded-2xl shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col overflow-hidden`}
+        className={`w-full ${widthClass} bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 max-h-[90vh] flex flex-col overflow-hidden`}
       >
-        <div className="flex items-start justify-between px-6 py-4 border-b border-slate-100 no-print">
+        <div className="flex items-start justify-between px-6 py-4 border-b border-zinc-100 dark:border-zinc-800 no-print">
           <div>
-            <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-            {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+            <h3 className="text-base font-bold text-zinc-950 dark:text-zinc-50 tracking-tight">
+              {title}
+            </h3>
+            {subtitle && (
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{subtitle}</p>
+            )}
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
             aria-label="Kapat"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
         <div className="p-6 overflow-y-auto">{children}</div>
       </div>
     </div>
+  );
+}
+
+export function ConfirmModal({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  message,
+  confirmLabel = 'Onayla',
+  danger = false,
+  loading = false
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  danger?: boolean;
+  loading?: boolean;
+}) {
+  return (
+    <Modal open={open} onClose={onClose} title={title} size="sm">
+      <div className="space-y-5">
+        <div className="flex items-start gap-3">
+          <div
+            className={`p-2 rounded-xl shrink-0 ${
+              danger
+                ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400'
+                : 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400'
+            }`}
+          >
+            <AlertTriangle className="w-5 h-5" />
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">{message}</p>
+        </div>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition cursor-pointer"
+          >
+            Vazgeç
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={onConfirm}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold text-white transition cursor-pointer disabled:opacity-50 ${
+              danger
+                ? 'bg-rose-600 hover:bg-rose-700'
+                : 'bg-zinc-900 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-700'
+            }`}
+          >
+            {loading ? 'İşleniyor...' : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </Modal>
   );
 }

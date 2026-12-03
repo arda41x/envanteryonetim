@@ -1,30 +1,31 @@
 import { useState } from 'react';
-import {
-  FileText,
-  Plus,
-  RotateCcw,
-  UserCheck
-} from 'lucide-react';
-import type { Asset, Assignment, Employee } from '../types';
+import { FileText, Plus, RotateCcw, UserCheck } from 'lucide-react';
+import type { Asset, Assignment, CompanySettings, Employee } from '../types';
 import { api } from '../api';
 import { Modal } from '../components/Modal';
 import { ZimmetTutanagiModal } from '../components/ZimmetTutanagiModal';
+import { useToast } from '../components/Toast';
 
 export function AssignmentsPage({
   assignments,
   assets,
   employees,
-  onRefresh
+  settings,
+  onRefresh,
+  onOpenAsset
 }: {
   assignments: Assignment[];
   assets: Asset[];
   employees: Employee[];
+  settings: CompanySettings | null;
   onRefresh: () => Promise<void>;
+  onOpenAsset: (id: number) => void;
 }) {
-  const [filter, setFilter] = useState<'all' | 'active' | 'returned'>('active');
+  const { notify } = useToast();
+  const [filter, setFilter] = useState<'active' | 'returned' | 'all'>('active');
   const [createOpen, setCreateOpen] = useState(false);
+  const [returnTarget, setReturnTarget] = useState<Assignment | null>(null);
   const [receipt, setReceipt] = useState<Assignment | null>(null);
-  const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const availableAssets = assets.filter((a) => a.status === 'available');
@@ -37,11 +38,15 @@ export function AssignmentsPage({
     notes: ''
   });
 
+  const [returnForm, setReturnForm] = useState({
+    condition_on_return: 'Sorunsuz / Eksiksiz Teslim Alındı',
+    notes: ''
+  });
+
   const filtered = assignments.filter((z) => (filter === 'all' ? true : z.status === filter));
 
   async function handleAssign(e: React.FormEvent) {
     e.preventDefault();
-    setError('');
     setSaving(true);
     try {
       await api.createAssignment({
@@ -59,44 +64,56 @@ export function AssignmentsPage({
         condition_on_assign: 'Sorunsuz / Çalışır Durumda',
         notes: ''
       });
+      notify('success', 'Zimmet oluşturuldu', 'Demirbaş seçilen personele teslim edildi.');
       await onRefresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Zimmet oluşturulamadı.');
+      notify('error', 'Zimmet hatası', err instanceof Error ? err.message : undefined);
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleReturn(z: Assignment) {
-    const note = window.prompt(
-      `${z.asset_code} (${z.asset_name}) ürününü ${z.employee_name} adlı personelden iade alıyorsunuz.\nİade durumu notu:`,
-      'Sorunsuz, eksiksiz teslim alındı'
-    );
-    if (note === null) return;
-    await api.returnAssignment(z.id, { condition_on_return: note });
-    await onRefresh();
+  async function handleReturnSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!returnTarget) return;
+    setSaving(true);
+    try {
+      await api.returnAssignment(returnTarget.id, returnForm);
+      notify(
+        'success',
+        'Zimmet iade alındı',
+        `${returnTarget.asset_code} tekrar depoda müsait durumuna geçti.`
+      );
+      setReturnTarget(null);
+      await onRefresh();
+    } catch (err) {
+      notify('error', 'İade hatası', err instanceof Error ? err.message : undefined);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Zimmet Yönetimi</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Hangi demirbaş hangi personelde? Teslim et, iade al ve resmi zimmet tutanağı yazdır.
+          <h2 className="text-lg font-bold text-zinc-950 dark:text-zinc-50 tracking-tight">
+            Zimmet Yönetimi
+          </h2>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Aktif personel zimmetleri, iade süreçleri ve resmi teslim tutanakları
           </p>
         </div>
         <button
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-700 transition cursor-pointer"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-3.5 h-3.5" />
           Yeni Zimmet Ver
         </button>
       </div>
 
-      {/* Filter pills */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 bg-zinc-100 dark:bg-zinc-900 p-1 rounded-xl w-fit border border-zinc-200/80 dark:border-zinc-800">
         {(
           [
             ['active', 'Aktif Zimmetler'],
@@ -107,10 +124,10 @@ export function AssignmentsPage({
           <button
             key={key}
             onClick={() => setFilter(key)}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
               filter === key
-                ? 'bg-slate-900 text-white'
-                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-xs'
+                : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
             }`}
           >
             {label}
@@ -118,74 +135,83 @@ export function AssignmentsPage({
         ))}
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          <table className="w-full text-xs text-left">
+            <thead className="bg-zinc-50/90 dark:bg-zinc-950/60 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
               <tr>
                 <th className="px-4 py-3">Demirbaş</th>
                 <th className="px-4 py-3">Zimmetli Personel</th>
-                <th className="px-4 py-3">Teslim Tarihi</th>
+                <th className="px-4 py-3">Tarih</th>
                 <th className="px-4 py-3">Durum</th>
-                <th className="px-4 py-3">Teslim Notu</th>
                 <th className="px-4 py-3 text-right">İşlemler</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
               {filtered.map((z) => (
-                <tr key={z.id} className="hover:bg-slate-50/70 transition">
-                  <td className="px-4 py-3.5">
-                    <div className="font-mono text-xs font-bold text-indigo-700">
-                      {z.asset_code}
-                    </div>
-                    <div className="font-semibold text-slate-900">{z.asset_name}</div>
-                    <div className="text-xs text-slate-500 font-mono">{z.asset_serial}</div>
+                <tr key={z.id} className="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition">
+                  <td className="px-4 py-3">
+                    <button
+                      onClick={() => onOpenAsset(z.asset_id)}
+                      className="text-left group cursor-pointer"
+                    >
+                      <div className="font-mono font-bold text-blue-600 dark:text-blue-400 group-hover:underline">
+                        {z.asset_code}
+                      </div>
+                      <div className="font-semibold text-zinc-950 dark:text-zinc-100">
+                        {z.asset_name}
+                      </div>
+                      <div className="text-[11px] text-zinc-400 font-mono">{z.asset_serial}</div>
+                    </button>
                   </td>
-                  <td className="px-4 py-3.5">
-                    <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-                      <UserCheck className="w-3.5 h-3.5 text-indigo-500" />
+                  <td className="px-4 py-3">
+                    <div className="font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                      <UserCheck className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                       {z.employee_name}
                     </div>
-                    <div className="text-xs text-slate-500">
-                      {z.employee_department} · {z.employee_title}
+                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      {z.employee_department} · {z.employee_no}
                     </div>
                   </td>
-                  <td className="px-4 py-3.5 text-xs text-slate-700 whitespace-nowrap">
-                    <div>Veriliş: {z.assigned_date}</div>
+                  <td className="px-4 py-3 whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-300">
+                    <div>Teslim: {z.assigned_date}</div>
                     {z.returned_date && (
-                      <div className="text-emerald-700 font-medium mt-0.5">
+                      <div className="text-emerald-600 dark:text-emerald-400 font-medium">
                         İade: {z.returned_date}
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-3.5 whitespace-nowrap">
+                  <td className="px-4 py-3 whitespace-nowrap">
                     {z.status === 'active' ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
-                        Aktif Zimmet
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/80 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-900">
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                        Aktif
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-100 text-zinc-600 border border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700">
                         İade Alındı
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3.5 text-xs text-slate-600 max-w-xs">
-                    <div>{z.condition_on_assign}</div>
-                    {z.notes && <div className="text-slate-400 truncate mt-0.5">{z.notes}</div>}
-                  </td>
-                  <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-1.5">
                       <button
                         onClick={() => setReceipt(z)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-zinc-700 dark:text-zinc-200 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition cursor-pointer"
                       >
                         <FileText className="w-3.5 h-3.5" />
                         Tutanak
                       </button>
                       {z.status === 'active' && (
                         <button
-                          onClick={() => handleReturn(z)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 transition cursor-pointer"
+                          onClick={() => {
+                            setReturnForm({
+                              condition_on_return: 'Sorunsuz / Eksiksiz Teslim Alındı',
+                              notes: ''
+                            });
+                            setReturnTarget(z);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-950 border border-amber-200/70 dark:border-amber-900 transition cursor-pointer"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           İade Al
@@ -197,7 +223,7 @@ export function AssignmentsPage({
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-slate-400 text-sm">
+                  <td colSpan={5} className="px-4 py-12 text-center text-zinc-400">
                     Bu filtrede zimmet kaydı bulunmuyor.
                   </td>
                 </tr>
@@ -211,108 +237,103 @@ export function AssignmentsPage({
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Personele Demirbaş Zimmetle"
-        subtitle="Sadece depoda (müsait) durumdaki demirbaşlar zimmetlenebilir"
+        title="Yeni Zimmet Teslimi"
+        subtitle="Depodaki müsait bir demirbaşı seçili personele zimmetleyin"
       >
         <form onSubmit={handleAssign} className="space-y-4">
-          {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
-              {error}
-            </div>
-          )}
-
           {availableAssets.length === 0 ? (
-            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
-              Şu an depoda müsait demirbaş bulunmuyor. Önce yeni demirbaş ekleyin veya mevcut bir
-              zimmeti iade alın.
+            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-200 text-xs">
+              Şu an depoda müsait demirbaş bulunmuyor.
             </div>
           ) : (
             <>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                   Müsait Demirbaş *
                 </label>
                 <select
                   required
                   value={form.asset_id}
                   onChange={(e) => setForm({ ...form, asset_id: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
                 >
                   <option value="">Demirbaş seçiniz...</option>
                   {availableAssets.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.code} — {a.name} ({a.brand})
+                      {a.code} — {a.name} ({a.branch})
                     </option>
                   ))}
                 </select>
               </div>
-
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                   Teslim Alacak Personel *
                 </label>
                 <select
                   required
                   value={form.employee_id}
                   onChange={(e) => setForm({ ...form, employee_id: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
                 >
                   <option value="">Personel seçiniz...</option>
                   {employees.map((e) => (
                     <option key={e.id} value={e.id}>
-                      {e.full_name} — {e.department}
+                      {e.full_name} — {e.department} ({e.branch})
                     </option>
                   ))}
                 </select>
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                     Teslim Tarihi
                   </label>
                   <input
                     type="date"
                     value={form.assigned_date}
                     onChange={(e) => setForm({ ...form, assigned_date: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200"
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Teslim Durumu
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                    Fiziksel Durum
                   </label>
-                  <input
+                  <select
                     value={form.condition_on_assign}
                     onChange={(e) => setForm({ ...form, condition_on_assign: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200"
-                  />
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                  >
+                    <option>Sıfır / Kutulu</option>
+                    <option>Sorunsuz / Çalışır Durumda</option>
+                    <option>Kozmetik Çizik Mevcut</option>
+                  </select>
                 </div>
               </div>
-
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Not</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Aksesuar & Teslim Notu
+                </label>
                 <textarea
                   rows={2}
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  placeholder="Şarj adaptörü, çanta vb. aksesuar detayları"
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200"
+                  placeholder="Şarj adaptörü, çanta, mouse vb. aksesuar detayları"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
                 />
               </div>
-
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  className="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 cursor-pointer"
                 >
-                  İptal
+                  Vazgeç
                 </button>
                 <button
                   disabled={saving}
                   type="submit"
-                  className="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
+                  className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-700 cursor-pointer"
                 >
                   {saving ? 'Kaydediliyor...' : 'Zimmeti Onayla'}
                 </button>
@@ -322,7 +343,72 @@ export function AssignmentsPage({
         </form>
       </Modal>
 
-      <ZimmetTutanagiModal assignment={receipt} onClose={() => setReceipt(null)} />
+      {/* Custom Return Modal (No window.prompt!) */}
+      <Modal
+        open={!!returnTarget}
+        onClose={() => setReturnTarget(null)}
+        title="Zimmet İade İşlemi"
+        subtitle={
+          returnTarget
+            ? `${returnTarget.asset_code} — ${returnTarget.asset_name} (${returnTarget.employee_name})`
+            : ''
+        }
+        size="sm"
+      >
+        <form onSubmit={handleReturnSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+              İade Teslim Durumu
+            </label>
+            <select
+              value={returnForm.condition_on_return}
+              onChange={(e) =>
+                setReturnForm({ ...returnForm, condition_on_return: e.target.value })
+              }
+              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+            >
+              <option>Sorunsuz / Eksiksiz Teslim Alındı</option>
+              <option>Formatlandı / Yeniden Kullanıma Hazır</option>
+              <option>Aksesuar Eksik / Kontrol Gerekli</option>
+              <option>Hasarlı / Servise Yönlendirilecek</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+              İade Notu (Opsiyonel)
+            </label>
+            <textarea
+              rows={2}
+              value={returnForm.notes}
+              onChange={(e) => setReturnForm({ ...returnForm, notes: e.target.value })}
+              placeholder="İade sebebi veya kontrol notu..."
+              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setReturnTarget(null)}
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 cursor-pointer"
+            >
+              Vazgeç
+            </button>
+            <button
+              disabled={saving}
+              type="submit"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 cursor-pointer"
+            >
+              {saving ? 'İşleniyor...' : 'Depoya İade Al'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <ZimmetTutanagiModal
+        assignment={receipt}
+        settings={settings}
+        onClose={() => setReceipt(null)}
+      />
     </div>
   );
 }
