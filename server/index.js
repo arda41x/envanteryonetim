@@ -69,13 +69,13 @@ function getMaintenanceCostMap() {
 // ---- AUTHENTICATION ----
 app.post('/api/auth/register', (req, res) => {
   try {
-    const { full_name, email, password, company_name, role, title } = req.body;
+    const { full_name, email, password, company_name, title } = req.body;
     if (!full_name || !email || !password || password.length < 6) {
       return res.status(400).json({ error: 'Ad soyad, geçerli e-posta ve en az 6 karakterli şifre zorunludur.' });
     }
     const cleanEmail = email.trim().toLowerCase();
-    const userRole = role === 'staff' ? 'staff' : 'admin';
-    const company = (company_name || 'Kuzey Teknoloji A.Ş.').trim();
+    const userRole = 'staff';
+    const company = (company_name || getSettingsMap().company_name || 'Kuzey Teknoloji A.Ş.').trim();
     const info = db
       .prepare('INSERT INTO users (full_name, email, password_hash, role, company_name, title) VALUES (?, ?, ?, ?, ?, ?)')
       .run(
@@ -84,18 +84,13 @@ app.post('/api/auth/register', (req, res) => {
         hashPassword(password),
         userRole,
         company,
-        (title || (userRole === 'admin' ? 'BT & Varlık Yöneticisi' : 'Personel')).trim()
+        (title || 'Personel').trim()
       );
-
-    if (userRole === 'admin' && company_name) {
-      db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run('company_name', company);
-      db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run('admin_name', full_name.trim());
-    }
 
     const token = crypto.randomBytes(32).toString('hex');
     db.prepare('INSERT INTO sessions (token, user_id) VALUES (?, ?)').run(token, info.lastInsertRowid);
     const user = db.prepare('SELECT id, full_name, email, role, company_name, title FROM users WHERE id = ?').get(info.lastInsertRowid);
-    logActivity('auth', full_name.trim(), `${full_name.trim()} (${userRole === 'admin' ? 'Yönetici' : 'Personel'}) yeni hesap oluşturdu`, full_name.trim());
+    logActivity('auth', full_name.trim(), `${full_name.trim()} personel hesabı oluşturdu`, full_name.trim());
     res.status(201).json({ token, user });
   } catch (err) {
     if (String(err.message).includes('UNIQUE')) {

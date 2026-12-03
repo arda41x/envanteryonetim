@@ -22,8 +22,7 @@ export function AuthPage({
     company_name: '',
     full_name: '',
     email: '',
-    password: '',
-    role: 'admin' as 'admin' | 'staff'
+    password: ''
   });
 
   async function handleLogin(e: React.FormEvent) {
@@ -198,13 +197,23 @@ export function AuthPage({
           ) : (
             <form onSubmit={handleRegister} className="space-y-3.5">
               <div>
-                <h2 className="font-display text-2xl font-bold text-white">Yeni Hesap Oluştur</h2>
+                <h2 className="font-display text-2xl font-bold text-white">Personel Hesabı Oluştur</h2>
                 <p className="text-xs text-zinc-400 mt-1">
-                  Şirketinizi kaydedin ve anında kullanmaya başlayın.
+                  Yeni hesaplar otomatik olarak Personel yetkisiyle açılır.
                 </p>
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-400 mb-1">Şirket Adı *</label>
+                <label className="block text-xs font-medium text-zinc-400 mb-1">Ad Soyad *</label>
+                <input
+                  required
+                  value={regForm.full_name}
+                  onChange={(e) => setRegForm({ ...regForm, full_name: e.target.value })}
+                  placeholder="Örn: Ahmet Yılmaz"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white/[0.04] border border-white/10 text-white focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-zinc-400 mb-1">Şirket / Departman *</label>
                 <input
                   required
                   value={regForm.company_name}
@@ -212,31 +221,6 @@ export function AuthPage({
                   placeholder="Örn: Kuzey Teknoloji A.Ş."
                   className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white/[0.04] border border-white/10 text-white focus:outline-none focus:border-blue-500"
                 />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-zinc-400 mb-1">Ad Soyad *</label>
-                  <input
-                    required
-                    value={regForm.full_name}
-                    onChange={(e) => setRegForm({ ...regForm, full_name: e.target.value })}
-                    placeholder="Arda Kaya"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white/[0.04] border border-white/10 text-white focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-zinc-400 mb-1">Hesap Rolü</label>
-                  <select
-                    value={regForm.role}
-                    onChange={(e) =>
-                      setRegForm({ ...regForm, role: e.target.value as 'admin' | 'staff' })
-                    }
-                    className="w-full px-3 py-2.5 text-sm rounded-xl bg-[#0B0C10] border border-white/10 text-white focus:outline-none focus:border-blue-500"
-                  >
-                    <option value="admin">Yönetici (Admin)</option>
-                    <option value="staff">Personel</option>
-                  </select>
-                </div>
               </div>
               <div>
                 <label className="block text-xs font-medium text-zinc-400 mb-1">

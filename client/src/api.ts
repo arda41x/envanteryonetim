@@ -54,7 +54,6 @@ export const api = {
     email: string;
     password: string;
     company_name: string;
-    role: 'admin' | 'staff';
     title?: string;
   }) => request<{ token: string; user: AuthUser }>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
 
