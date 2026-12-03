@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <rect width="600" height="600" fill="#0B0C10"/>
+  <radialGradient id="g2" cx="50%" cy="42%" r="55%">
+    <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.2"/>
+    <stop offset="100%" stop-color="#0B0C10" stop-opacity="0"/>
+  </radialGradient>
+  <rect width="600" height="600" fill="url(#g2)"/>
+  <ellipse cx="300" cy="435" rx="215" ry="22" fill="#000000" fill-opacity="0.78"/>
+  <!-- Server Chassis Stack -->
+  <linearGradient id="srv" x1="100" y1="180" x2="500" y2="410" gradientUnits="userSpaceOnUse">
+    <stop offset="0%" stop-color="#27272A"/>
+    <stop offset="50%" stop-color="#18181B"/>
+    <stop offset="100%" stop-color="#09090B"/>
+  </linearGradient>
+  <rect x="96" y="185" width="408" height="72" rx="10" fill="url(#srv)" stroke="#3F3F46" stroke-width="1.5"/>
+  <rect x="96" y="272" width="408" height="72" rx="10" fill="url(#srv)" stroke="#3F3F46" stroke-width="1.5"/>
+  <rect x="96" y="359" width="408" height="64" rx="10" fill="url(#srv)" stroke="#3F3F46" stroke-width="1.5"/>
+  <!-- Drive Bays -->
+  <g fill="#09090B" stroke="#27272A">
+    <rect x="120" y="203" width="62" height="36" rx="4"/><rect x="192" y="203" width="62" height="36" rx="4"/>
+    <rect x="264" y="203" width="62" height="36" rx="4"/><rect x="336" y="203" width="62" height="36" rx="4"/>
+    <rect x="120" y="290" width="62" height="36" rx="4"/><rect x="192" y="290" width="62" height="36" rx="4"/>
+    <rect x="264" y="290" width="62" height="36" rx="4"/><rect x="336" y="290" width="62" height="36" rx="4"/>
+  </g>
+  <!-- Status LEDs -->
+  <circle cx="436" cy="221" r="4.5" fill="#3B82F6"/>
+  <circle cx="456" cy="221" r="4.5" fill="#10B981"/>
+  <circle cx="476" cy="221" r="4.5" fill="#3B82F6" fill-opacity="0.4"/>
+  <circle cx="436" cy="308" r="4.5" fill="#10B981"/>
+  <circle cx="456" cy="308" r="4.5" fill="#3B82F6"/>
+  <circle cx="476" cy="308" r="4.5" fill="#10B981" fill-opacity="0.4"/>
+  <!-- Bottom Grille -->
+  <rect x="120" y="379" width="278" height="24" rx="4" fill="#09090B" stroke="#27272A"/>
+  <path d="M132 391 H386" stroke="#27272A" stroke-width="2" stroke-dasharray="6 6"/>
+  <rect x="424" y="383" width="56" height="16" rx="4" fill="#1D4ED8" fill-opacity="0.25" stroke="#3B82F6" stroke-opacity="0.5"/>
+</svg>

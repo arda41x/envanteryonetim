@@ -5,6 +5,7 @@ server/data/*.db
 server/data/*.db-journal
 server/data/*.db-wal
 server/data/*.db-shm
+server/uploads/
 .env
 .DS_Store
 *.log

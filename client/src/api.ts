@@ -3,6 +3,7 @@ import type {
   Asset,
   AssetDetail,
   Assignment,
+  AuthUser,
   CompanySettings,
   DashboardData,
   DepreciationRow,
@@ -14,11 +15,26 @@ import type {
   StockMovement
 } from './types';
 
+const TOKEN_KEY = 'varlikpro_token';
+
+export function getAuthToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setAuthToken(token: string | null) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options
-  });
+  const token = getAuthToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options?.headers as Record<string, string> | undefined)
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(url, { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || 'İşlem sırasında beklenmeyen bir hata oluştu.');
@@ -27,6 +43,28 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  register: (body: {
+    full_name: string;
+    email: string;
+    password: string;
+    company_name: string;
+    role: 'admin' | 'staff';
+    title?: string;
+  }) => request<{ token: string; user: AuthUser }>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+
+  login: (body: { email: string; password: string }) =>
+    request<{ token: string; user: AuthUser }>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+
+  me: () => request<{ user: AuthUser }>('/api/auth/me'),
+
+  logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
+
+  submitContact: (body: { full_name: string; company: string; email: string; message: string }) =>
+    request<{ ok: boolean }>('/api/contact', { method: 'POST', body: JSON.stringify(body) }),
+
+  uploadImage: (dataUrl: string) =>
+    request<{ url: string }>('/api/upload', { method: 'POST', body: JSON.stringify({ dataUrl }) }),
+
   getSettings: () => request<CompanySettings>('/api/settings'),
   updateSettings: (body: Partial<CompanySettings>) =>
     request<CompanySettings>('/api/settings', { method: 'PUT', body: JSON.stringify(body) }),
@@ -46,6 +84,8 @@ export const api = {
     const query = qs.toString() ? `?${qs.toString()}` : '';
     return request<Asset[]>(`/api/assets${query}`);
   },
+  lookupAssetByCode: (code: string) =>
+    request<{ id: number; code: string; name: string }>(`/api/assets/by-code/${encodeURIComponent(code)}`),
   getAssetDetail: (id: number) => request<AssetDetail>(`/api/assets/${id}`),
   createAsset: (body: Partial<Asset>) =>
     request<Asset>('/api/assets', { method: 'POST', body: JSON.stringify(body) }),

@@ -4,9 +4,12 @@ import {
   ArrowUpDown,
   Download,
   Eye,
+  LayoutGrid,
+  List,
   Plus,
   Search,
   Trash2,
+  Upload,
   UserCheck
 } from 'lucide-react';
 import type { Asset } from '../types';
@@ -29,15 +32,18 @@ const BRANCHES = ['İstanbul Merkez', 'Ankara Şube', 'İzmir Depo'];
 export function AssetsPage({
   assets,
   selectedBranch,
+  isAdmin,
   onRefresh,
   onOpenAsset
 }: {
   assets: Asset[];
   selectedBranch: string;
+  isAdmin: boolean;
   onRefresh: () => Promise<void>;
   onOpenAsset: (id: number) => void;
 }) {
   const { notify } = useToast();
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [status, setStatus] = useState('all');
@@ -48,6 +54,7 @@ export function AssetsPage({
   const [deleteTarget, setDeleteTarget] = useState<Asset | null>(null);
   const [bulkAction, setBulkAction] = useState<'retire' | 'delete' | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const [form, setForm] = useState({
     code: '',
@@ -56,6 +63,7 @@ export function AssetsPage({
     brand: '',
     model: '',
     serial_number: '',
+    image_url: '',
     purchase_date: new Date().toISOString().slice(0, 10),
     purchase_price: '',
     useful_life_years: '4',
@@ -105,6 +113,27 @@ export function AssetsPage({
     else setSelectedIds(filtered.map((a) => a.id));
   }
 
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const res = await api.uploadImage(dataUrl);
+      setForm((prev) => ({ ...prev, image_url: res.url }));
+      notify('success', 'Fotoğraf yüklendi', 'Görsel demirbaş kartına eklendi.');
+    } catch (err) {
+      notify('error', 'Fotoğraf yüklenemedi', err instanceof Error ? err.message : undefined);
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -122,6 +151,7 @@ export function AssetsPage({
         brand: '',
         model: '',
         serial_number: '',
+        image_url: '',
         purchase_date: new Date().toISOString().slice(0, 10),
         purchase_price: '',
         useful_life_years: '4',
@@ -150,6 +180,8 @@ export function AssetsPage({
       setDeleteTarget(null);
       setSelectedIds((p) => p.filter((x) => x !== deleteTarget.id));
       await onRefresh();
+    } catch (err) {
+      notify('error', 'Silinemedi', err instanceof Error ? err.message : undefined);
     } finally {
       setSaving(false);
     }
@@ -175,35 +207,60 @@ export function AssetsPage({
 
   return (
     <div className="space-y-4">
-      {/* Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-zinc-950 dark:text-zinc-50 tracking-tight">
-            Demirbaş Kayıtları
+            Demirbaş Kataloğu
           </h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Detay, amortisman ve QR etiketini görmek için herhangi bir satıra tıklayın ({filtered.length} kayıt)
+            Detay, amortisman, fotoğraf ve QR etiketi için herhangi bir varlığa tıklayın ({filtered.length} kayıt)
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <div className="flex items-center p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+            <button
+              onClick={() => setViewMode('grid')}
+              title="Vitrin Görünümü"
+              className={`p-1.5 rounded-lg transition cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-xs'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => setViewMode('table')}
+              title="Tablo Görünümü"
+              className={`p-1.5 rounded-lg transition cursor-pointer ${
+                viewMode === 'table'
+                  ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-xs'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
+              }`}
+            >
+              <List className="w-3.5 h-3.5" />
+            </button>
+          </div>
           <a
             href="/api/export/assets.csv"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
           >
             <Download className="w-3.5 h-3.5" />
-            CSV İndir
+            CSV
           </a>
-          <button
-            onClick={() => setAddOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-700 transition cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Yeni Demirbaş
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => setAddOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-500 transition cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Yeni Demirbaş
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Filters + Bulk Bar */}
+      {/* Filters */}
       <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 p-3.5 flex flex-col lg:flex-row gap-2.5 items-stretch lg:items-center">
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -211,7 +268,7 @@ export function AssetsPage({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Kod, ürün, marka, seri no, fatura no veya personel ara..."
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-blue-500"
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -241,8 +298,8 @@ export function AssetsPage({
         </div>
       </div>
 
-      {selectedIds.length > 0 && (
-        <div className="px-4 py-2.5 rounded-xl bg-zinc-900 dark:bg-blue-950 text-white flex items-center justify-between gap-3 text-xs">
+      {isAdmin && selectedIds.length > 0 && (
+        <div className="px-4 py-2.5 rounded-xl bg-zinc-900 dark:bg-blue-950/90 border border-blue-500/30 text-white flex items-center justify-between gap-3 text-xs">
           <span className="font-semibold">{selectedIds.length} demirbaş seçildi</span>
           <div className="flex items-center gap-2">
             <button
@@ -263,142 +320,232 @@ export function AssetsPage({
         </div>
       )}
 
-      {/* Enterprise Table */}
-      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-zinc-50/90 dark:bg-zinc-950/60 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
-              <tr>
-                <th className="px-3.5 py-3 w-9">
-                  <input
-                    type="checkbox"
-                    checked={filtered.length > 0 && selectedIds.length === filtered.length}
-                    onChange={toggleSelectAll}
-                    className="rounded border-zinc-300 dark:border-zinc-700 cursor-pointer"
-                  />
-                </th>
-                <th className="px-3.5 py-3">
-                  <button
-                    onClick={() => toggleSort('code')}
-                    className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
-                  >
-                    Kod <ArrowUpDown className="w-3 h-3" />
-                  </button>
-                </th>
-                <th className="px-3.5 py-3">Varlık & Seri No</th>
-                <th className="px-3.5 py-3">Şube / Zimmetli</th>
-                <th className="px-3.5 py-3">Durum</th>
-                <th className="px-3.5 py-3 text-right">
-                  <button
-                    onClick={() => toggleSort('purchase_price')}
-                    className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
-                  >
-                    Defter / Alım <ArrowUpDown className="w-3 h-3" />
-                  </button>
-                </th>
-                <th className="px-3.5 py-3 text-right">İşlem</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-              {filtered.map((a) => (
-                <tr
-                  key={a.id}
-                  onClick={() => onOpenAsset(a.id)}
-                  className="hover:bg-zinc-50/90 dark:hover:bg-zinc-800/40 transition cursor-pointer group"
-                >
-                  <td
-                    className="px-3.5 py-3"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.includes(a.id)}
-                      onChange={() => toggleSelect(a.id)}
-                      className="rounded border-zinc-300 dark:border-zinc-700 cursor-pointer"
-                    />
-                  </td>
-                  <td className="px-3.5 py-3 whitespace-nowrap">
-                    <div className="font-mono font-bold text-blue-600 dark:text-blue-400">
-                      {a.code}
-                    </div>
-                    <div className="text-[10px] text-zinc-400">{a.category}</div>
-                  </td>
-                  <td className="px-3.5 py-3 min-w-[200px]">
-                    <div className="font-semibold text-zinc-950 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">
-                      {a.name}
-                    </div>
-                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono mt-0.5">
-                      {a.brand} · {a.serial_number}
-                    </div>
-                  </td>
-                  <td className="px-3.5 py-3 min-w-[160px]">
-                    <div className="text-zinc-700 dark:text-zinc-300 font-medium">{a.branch}</div>
+      {/* GRID / VITRIN VIEW */}
+      {viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {filtered.map((a) => (
+            <div
+              key={a.id}
+              onClick={() => onOpenAsset(a.id)}
+              className="group bg-white dark:bg-[#0D0E12] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] hover:border-blue-500/50 transition overflow-hidden cursor-pointer flex flex-col"
+            >
+              <div className="h-40 bg-[#0B0C10] relative overflow-hidden">
+                <img
+                  src={a.image_url || '/products/laptop.jpg'}
+                  alt={a.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                />
+                <div className="absolute top-3 left-3 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md border border-white/10 font-mono text-[10px] font-bold text-blue-400">
+                  {a.code}
+                </div>
+                <div className="absolute top-3 right-3">
+                  <AssetStatusBadge status={a.status} />
+                </div>
+              </div>
+              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                <div>
+                  <div className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400">
+                    {a.category} · {a.branch}
+                  </div>
+                  <h3 className="text-sm font-bold text-zinc-950 dark:text-white mt-0.5 line-clamp-1 group-hover:text-blue-500 transition">
+                    {a.name}
+                  </h3>
+                  <div className="text-[11px] text-zinc-500 font-mono mt-0.5 truncate">
+                    {a.brand} · SN: {a.serial_number}
+                  </div>
+                </div>
+                <div className="pt-3 border-t border-zinc-100 dark:border-white/[0.07] flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
                     {a.assigned_employee_name ? (
-                      <div className="inline-flex items-center gap-1 text-[11px] text-blue-600 dark:text-blue-400 font-medium mt-0.5">
-                        <UserCheck className="w-3 h-3" />
-                        {a.assigned_employee_name}
+                      <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400 truncate">
+                        <UserCheck className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{a.assigned_employee_name}</span>
                       </div>
                     ) : (
-                      <div className="text-[11px] text-zinc-400 mt-0.5">{a.location}</div>
+                      <span className="text-[11px] text-zinc-400 truncate block">{a.location}</span>
                     )}
-                  </td>
-                  <td className="px-3.5 py-3 whitespace-nowrap">
-                    <AssetStatusBadge status={a.status} />
-                  </td>
-                  <td className="px-3.5 py-3 text-right whitespace-nowrap tabular-nums">
-                    <div className="font-bold text-zinc-900 dark:text-zinc-100">
+                  </div>
+                  <div className="text-right shrink-0 tabular-nums">
+                    <div className="font-extrabold text-zinc-950 dark:text-zinc-100">
                       {formatTRY(a.depreciation?.bookValue ?? a.purchase_price)}
                     </div>
-                    <div className="text-[10px] text-zinc-400">
-                      Alım: {formatTRY(a.purchase_price)}
-                    </div>
-                  </td>
-                  <td
-                    className="px-3.5 py-3 text-right whitespace-nowrap"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="inline-flex items-center gap-1">
-                      <button
-                        onClick={() => onOpenAsset(a.id)}
-                        title="Detay & QR Etiketi"
-                        className="p-1.5 rounded-lg text-zinc-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 transition cursor-pointer"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => setDeleteTarget(a)}
-                        title="Sil"
-                        className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-zinc-400">
-                    Kriterlere uygun demirbaş kaydı bulunamadı.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+          {filtered.length === 0 && (
+            <div className="col-span-full py-12 text-center text-xs text-zinc-400">
+              Kriterlere uygun demirbaş kaydı bulunamadı.
+            </div>
+          )}
         </div>
-      </div>
+      ) : (
+        /* TABLE VIEW */
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-zinc-50/90 dark:bg-zinc-950/60 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+                <tr>
+                  {isAdmin && (
+                    <th className="px-3.5 py-3 w-9">
+                      <input
+                        type="checkbox"
+                        checked={filtered.length > 0 && selectedIds.length === filtered.length}
+                        onChange={toggleSelectAll}
+                        className="rounded border-zinc-300 dark:border-zinc-700 cursor-pointer"
+                      />
+                    </th>
+                  )}
+                  <th className="px-3.5 py-3">
+                    <button
+                      onClick={() => toggleSort('code')}
+                      className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+                    >
+                      Varlık <ArrowUpDown className="w-3 h-3" />
+                    </button>
+                  </th>
+                  <th className="px-3.5 py-3">Şube / Zimmetli</th>
+                  <th className="px-3.5 py-3">Durum</th>
+                  <th className="px-3.5 py-3 text-right">
+                    <button
+                      onClick={() => toggleSort('purchase_price')}
+                      className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+                    >
+                      Defter / Alım <ArrowUpDown className="w-3 h-3" />
+                    </button>
+                  </th>
+                  <th className="px-3.5 py-3 text-right">İşlem</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+                {filtered.map((a) => (
+                  <tr
+                    key={a.id}
+                    onClick={() => onOpenAsset(a.id)}
+                    className="hover:bg-zinc-50/90 dark:hover:bg-zinc-800/40 transition cursor-pointer group"
+                  >
+                    {isAdmin && (
+                      <td className="px-3.5 py-3" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(a.id)}
+                          onChange={() => toggleSelect(a.id)}
+                          className="rounded border-zinc-300 dark:border-zinc-700 cursor-pointer"
+                        />
+                      </td>
+                    )}
+                    <td className="px-3.5 py-3 min-w-[240px]">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={a.image_url || '/products/laptop.jpg'}
+                          alt={a.name}
+                          className="w-10 h-10 rounded-lg object-cover border border-zinc-200 dark:border-zinc-800 shrink-0 bg-[#0B0C10]"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-blue-600 dark:text-blue-400">
+                              {a.code}
+                            </span>
+                            <span className="font-semibold text-zinc-950 dark:text-zinc-100 truncate">
+                              {a.name}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-zinc-500 font-mono">
+                            {a.brand} · {a.serial_number}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3.5 py-3 min-w-[160px]">
+                      <div className="text-zinc-700 dark:text-zinc-300 font-medium">{a.branch}</div>
+                      {a.assigned_employee_name ? (
+                        <div className="inline-flex items-center gap-1 text-[11px] text-blue-600 dark:text-blue-400 font-medium mt-0.5">
+                          <UserCheck className="w-3 h-3" />
+                          {a.assigned_employee_name}
+                        </div>
+                      ) : (
+                        <div className="text-[11px] text-zinc-400 mt-0.5">{a.location}</div>
+                      )}
+                    </td>
+                    <td className="px-3.5 py-3 whitespace-nowrap">
+                      <AssetStatusBadge status={a.status} />
+                    </td>
+                    <td className="px-3.5 py-3 text-right whitespace-nowrap tabular-nums">
+                      <div className="font-bold text-zinc-900 dark:text-zinc-100">
+                        {formatTRY(a.depreciation?.bookValue ?? a.purchase_price)}
+                      </div>
+                      <div className="text-[10px] text-zinc-400">
+                        Alım: {formatTRY(a.purchase_price)}
+                      </div>
+                    </td>
+                    <td
+                      className="px-3.5 py-3 text-right whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          onClick={() => onOpenAsset(a.id)}
+                          title="Detay & QR"
+                          className="p-1.5 rounded-lg text-zinc-400 hover:text-blue-500 hover:bg-blue-500/10 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        {isAdmin && (
+                          <button
+                            onClick={() => setDeleteTarget(a)}
+                            title="Sil"
+                            className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
-      {/* Add Asset Modal */}
+      {/* Add Asset Modal with Real Photo Upload */}
       <Modal
         open={addOpen}
         onClose={() => setAddOpen(false)}
         title="Yeni Kurumsal Demirbaş Kaydı"
-        subtitle="Fatura, garanti ve amortisman ömrü bilgilerini girerek varlık kartı oluşturun"
+        subtitle="Ürün fotoğrafı yükleyebilir, fatura ve amortisman bilgilerini tanımlayabilirsiniz"
         size="lg"
       >
         <form onSubmit={handleCreate} className="space-y-4">
+          {/* Photo upload strip */}
+          <div className="flex items-center gap-4 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">
+            <img
+              src={form.image_url || '/products/laptop.jpg'}
+              alt="Önizleme"
+              className="w-16 h-16 rounded-xl object-cover border border-zinc-200 dark:border-zinc-800 bg-[#0B0C10]"
+            />
+            <div className="flex-1">
+              <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                Demirbaş Fotoğrafı
+              </div>
+              <div className="text-[11px] text-zinc-500 mt-0.5">
+                PNG, JPG veya WebP (maks. 5 MB). Yüklemezseniz kategori görseli atanır.
+              </div>
+              <label className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 hover:border-blue-500 transition cursor-pointer">
+                <Upload className="w-3.5 h-3.5 text-blue-500" />
+                {uploading ? 'Yükleniyor...' : 'Bilgisayardan Fotoğraf Seç'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
@@ -447,7 +594,6 @@ export function AssetsPage({
                 required
                 value={form.brand}
                 onChange={(e) => setForm({ ...form, brand: e.target.value })}
-                placeholder="Apple, Dell, HP..."
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
               />
             </div>
@@ -474,12 +620,11 @@ export function AssetsPage({
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Tedarikçi Firma
+                Tedarikçi
               </label>
               <input
                 value={form.supplier}
                 onChange={(e) => setForm({ ...form, supplier: e.target.value })}
-                placeholder="Örn: Arena Bilgisayar A.Ş."
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
               />
             </div>
@@ -490,7 +635,6 @@ export function AssetsPage({
               <input
                 value={form.invoice_no}
                 onChange={(e) => setForm({ ...form, invoice_no: e.target.value })}
-                placeholder="FTR-2026-XXXXX"
                 className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
               />
             </div>
@@ -503,29 +647,6 @@ export function AssetsPage({
                 min="0"
                 value={form.purchase_price}
                 onChange={(e) => setForm({ ...form, purchase_price: e.target.value })}
-                placeholder="65000"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Alım Tarihi
-              </label>
-              <input
-                type="date"
-                value={form.purchase_date}
-                onChange={(e) => setForm({ ...form, purchase_date: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Garanti Bitiş
-              </label>
-              <input
-                type="date"
-                value={form.warranty_end}
-                onChange={(e) => setForm({ ...form, warranty_end: e.target.value })}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
               />
             </div>
@@ -556,30 +677,6 @@ export function AssetsPage({
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Faydalı Ömür (Amortisman Yılı)
-              </label>
-              <input
-                type="number"
-                min="1"
-                max="20"
-                value={form.useful_life_years}
-                onChange={(e) => setForm({ ...form, useful_life_years: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Notlar
-              </label>
-              <textarea
-                rows={2}
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
-              />
-            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
@@ -593,7 +690,7 @@ export function AssetsPage({
             <button
               disabled={saving}
               type="submit"
-              className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 cursor-pointer"
             >
               {saving ? 'Kaydediliyor...' : 'Varlık Kartını Oluştur'}
             </button>
@@ -606,7 +703,7 @@ export function AssetsPage({
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
         title="Demirbaş Kaydını Sil"
-        message={`${deleteTarget?.code} (${deleteTarget?.name}) kaydını ve ilişkili geçmişini kalıcı olarak silmek istediğinize emin misiniz?`}
+        message={`${deleteTarget?.code} (${deleteTarget?.name}) kaydını kalıcı olarak silmek istediğinize emin misiniz?`}
         confirmLabel="Kalıcı Olarak Sil"
         danger
         loading={saving}

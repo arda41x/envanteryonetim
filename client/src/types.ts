@@ -1,5 +1,14 @@
 export type AssetStatus = 'assigned' | 'available' | 'maintenance' | 'retired';
 
+export interface AuthUser {
+  id: number;
+  full_name: string;
+  email: string;
+  role: 'admin' | 'staff';
+  company_name: string;
+  title: string;
+}
+
 export interface DepreciationInfo {
   annualDepreciation: number;
   accumulatedDepreciation: number;
@@ -44,6 +53,7 @@ export interface Asset {
   brand: string;
   model: string;
   serial_number: string;
+  image_url?: string;
   purchase_date: string;
   purchase_price: number;
   useful_life_years: number;

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <rect width="600" height="600" fill="#0B0C10"/>
+  <radialGradient id="g3" cx="50%" cy="35%" r="55%">
+    <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.2"/>
+    <stop offset="100%" stop-color="#0B0C10" stop-opacity="0"/>
+  </radialGradient>
+  <rect width="600" height="600" fill="url(#g3)"/>
+  <ellipse cx="300" cy="410" rx="235" ry="20" fill="#000000" fill-opacity="0.82"/>
+  <!-- Car Silhouette -->
+  <linearGradient id="carBody" x1="120" y1="240" x2="490" y2="390" gradientUnits="userSpaceOnUse">
+    <stop offset="0%" stop-color="#52525B"/>
+    <stop offset="35%" stop-color="#27272A"/>
+    <stop offset="75%" stop-color="#18181B"/>
+    <stop offset="100%" stop-color="#3F3F46"/>
+  </linearGradient>
+  <path d="M84 352 C88 320, 128 308, 174 300 L236 248 C264 234, 344 232, 396 250 L458 298 C498 306, 522 324, 522 356 L516 376 C512 384, 500 388, 486 388 L112 388 C94 388, 82 374, 84 352 Z" fill="url(#carBody)" stroke="#71717A" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- Roof highlight -->
+  <path d="M238 251 C268 238, 342 237, 392 252" stroke="#E4E4E7" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/>
+  <!-- Windows -->
+  <path d="M242 258 L314 256 L314 298 L194 298 Z" fill="#09090B" stroke="#3F3F46"/>
+  <path d="M324 256 L388 260 L438 298 L324 298 Z" fill="#09090B" stroke="#3F3F46"/>
+  <!-- Headlight & Taillight -->
+  <path d="M472 324 L512 328 L508 338 L466 334 Z" fill="#60A5FA" fill-opacity="0.9"/>
+  <path d="M90 326 L122 324 L120 334 L88 336 Z" fill="#F43F5E" fill-opacity="0.85"/>
+  <!-- Wheels -->
+  <circle cx="182" cy="384" r="42" fill="#09090B" stroke="#3F3F46" stroke-width="6"/>
+  <circle cx="182" cy="384" r="22" fill="#18181B" stroke="#71717A" stroke-width="2"/>
+  <circle cx="424" cy="384" r="42" fill="#09090B" stroke="#3F3F46" stroke-width="6"/>
+  <circle cx="424" cy="384" r="22" fill="#18181B" stroke="#71717A" stroke-width="2"/>
+</svg>

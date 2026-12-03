@@ -13,6 +13,7 @@ import {
   Save,
   ShieldAlert,
   ShieldCheck,
+  Upload,
   UserCheck,
   Wrench,
   X
@@ -25,11 +26,13 @@ import { useToast } from './Toast';
 export function AssetDetailDrawer({
   assetId,
   settings,
+  isAdmin = true,
   onClose,
   onUpdated
 }: {
   assetId: number | null;
   settings: CompanySettings | null;
+  isAdmin?: boolean;
   onClose: () => void;
   onUpdated: () => Promise<void>;
 }) {
@@ -159,7 +162,7 @@ export function AssetDetailDrawer({
             )}
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            {detail && !editing && (
+            {detail && isAdmin && !editing && (
               <button
                 onClick={() => {
                   setTab('overview');
@@ -340,6 +343,46 @@ export function AssetDetailDrawer({
               </form>
             ) : (
               <>
+                {/* Product Hero Image */}
+                <div className="relative h-44 rounded-2xl overflow-hidden bg-[#0B0C10] border border-zinc-200/80 dark:border-zinc-800">
+                  <img
+                    src={detail.image_url || '/products/laptop.jpg'}
+                    alt={detail.name}
+                    className="w-full h-full object-cover"
+                  />
+                  {isAdmin && (
+                    <label className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/75 hover:bg-black/90 text-white border border-white/15 backdrop-blur-md text-[11px] font-semibold cursor-pointer transition">
+                      <Upload className="w-3.5 h-3.5" />
+                      Fotoğrafı Değiştir
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const dataUrl = await new Promise<string>((resolve, reject) => {
+                              const r = new FileReader();
+                              r.onload = () => resolve(String(r.result));
+                              r.onerror = reject;
+                              r.readAsDataURL(file);
+                            });
+                            const up = await api.uploadImage(dataUrl);
+                            await api.updateAsset(detail.id, { image_url: up.url });
+                            const fresh = await api.getAssetDetail(detail.id);
+                            setDetail(fresh);
+                            notify('success', 'Ürün fotoğrafı güncellendi');
+                            await onUpdated();
+                          } catch (err) {
+                            notify('error', 'Yükleme hatası', err instanceof Error ? err.message : undefined);
+                          }
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+
                 {/* Financial Valuation Grid */}
                 {dep && (
                   <div className="grid grid-cols-3 gap-3">
