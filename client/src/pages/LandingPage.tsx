@@ -123,6 +123,23 @@ export function LandingPage({
 
   return (
     <div className="min-h-screen bg-[#050507] text-zinc-100 relative overflow-x-hidden">
+      {/* Subtle top-of-page studio hero backdrop image (seamless obsidian blend) */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[620px] overflow-hidden">
+        <img
+          src="/products/laptop.jpg"
+          alt=""
+          aria-hidden="true"
+          className="w-full h-full object-cover object-center opacity-[0.26] scale-105 blur-[1px]"
+          style={{
+            maskImage:
+              'radial-gradient(ellipse 75% 70% at 50% 28%, black 15%, transparent 80%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 75% 70% at 50% 28%, black 15%, transparent 80%)'
+          }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#050507]/45 via-[#050507]/55 to-[#050507]" />
+      </div>
+
       {/* Subtle architectural grid & top radial spotlight */}
       <div
         className="pointer-events-none fixed inset-0 opacity-[0.18]"
