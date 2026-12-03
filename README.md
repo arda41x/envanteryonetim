@@ -1,5 +1,7 @@
 # VarlıkPro — Kurumsal Demirbaş ve Envanter Yönetimi Sistemi
 
+**Canlı Demo:** https://varlikpro-envanteryonetim.onrender.com/
+
 Çok şubeli şirket ve kurumlar için geliştirilmiş tam kapsamlı **Demirbaş, Zimmet, Amortisman, Bakım ve Sarf Malzeme Stok Yönetimi** platformu.
 
 ## Öne Çıkan Özellikler
