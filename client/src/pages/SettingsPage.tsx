@@ -277,6 +277,20 @@ export function SettingsPage({
                     Çevrimiçi & Sağlıklı
                   </span>
                 </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-500">E-posta OTP Servisi</span>
+                  <span
+                    className={`font-semibold ${
+                      status.mailMode === 'unconfigured' ? 'text-rose-500' : 'text-emerald-500'
+                    }`}
+                  >
+                    {status.mailMode === 'resend'
+                      ? 'Resend API (Canlı)'
+                      : status.mailMode === 'smtp'
+                        ? 'Gmail / SMTP (Canlı)'
+                        : 'Bağlı Değil (.env Gerekli)'}
+                  </span>
+                </div>
                 <div className="grid grid-cols-3 gap-2 tabular-nums">
                   <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-100 dark:border-white/[0.06]">
                     <div className="text-[10px] text-zinc-400 flex items-center gap-1">

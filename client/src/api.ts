@@ -15,6 +15,7 @@ import type {
   InventoryItem,
   MaintenanceRecord,
   NotificationItem,
+  OtpChallengeResponse,
   SoftwareLicense,
   StockMovement,
   Supplier,
@@ -55,10 +56,32 @@ export const api = {
     password: string;
     company_name: string;
     title?: string;
-  }) => request<{ token: string; user: AuthUser }>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+  }) => request<OtpChallengeResponse>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
 
   login: (body: { email: string; password: string }) =>
-    request<{ token: string; user: AuthUser }>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+    request<OtpChallengeResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+
+  verifyOtp: (body: { challengeId: string; code: string }) =>
+    request<{ token: string; user: AuthUser }>('/api/auth/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify(body)
+    }),
+
+  resendOtp: (challengeId: string) =>
+    request<{
+      ok: boolean;
+      expiresInSeconds: number;
+      mailMode: 'resend' | 'smtp' | 'unconfigured';
+    }>('/api/auth/resend-otp', {
+      method: 'POST',
+      body: JSON.stringify({ challengeId })
+    }),
+
+  demoLogin: (role: 'admin' | 'staff') =>
+    request<{ token: string; user: AuthUser }>('/api/auth/demo', {
+      method: 'POST',
+      body: JSON.stringify({ role })
+    }),
 
   me: () => request<{ user: AuthUser }>('/api/auth/me'),
 

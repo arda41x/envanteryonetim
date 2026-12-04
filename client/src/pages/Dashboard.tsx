@@ -76,7 +76,10 @@ export function Dashboard({
     <div className="space-y-6">
       {/* Executive KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl p-5 border border-zinc-200/90 dark:border-zinc-800">
+        <div
+          onClick={() => onNavigate('reports')}
+          className="bg-white dark:bg-[#0D0E12] rounded-2xl p-5 border border-zinc-200/90 dark:border-white/[0.08] hover:border-blue-500/40 hover:-translate-y-0.5 transition duration-200 cursor-pointer"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
               Net Aktif Defter Değeri
@@ -96,7 +99,10 @@ export function Dashboard({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl p-5 border border-zinc-200/90 dark:border-zinc-800">
+        <div
+          onClick={() => onNavigate('assignments')}
+          className="bg-white dark:bg-[#0D0E12] rounded-2xl p-5 border border-zinc-200/90 dark:border-white/[0.08] hover:border-emerald-500/40 hover:-translate-y-0.5 transition duration-200 cursor-pointer"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
               Zimmet Kullanım Oranı
@@ -115,16 +121,14 @@ export function Dashboard({
           </div>
           <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 mt-2 pt-2 border-t border-zinc-100 dark:border-zinc-800/80">
             <span>Depoda hazır: {totals.availableCount}</span>
-            <button
-              onClick={() => onNavigate('assignments')}
-              className="font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-            >
-              Zimmetler →
-            </button>
+            <span className="font-semibold text-blue-600 dark:text-blue-400">Zimmetler →</span>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl p-5 border border-zinc-200/90 dark:border-zinc-800">
+        <div
+          onClick={() => onNavigate('maintenance')}
+          className="bg-white dark:bg-[#0D0E12] rounded-2xl p-5 border border-zinc-200/90 dark:border-white/[0.08] hover:border-amber-500/40 hover:-translate-y-0.5 transition duration-200 cursor-pointer"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
               Aktif Servis & Bakım
@@ -141,16 +145,14 @@ export function Dashboard({
           </div>
           <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 mt-2 pt-2 border-t border-zinc-100 dark:border-zinc-800/80 tabular-nums">
             <span>Yıllık Bakım: {formatTRY(totals.totalMaintenanceCost)}</span>
-            <button
-              onClick={() => onNavigate('maintenance')}
-              className="font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-            >
-              Takip →
-            </button>
+            <span className="font-semibold text-blue-600 dark:text-blue-400">Takip →</span>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl p-5 border border-zinc-200/90 dark:border-zinc-800">
+        <div
+          onClick={() => onNavigate('inventory')}
+          className="bg-white dark:bg-[#0D0E12] rounded-2xl p-5 border border-zinc-200/90 dark:border-white/[0.08] hover:border-rose-500/40 hover:-translate-y-0.5 transition duration-200 cursor-pointer"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
               Kritik Stok & Garanti
@@ -175,12 +177,7 @@ export function Dashboard({
           </div>
           <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 mt-2 pt-2 border-t border-zinc-100 dark:border-zinc-800/80 tabular-nums">
             <span>Sarf Değeri: {formatTRY(inventoryStats.inventoryValue)}</span>
-            <button
-              onClick={() => onNavigate('inventory')}
-              className="font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-            >
-              Stoklar →
-            </button>
+            <span className="font-semibold text-blue-600 dark:text-blue-400">Stoklar →</span>
           </div>
         </div>
       </div>

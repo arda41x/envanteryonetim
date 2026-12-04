@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('node:path');
@@ -12,6 +13,7 @@ const {
   verifyPassword,
   defaultImageForCategory
 } = require('./db');
+const { sendOtpEmail, getMailMode } = require('./mailer');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -66,53 +68,218 @@ function getMaintenanceCostMap() {
   return new Map(rows.map((r) => [r.asset_id, r.total]));
 }
 
-// ---- AUTHENTICATION ----
-app.post('/api/auth/register', (req, res) => {
+function hashOtpCode(challengeId, code) {
+  return crypto.createHash('sha256').update(`${challengeId}:${String(code).trim()}`).digest('hex');
+}
+
+function generateOtpCode() {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
+// ---- AUTHENTICATION (WITH 6-DIGIT EMAIL OTP) ----
+app.post('/api/auth/register', async (req, res) => {
   try {
     const { full_name, email, password, company_name, title } = req.body;
     if (!full_name || !email || !password || password.length < 6) {
       return res.status(400).json({ error: 'Ad soyad, geçerli e-posta ve en az 6 karakterli şifre zorunludur.' });
     }
     const cleanEmail = email.trim().toLowerCase();
-    const userRole = 'staff';
-    const company = (company_name || getSettingsMap().company_name || 'Kuzey Teknoloji A.Ş.').trim();
-    const info = db
-      .prepare('INSERT INTO users (full_name, email, password_hash, role, company_name, title) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(
-        full_name.trim(),
-        cleanEmail,
-        hashPassword(password),
-        userRole,
-        company,
-        (title || 'Personel').trim()
-      );
-
-    const token = crypto.randomBytes(32).toString('hex');
-    db.prepare('INSERT INTO sessions (token, user_id) VALUES (?, ?)').run(token, info.lastInsertRowid);
-    const user = db.prepare('SELECT id, full_name, email, role, company_name, title FROM users WHERE id = ?').get(info.lastInsertRowid);
-    logActivity('auth', full_name.trim(), `${full_name.trim()} personel hesabı oluşturdu`, full_name.trim());
-    res.status(201).json({ token, user });
-  } catch (err) {
-    if (String(err.message).includes('UNIQUE')) {
+    const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(cleanEmail);
+    if (existing) {
       return res.status(409).json({ error: 'Bu e-posta adresi ile zaten bir hesap kayıtlı.' });
     }
+
+    const company = (company_name || getSettingsMap().company_name || 'Kuzey Teknoloji A.Ş.').trim();
+    const challengeId = crypto.randomBytes(24).toString('hex');
+    const code = generateOtpCode();
+    const now = Date.now();
+    const expiresAt = now + 5 * 60 * 1000;
+
+    const payload = {
+      full_name: full_name.trim(),
+      email: cleanEmail,
+      password_hash: hashPassword(password),
+      role: 'staff',
+      company_name: company,
+      title: (title || 'Personel').trim()
+    };
+
+    db.prepare(
+      `INSERT INTO otp_codes (challenge_id, purpose, email, code_hash, payload_json, attempts, expires_at, last_sent_at, used)
+       VALUES (?, 'register', ?, ?, ?, 0, ?, ?, 0)`
+    ).run(challengeId, cleanEmail, hashOtpCode(challengeId, code), JSON.stringify(payload), expiresAt, now);
+
+    const mailResult = await sendOtpEmail({
+      to: cleanEmail,
+      code,
+      purpose: 'register',
+      fullName: payload.full_name
+    });
+
+    res.status(200).json({
+      otpRequired: true,
+      purpose: 'register',
+      challengeId,
+      email: cleanEmail,
+      expiresInSeconds: 300,
+      mailMode: mailResult.mode
+    });
+  } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.post('/api/auth/login', (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) return res.status(400).json({ error: 'E-posta ve şifre gereklidir.' });
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) return res.status(400).json({ error: 'E-posta ve şifre gereklidir.' });
 
-  const row = db.prepare('SELECT * FROM users WHERE email = ?').get(email.trim().toLowerCase());
-  if (!row || !verifyPassword(password, row.password_hash)) {
-    return res.status(401).json({ error: 'E-posta veya şifre hatalı.' });
+    const row = db.prepare('SELECT * FROM users WHERE email = ?').get(email.trim().toLowerCase());
+    if (!row || !verifyPassword(password, row.password_hash)) {
+      return res.status(401).json({ error: 'E-posta veya şifre hatalı.' });
+    }
+
+    const challengeId = crypto.randomBytes(24).toString('hex');
+    const code = generateOtpCode();
+    const now = Date.now();
+    const expiresAt = now + 5 * 60 * 1000;
+
+    db.prepare(
+      `INSERT INTO otp_codes (challenge_id, purpose, email, code_hash, payload_json, attempts, expires_at, last_sent_at, used)
+       VALUES (?, 'login', ?, ?, ?, 0, ?, ?, 0)`
+    ).run(challengeId, row.email, hashOtpCode(challengeId, code), JSON.stringify({ user_id: row.id }), expiresAt, now);
+
+    const mailResult = await sendOtpEmail({
+      to: row.email,
+      code,
+      purpose: 'login',
+      fullName: row.full_name
+    });
+
+    res.status(200).json({
+      otpRequired: true,
+      purpose: 'login',
+      challengeId,
+      email: row.email,
+      expiresInSeconds: 300,
+      mailMode: mailResult.mode
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/verify-otp', (req, res) => {
+  const { challengeId, code } = req.body;
+  const cleanCode = String(code || '').replace(/\s+/g, '');
+  if (!challengeId || !/^\d{6}$/.test(cleanCode)) {
+    return res.status(400).json({ error: 'Lütfen 6 haneli sayısal doğrulama kodunu eksiksiz girin.' });
   }
 
+  const record = db.prepare('SELECT * FROM otp_codes WHERE challenge_id = ?').get(challengeId);
+  if (!record || record.used) {
+    return res.status(400).json({ error: 'Doğrulama oturumu geçersiz veya daha önce kullanılmış.' });
+  }
+  if (Date.now() > record.expires_at) {
+    return res.status(400).json({ error: 'Doğrulama kodunun süresi doldu. Lütfen yeni kod isteyin.' });
+  }
+  if (record.attempts >= 5) {
+    return res.status(429).json({ error: 'Çok fazla hatalı deneme yapıldı. Lütfen yeniden giriş/kayıt başlatın.' });
+  }
+
+  const expected = Buffer.from(record.code_hash, 'hex');
+  const actual = Buffer.from(hashOtpCode(challengeId, cleanCode), 'hex');
+  if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
+    const nextAttempts = record.attempts + 1;
+    db.prepare('UPDATE otp_codes SET attempts = ? WHERE id = ?').run(nextAttempts, record.id);
+    const remaining = Math.max(0, 5 - nextAttempts);
+    return res.status(401).json({
+      error: remaining > 0
+        ? `Doğrulama kodu hatalı. Kalan deneme hakkı: ${remaining}`
+        : 'Çok fazla hatalı deneme yapıldı. Lütfen yeni kod isteyin.'
+    });
+  }
+
+  const payload = JSON.parse(record.payload_json);
+  let userId;
+
+  if (record.purpose === 'register') {
+    const dup = db.prepare('SELECT id FROM users WHERE email = ?').get(payload.email);
+    if (dup) {
+      db.prepare('UPDATE otp_codes SET used = 1 WHERE id = ?').run(record.id);
+      return res.status(409).json({ error: 'Bu e-posta adresi ile zaten bir hesap kayıtlı.' });
+    }
+    const info = db
+      .prepare('INSERT INTO users (full_name, email, password_hash, role, company_name, title) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(payload.full_name, payload.email, payload.password_hash, 'staff', payload.company_name, payload.title);
+    userId = Number(info.lastInsertRowid);
+    logActivity('auth', payload.full_name, `${payload.full_name} e-posta doğrulamasıyla personel hesabı oluşturdu`, payload.full_name);
+  } else {
+    userId = Number(payload.user_id);
+  }
+
+  db.prepare('UPDATE otp_codes SET used = 1 WHERE id = ?').run(record.id);
+  const token = crypto.randomBytes(32).toString('hex');
+  db.prepare('INSERT INTO sessions (token, user_id) VALUES (?, ?)').run(token, userId);
+  const user = db.prepare('SELECT id, full_name, email, role, company_name, title FROM users WHERE id = ?').get(userId);
+  res.json({ token, user });
+});
+
+app.post('/api/auth/resend-otp', async (req, res) => {
+  try {
+    const { challengeId } = req.body;
+    const record = db.prepare('SELECT * FROM otp_codes WHERE challenge_id = ?').get(challengeId);
+    if (!record || record.used) {
+      return res.status(400).json({ error: 'Geçersiz doğrulama oturumu.' });
+    }
+    const now = Date.now();
+    const waitSec = Math.ceil((record.last_sent_at + 30_000 - now) / 1000);
+    if (waitSec > 0) {
+      return res.status(429).json({ error: `Yeni kod istemek için ${waitSec} saniye bekleyin.` });
+    }
+
+    const code = generateOtpCode();
+    const expiresAt = now + 5 * 60 * 1000;
+    db.prepare('UPDATE otp_codes SET code_hash = ?, attempts = 0, expires_at = ?, last_sent_at = ? WHERE id = ?').run(
+      hashOtpCode(challengeId, code),
+      expiresAt,
+      now,
+      record.id
+    );
+
+    const payload = JSON.parse(record.payload_json);
+    let fullName = payload.full_name;
+    if (!fullName && payload.user_id) {
+      const u = db.prepare('SELECT full_name FROM users WHERE id = ?').get(payload.user_id);
+      fullName = u?.full_name;
+    }
+
+    const mailResult = await sendOtpEmail({
+      to: record.email,
+      code,
+      purpose: record.purpose,
+      fullName
+    });
+
+    res.json({
+      ok: true,
+      expiresInSeconds: 300,
+      mailMode: mailResult.mode
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Dedicated instant demo login ONLY for the two pre-seeded demo accounts
+app.post('/api/auth/demo', (req, res) => {
+  const role = req.body?.role === 'staff' ? 'staff' : 'admin';
+  const demoEmail = role === 'staff' ? 'ahmet@kuzeytek.com.tr' : 'arda@kuzeytek.com.tr';
+  const row = db.prepare('SELECT id, full_name, email, role, company_name, title FROM users WHERE email = ?').get(demoEmail);
+  if (!row) return res.status(404).json({ error: 'Demo hesabı bulunamadı.' });
   const token = crypto.randomBytes(32).toString('hex');
   db.prepare('INSERT INTO sessions (token, user_id) VALUES (?, ?)').run(token, row.id);
-  const { password_hash: _, ...user } = row;
-  res.json({ token, user });
+  res.json({ token, user: row });
 });
 
 app.get('/api/auth/me', (req, res) => {
@@ -1163,6 +1330,7 @@ app.get('/api/system/status', (req, res) => {
     uptimeSeconds: Math.round(process.uptime()),
     memoryMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
     dbSizeKb,
+    mailMode: getMailMode(),
     counts
   });
 });

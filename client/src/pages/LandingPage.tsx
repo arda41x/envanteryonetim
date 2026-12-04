@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  Activity,
   ArrowRight,
   Boxes,
   Building2,
@@ -20,6 +21,74 @@ import {
 import { api } from '../api';
 import { useToast } from '../components/Toast';
 import { Navbar } from '../components/Navbar';
+import { SpotlightCard } from '../components/SpotlightCard';
+
+const LIVE_EVENTS = [
+  { tag: 'QR SAYIM', color: 'text-emerald-400', text: 'DMB-2026-001 · İstanbul Merkez 3. Kat doğrulandı' },
+  { tag: 'ZİMMET', color: 'text-blue-400', text: 'ZMT-0008 · Resmi zimmet tutanağı PDF oluşturuldu' },
+  { tag: 'KRİTİK STOK', color: 'text-rose-400', text: 'SRF-002 · HP 59A Siyah Toner eşik altına düştü (2 adet)' },
+  { tag: 'AMORTİSMAN', color: 'text-amber-400', text: '2026 Q4 net defter değeri otomatik güncellendi (₺1.274.914)' }
+];
+
+const TRUST_BRANDS = [
+  'ATLAS HOLDİNG',
+  'ANADOLU LOJİSTİK',
+  'MARMARA ENERJİ',
+  'BOĞAZİÇİ FİNANS',
+  'EGE MEDİKAL',
+  'TRUVA TEKNOLOJİ',
+  'AKDENİZ LİMAN',
+  'YILDIZ SANAYİ'
+];
+
+function useCountUp(target: number, durationMs = 1100) {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / durationMs);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setVal(Math.round(target * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, durationMs]);
+  return val;
+}
+
+function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.08 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={`transition-all duration-700 ease-out ${
+        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
 
 const WORKFLOW_STEPS = [
   {
@@ -100,10 +169,33 @@ export function LandingPage({
 }) {
   const { notify } = useToast();
   const [activeStep, setActiveStep] = useState(0);
+  const [workflowPaused, setWorkflowPaused] = useState(false);
+  const [eventIdx, setEventIdx] = useState(0);
   const [yearly, setYearly] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [contact, setContact] = useState({ full_name: '', company: '', email: '', message: '' });
   const [sending, setSending] = useState(false);
+
+  const animatedBookVal = useCountUp(1274914, 1200);
+  const animatedUtil = useCountUp(80, 950);
+  const animatedAlerts = useCountUp(11, 850);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setEventIdx((prev) => (prev + 1) % LIVE_EVENTS.length);
+    }, 3600);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    if (workflowPaused) return;
+    const t = setInterval(() => {
+      setActiveStep((prev) => (prev + 1) % WORKFLOW_STEPS.length);
+    }, 6000);
+    return () => clearInterval(t);
+  }, [workflowPaused]);
+
+  const currentEvent = LIVE_EVENTS[eventIdx];
 
   async function handleContact(e: React.FormEvent) {
     e.preventDefault();
@@ -122,7 +214,7 @@ export function LandingPage({
   const step = WORKFLOW_STEPS[activeStep];
 
   return (
-    <div className="min-h-screen bg-[#050507] text-zinc-100 relative overflow-x-hidden">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 relative overflow-x-clip">
       {/* Subtle top-of-page studio hero backdrop image (seamless obsidian blend) */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[620px] overflow-hidden">
         <img
@@ -177,10 +269,11 @@ export function LandingPage({
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button
               onClick={() => onGoAuth('register')}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-sm font-bold transition shadow-xl shadow-white/10 inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="group relative overflow-hidden w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white text-zinc-950 hover:bg-zinc-100 text-sm font-bold transition shadow-xl shadow-white/10 inline-flex items-center justify-center gap-2 cursor-pointer"
             >
-              Ücretsiz Hesap Oluştur
-              <ArrowRight className="w-4 h-4" />
+              <span className="pointer-events-none absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-blue-400/30 to-transparent animate-shimmer" />
+              <span className="relative">Ücretsiz Hesap Oluştur</span>
+              <ArrowRight className="w-4 h-4 relative group-hover:translate-x-0.5 transition-transform" />
             </button>
             <button
               onClick={onEnterDemo}
@@ -206,21 +299,38 @@ export function LandingPage({
 
         {/* Hero Interactive Product Showcase Browser Window */}
         <div className="max-w-6xl mx-auto mt-14 sm:mt-16">
-          <div className="rounded-2xl border border-white/12 bg-[#0B0C10]/90 shadow-[0_30px_120px_-20px_rgba(37,99,235,0.28)] overflow-hidden">
-            {/* macOS Window Chrome */}
-            <div className="px-4 py-3 border-b border-white/[0.07] bg-white/[0.02] flex items-center justify-between">
-              <div className="flex items-center gap-2">
+          <div className="relative rounded-2xl border border-white/12 bg-[#0B0C10]/90 shadow-[0_30px_120px_-20px_rgba(37,99,235,0.28)] overflow-hidden">
+            {/* Moving top border light beam */}
+            <div className="pointer-events-none absolute top-0 left-0 right-0 h-[1.5px] overflow-hidden">
+              <div className="w-48 h-full bg-gradient-to-r from-transparent via-blue-400 to-transparent animate-beam-slide" />
+            </div>
+
+            {/* macOS Window Chrome + Live System Ticker */}
+            <div className="px-4 py-3 border-b border-white/[0.07] bg-white/[0.02] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 shrink-0">
                 <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
                 <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
                 <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
               </div>
-              <div className="px-4 py-1 rounded-md bg-white/[0.04] border border-white/[0.06] text-[11px] font-mono text-zinc-400">
-                app.varlikpro.com.tr / envanter
+
+              <div className="hidden md:flex items-center gap-2.5 px-3.5 py-1 rounded-full bg-white/[0.03] border border-white/[0.07] max-w-xl overflow-hidden">
+                <span className="relative flex h-2 w-2 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                </span>
+                <div key={eventIdx} className="flex items-center gap-2 text-[11px] truncate animate-ticker">
+                  <span className={`font-mono font-bold shrink-0 ${currentEvent.color}`}>
+                    {currentEvent.tag}
+                  </span>
+                  <span className="text-zinc-400 truncate">{currentEvent.text}</span>
+                </div>
               </div>
+
               <button
                 onClick={onEnterDemo}
-                className="text-[11px] font-semibold text-blue-400 hover:text-blue-300 cursor-pointer"
+                className="text-[11px] font-semibold text-blue-400 hover:text-blue-300 cursor-pointer shrink-0 inline-flex items-center gap-1"
               >
+                <Activity className="w-3 h-3" />
                 Canlı Aç →
               </button>
             </div>
@@ -229,14 +339,14 @@ export function LandingPage({
             <div className="p-5 sm:p-7 space-y-6">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
                 {[
-                  ['Net Defter Değeri', '₺1.274.914', '18 Aktif Varlık', 'text-white'],
-                  ['Zimmet Kullanımı', '%80', '12 Personelde Aktif', 'text-emerald-400'],
+                  ['Net Defter Değeri', `₺${animatedBookVal.toLocaleString('tr-TR')}`, '18 Aktif Varlık', 'text-white'],
+                  ['Zimmet Kullanımı', `%${animatedUtil}`, '12 Personelde Aktif', 'text-emerald-400'],
                   ['Aktif Servis', '2 Cihaz', '₺34.300 Yıllık Bakım', 'text-amber-400'],
-                  ['Kritik Uyarılar', '11 Bildirim', '4 Stok · 5 Garanti', 'text-rose-400']
+                  ['Canlı Uyarılar', `${animatedAlerts} Bildirim`, '4 Stok · 5 Garanti', 'text-rose-400']
                 ].map(([label, val, sub, color]) => (
                   <div
                     key={label}
-                    className="p-4 rounded-xl bg-white/[0.025] border border-white/[0.07] text-left"
+                    className="p-4 rounded-xl bg-white/[0.025] hover:bg-white/[0.04] border border-white/[0.07] hover:border-white/[0.14] transition text-left"
                   >
                     <div className="text-[11px] text-zinc-500 font-medium">{label}</div>
                     <div className={`text-xl sm:text-2xl font-extrabold mt-1 tabular-nums ${color}`}>
@@ -322,149 +432,172 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* SOCIAL PROOF */}
-      <section className="py-12 border-y border-white/[0.06] bg-white/[0.01]">
+      {/* SOCIAL PROOF — Infinite Smooth Marquee */}
+      <section className="py-12 border-y border-white/[0.06] bg-white/[0.01] overflow-hidden">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 text-center">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500 mb-6">
             Türkiye'nin öncü teknoloji, lojistik ve finans ekipleri tarafından tercih ediliyor
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-x-12 gap-y-4 text-zinc-500 font-display font-bold text-base sm:text-lg tracking-tight">
-            {['KUZEYTEK', 'ANADOLU LOJİSTİK', 'MARMARA ENERJİ', 'BOĞAZİÇİ FİNANS', 'EGE MEDİKAL', 'ATLAS BULUT'].map(
-              (brand) => (
-                <span key={brand} className="hover:text-zinc-300 transition">
-                  {brand}
-                </span>
-              )
-            )}
+        </div>
+        <div
+          className="relative max-w-6xl mx-auto overflow-hidden"
+          style={{
+            maskImage: 'linear-gradient(to right, transparent, black 12%, black 88%, transparent)',
+            WebkitMaskImage: 'linear-gradient(to right, transparent, black 12%, black 88%, transparent)'
+          }}
+        >
+          <div className="flex w-max gap-14 animate-marquee text-zinc-500 font-display font-bold text-base sm:text-lg tracking-tight">
+            {[...TRUST_BRANDS, ...TRUST_BRANDS].map((brand, idx) => (
+              <span key={`${brand}-${idx}`} className="hover:text-zinc-200 transition whitespace-nowrap">
+                {brand}
+              </span>
+            ))}
           </div>
         </div>
       </section>
 
       {/* BENTO GRID MODULES */}
       <section id="moduller" className="py-24 px-5 sm:px-8 max-w-7xl mx-auto">
-        <div className="max-w-2xl mb-14">
-          <div className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-3">
-            Kurumsal Modüller
-          </div>
-          <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-            Donanımdan sarf malzemeye, uçtan uca kontrol.
-          </h2>
-          <p className="text-sm text-zinc-400 mt-3 leading-relaxed">
-            Bilgi İşlem, İdari İşler ve Finans ekiplerinin aynı gerçek zamanlı veri kaynağında
-            çalışması için tasarlandı.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
-          {/* Card 1 - Wide */}
-          <div className="md:col-span-4 rounded-2xl border border-white/[0.08] bg-[#0B0C10] p-6 flex flex-col justify-between gap-6">
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mb-4">
-                <QrCode className="w-4 h-4" />
-              </div>
-              <h3 className="text-lg font-bold text-white">QR Etiketleme & Kamera ile Sayım</h3>
-              <p className="text-xs text-zinc-400 mt-1.5 max-w-lg leading-relaxed">
-                Her demirbaş için taranabilir karekod etiketi oluşturun. Telefon veya laptop
-                kamerasıyla kodu okutarak saniyeler içinde ürün geçmişini, zimmetlisini ve garanti
-                durumunu görüntüleyin.
-              </p>
+        <Reveal>
+          <div className="max-w-2xl mb-14">
+            <div className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-3">
+              Kurumsal Modüller
             </div>
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                ['Anlık Kamera Tarama', 'BarcodeDetector API'],
-                ['Toplu Etiket Baskı', '50×25mm Termal Uyum'],
-                ['Seri No Doğrulama', 'Çift Kayıt Koruması']
-              ].map(([t, s]) => (
-                <div key={t} className="p-3 rounded-xl bg-white/[0.025] border border-white/[0.06]">
-                  <div className="text-xs font-semibold text-zinc-200">{t}</div>
-                  <div className="text-[11px] text-zinc-500 mt-0.5 font-mono">{s}</div>
+            <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+              Donanımdan sarf malzemeye, uçtan uca kontrol.
+            </h2>
+            <p className="text-sm text-zinc-400 mt-3 leading-relaxed">
+              Bilgi İşlem, İdari İşler ve Finans ekiplerinin aynı gerçek zamanlı veri kaynağında
+              çalışması için tasarlandı.
+            </p>
+          </div>
+        </Reveal>
+
+        <Reveal>
+          <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
+            {/* Card 1 - Wide with live animated QR scan laser */}
+            <SpotlightCard className="md:col-span-4 rounded-2xl border border-white/[0.08] hover:border-blue-500/35 bg-[#0B0C10] p-6">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5 mb-6">
+                <div>
+                  <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mb-4">
+                    <QrCode className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white">QR Etiketleme & Kamera ile Sayım</h3>
+                  <p className="text-xs text-zinc-400 mt-1.5 max-w-md leading-relaxed">
+                    Her demirbaş için taranabilir karekod etiketi oluşturun. Telefon veya laptop
+                    kamerasıyla kodu okutarak saniyeler içinde ürün geçmişini, zimmetlisini ve garanti
+                    durumunu görüntüleyin.
+                  </p>
                 </div>
-              ))}
-            </div>
-          </div>
 
-          {/* Card 2 */}
-          <div className="md:col-span-2 rounded-2xl border border-white/[0.08] bg-[#0B0C10] p-6 flex flex-col justify-between gap-5">
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4">
-                <FileCheck2 className="w-4 h-4" />
+                {/* Live animated QR Scanner Reticle */}
+                <div className="relative w-24 h-24 rounded-xl bg-[#07080C] border border-white/10 p-3 flex items-center justify-center shrink-0 overflow-hidden">
+                  <div className="absolute top-1.5 left-1.5 w-3 h-3 border-t-2 border-l-2 border-blue-400 rounded-tl-sm" />
+                  <div className="absolute top-1.5 right-1.5 w-3 h-3 border-t-2 border-r-2 border-blue-400 rounded-tr-sm" />
+                  <div className="absolute bottom-1.5 left-1.5 w-3 h-3 border-b-2 border-l-2 border-blue-400 rounded-bl-sm" />
+                  <div className="absolute bottom-1.5 right-1.5 w-3 h-3 border-b-2 border-r-2 border-blue-400 rounded-br-sm" />
+                  <QrCode className="w-12 h-12 text-zinc-500" />
+                  <div className="absolute inset-x-2 top-3 h-0.5 bg-blue-400 shadow-[0_0_12px_2px_rgba(96,165,250,0.9)] animate-scan-laser" />
+                </div>
               </div>
-              <h3 className="text-lg font-bold text-white">Resmi Zimmet Tutanağı</h3>
-              <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
-                Tek tıkla şirket ünvanı, VKN, seri no ve çift imza alanlı resmi teslim belgesi
-                oluşturup PDF olarak yazdırın.
-              </p>
-            </div>
-            <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.07] font-mono text-[11px] text-zinc-400 space-y-1">
-              <div className="text-white font-semibold">BELGE: ZMT-0008</div>
-              <div>Teslim: Selin Arslan · Ankara</div>
-              <div className="text-emerald-400">● İmzalandı & Arşivlendi</div>
-            </div>
-          </div>
 
-          {/* Card 3 */}
-          <div className="md:col-span-2 rounded-2xl border border-white/[0.08] bg-[#0B0C10] p-6 flex flex-col justify-between gap-5">
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center mb-4">
-                <Calculator className="w-4 h-4" />
+              <div className="grid grid-cols-3 gap-3">
+                {[
+                  ['Anlık Kamera Tarama', 'BarcodeDetector API'],
+                  ['Toplu Etiket Baskı', '50×25mm Termal Uyum'],
+                  ['Seri No Doğrulama', 'Çift Kayıt Koruması']
+                ].map(([t, s]) => (
+                  <div key={t} className="p-3 rounded-xl bg-white/[0.025] border border-white/[0.06]">
+                    <div className="text-xs font-semibold text-zinc-200">{t}</div>
+                    <div className="text-[11px] text-zinc-500 mt-0.5 font-mono">{s}</div>
+                  </div>
+                ))}
               </div>
-              <h3 className="text-lg font-bold text-white">Otomatik Amortisman & TCO</h3>
-              <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
-                Faydalı ömür bazlı net defter değeri, birikmiş yıpranma ve bakım giderleriyle
-                gerçek maliyet analizi.
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-[11px] tabular-nums">
-                <span className="text-zinc-400">Net Defter Değeri</span>
-                <span className="text-white font-bold">₺1.274.914</span>
-              </div>
-              <div className="h-1.5 rounded-full bg-zinc-800 overflow-hidden">
-                <div className="h-full w-[54%] bg-gradient-to-r from-blue-500 to-emerald-400 rounded-full" />
-              </div>
-            </div>
-          </div>
+            </SpotlightCard>
 
-          {/* Card 4 */}
-          <div className="md:col-span-2 rounded-2xl border border-white/[0.08] bg-[#0B0C10] p-6 flex flex-col justify-between gap-5">
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mb-4">
-                <Boxes className="w-4 h-4" />
+            {/* Card 2 */}
+            <SpotlightCard className="md:col-span-2 rounded-2xl border border-white/[0.08] hover:border-emerald-500/35 bg-[#0B0C10] p-6">
+              <div>
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4">
+                  <FileCheck2 className="w-4 h-4" />
+                </div>
+                <h3 className="text-lg font-bold text-white">Resmi Zimmet Tutanağı</h3>
+                <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                  Tek tıkla şirket ünvanı, VKN, seri no ve çift imza alanlı resmi teslim belgesi
+                  oluşturup PDF olarak yazdırın.
+                </p>
               </div>
-              <h3 className="text-lg font-bold text-white">Kritik Sarf Stok Uyarısı</h3>
-              <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
-                Toner, kağıt ve kablolar kritik eşiğin altına düştüğünde otomatik uyarı ve hareket
-                geçmişi.
-              </p>
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs">
-              <span className="text-rose-200 font-medium">HP 59A Toner</span>
-              <span className="font-mono font-bold text-rose-400">2 / 5 Adet</span>
-            </div>
-          </div>
+              <div className="mt-5 p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.07] font-mono text-[11px] text-zinc-400 space-y-1">
+                <div className="text-white font-semibold">BELGE: ZMT-0008</div>
+                <div>Teslim: Selin Arslan · Ankara</div>
+                <div className="text-emerald-400">● İmzalandı & Arşivlendi</div>
+              </div>
+            </SpotlightCard>
 
-          {/* Card 5 */}
-          <div className="md:col-span-2 rounded-2xl border border-white/[0.08] bg-[#0B0C10] p-6 flex flex-col justify-between gap-5">
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center mb-4">
-                <ShieldCheck className="w-4 h-4" />
+            {/* Card 3 */}
+            <SpotlightCard className="md:col-span-2 rounded-2xl border border-white/[0.08] hover:border-amber-500/35 bg-[#0B0C10] p-6">
+              <div>
+                <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center mb-4">
+                  <Calculator className="w-4 h-4" />
+                </div>
+                <h3 className="text-lg font-bold text-white">Otomatik Amortisman & TCO</h3>
+                <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                  Faydalı ömür bazlı net defter değeri, birikmiş yıpranma ve bakım giderleriyle
+                  gerçek maliyet analizi.
+                </p>
               </div>
-              <h3 className="text-lg font-bold text-white">Rol Bazlı Yetki & Denetim</h3>
-              <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
-                Admin ve Personel rollerini ayırın; kim hangi saatte ne işlem yaptı saniye saniye
-                kayıt altında kalsın.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 text-[11px]">
-              <span className="px-2.5 py-1 rounded-md bg-blue-500/15 text-blue-300 font-semibold">
-                Admin · Tam Yetki
-              </span>
-              <span className="px-2.5 py-1 rounded-md bg-white/[0.06] text-zinc-300 font-semibold">
-                Personel · Talep & Görüntüleme
-              </span>
-            </div>
+              <div className="mt-5 space-y-1.5">
+                <div className="flex justify-between text-[11px] tabular-nums">
+                  <span className="text-zinc-400">Net Defter Değeri</span>
+                  <span className="text-white font-bold">₺1.274.914</span>
+                </div>
+                <div className="h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                  <div className="h-full w-[54%] bg-gradient-to-r from-blue-500 to-emerald-400 rounded-full" />
+                </div>
+              </div>
+            </SpotlightCard>
+
+            {/* Card 4 */}
+            <SpotlightCard className="md:col-span-2 rounded-2xl border border-white/[0.08] hover:border-rose-500/35 bg-[#0B0C10] p-6">
+              <div>
+                <div className="w-9 h-9 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mb-4">
+                  <Boxes className="w-4 h-4" />
+                </div>
+                <h3 className="text-lg font-bold text-white">Kritik Sarf Stok Uyarısı</h3>
+                <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                  Toner, kağıt ve kablolar kritik eşiğin altına düştüğünde otomatik uyarı ve hareket
+                  geçmişi.
+                </p>
+              </div>
+              <div className="mt-5 flex items-center justify-between p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs">
+                <span className="text-rose-200 font-medium">HP 59A Toner</span>
+                <span className="font-mono font-bold text-rose-400">2 / 5 Adet</span>
+              </div>
+            </SpotlightCard>
+
+            {/* Card 5 */}
+            <SpotlightCard className="md:col-span-2 rounded-2xl border border-white/[0.08] hover:border-violet-500/35 bg-[#0B0C10] p-6">
+              <div>
+                <div className="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center mb-4">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <h3 className="text-lg font-bold text-white">Rol Bazlı Yetki & 2FA</h3>
+                <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                  6 haneli e-posta doğrulama kodu, Admin/Personel yetkileri ve eksiksiz denetim izi
+                  ile tam güvenlik.
+                </p>
+              </div>
+              <div className="mt-5 flex items-center gap-2 text-[11px]">
+                <span className="px-2.5 py-1 rounded-md bg-blue-500/15 text-blue-300 font-semibold">
+                  Admin · Tam Yetki
+                </span>
+                <span className="px-2.5 py-1 rounded-md bg-white/[0.06] text-zinc-300 font-semibold">
+                  Personel · OTP
+                </span>
+              </div>
+            </SpotlightCard>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* INTERACTIVE WORKFLOW SHOWCASE */}
@@ -479,13 +612,20 @@ export function LandingPage({
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+            onMouseEnter={() => setWorkflowPaused(true)}
+            onMouseLeave={() => setWorkflowPaused(false)}
+          >
             <div className="lg:col-span-5 space-y-2.5">
               {WORKFLOW_STEPS.map((s, idx) => (
                 <button
                   key={s.id}
-                  onClick={() => setActiveStep(idx)}
-                  className={`w-full text-left p-4 rounded-2xl border transition cursor-pointer ${
+                  onClick={() => {
+                    setActiveStep(idx);
+                    setWorkflowPaused(true);
+                  }}
+                  className={`relative overflow-hidden w-full text-left p-4 rounded-2xl border transition cursor-pointer ${
                     activeStep === idx
                       ? 'bg-white/[0.05] border-blue-500/50 shadow-lg shadow-blue-950/30'
                       : 'bg-transparent border-white/[0.06] hover:bg-white/[0.025]'
@@ -502,7 +642,17 @@ export function LandingPage({
                     <span className="text-sm font-bold text-white">{s.title}</span>
                   </div>
                   {activeStep === idx && (
-                    <p className="text-xs text-zinc-400 mt-2 pl-7 leading-relaxed">{s.desc}</p>
+                    <>
+                      <p className="text-xs text-zinc-400 mt-2 pl-7 leading-relaxed">{s.desc}</p>
+                      {!workflowPaused && (
+                        <div className="absolute bottom-0 inset-x-0 h-[2px] bg-white/[0.05]">
+                          <div
+                            key={activeStep}
+                            className="h-full bg-blue-500 animate-step-progress"
+                          />
+                        </div>
+                      )}
+                    </>
                   )}
                 </button>
               ))}
@@ -765,40 +915,66 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="border-t border-white/[0.07] bg-[#040406] py-12 px-5 sm:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-md bg-blue-600 flex items-center justify-center text-[10px] font-extrabold text-white">
-                VP
+      {/* CORPORATE 4-COLUMN FOOTER */}
+      <footer className="border-t border-white/[0.07] bg-[#040406] pt-16 pb-10 px-5 sm:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-2 md:grid-cols-12 gap-8 pb-12 border-b border-white/[0.06]">
+            <div className="col-span-2 md:col-span-4 space-y-3.5 pr-4">
+              <div className="flex items-center gap-2.5">
+                <img src="/favicon.svg" alt="VarlıkPro" className="w-7 h-7 rounded-lg shadow-sm" />
+                <span className="font-display font-bold text-base text-white">VarlıkPro</span>
               </div>
-              <span className="font-display font-bold text-sm text-white">VarlıkPro</span>
+              <p className="text-xs text-zinc-500 leading-relaxed max-w-xs">
+                Çok şubeli şirketler için demirbaş, zimmet, fiziksel sayım, yazılım lisansı ve
+                amortisman yönetimi platformu.
+              </p>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-400 font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Tüm sistemler çevrimiçi (%99.98)
+              </div>
             </div>
-            <p className="text-xs text-zinc-500">
-              Kurumsal Demirbaş, Zimmet, Amortisman ve Envanter Yönetimi Platformu.
-            </p>
+
+            <div className="md:col-span-2 space-y-2.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+                Ürün
+              </div>
+              <ul className="space-y-2 text-xs text-zinc-500">
+                <li><a href="#moduller" className="hover:text-white transition">Demirbaş Kataloğu</a></li>
+                <li><a href="#nasil-calisir" className="hover:text-white transition">Zimmet & Tutanak</a></li>
+                <li><a href="#moduller" className="hover:text-white transition">QR Fiziksel Sayım</a></li>
+                <li><a href="#fiyatlandirma" className="hover:text-white transition">Fiyatlandırma</a></li>
+              </ul>
+            </div>
+
+            <div className="md:col-span-3 space-y-2.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+                Çözümler
+              </div>
+              <ul className="space-y-2 text-xs text-zinc-500">
+                <li><a href="#nasil-calisir" className="hover:text-white transition">Bilgi Teknolojileri (IT)</a></li>
+                <li><a href="#nasil-calisir" className="hover:text-white transition">Finans & VUK Amortisman</a></li>
+                <li><a href="#moduller" className="hover:text-white transition">Sarf Malzeme & Depo</a></li>
+                <li><a href="#iletisim" className="hover:text-white transition">Kurumsal Demo</a></li>
+              </ul>
+            </div>
+
+            <div className="md:col-span-3 space-y-2.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+                Güvenlik & Standartlar
+              </div>
+              <ul className="space-y-2 text-xs text-zinc-500">
+                <li className="inline-flex items-center gap-1.5"><Lock className="w-3.5 h-3.5 text-zinc-400" /> 2FA E-posta Doğrulama</li>
+                <li className="flex items-center gap-1.5"><ClipboardCheck className="w-3.5 h-3.5 text-zinc-400" /> ISO 55001 Varlık Uyumlu</li>
+                <li className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-zinc-400" /> KVKK & Rol Yetkilendirme</li>
+                <li className="flex items-center gap-1.5"><Wrench className="w-3.5 h-3.5 text-zinc-400" /> 7/24 Kurumsal Destek</li>
+              </ul>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 text-xs text-zinc-500">
-            <span className="inline-flex items-center gap-2 text-emerald-400 font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              Tüm sistemler aktif (%99.98)
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5" /> 256-bit Şifreli
-            </span>
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-zinc-600">
+            <span>© {new Date().getFullYear()} VarlıkPro Teknoloji. Tüm hakları saklıdır.</span>
             <span className="inline-flex items-center gap-1.5">
               <Building2 className="w-3.5 h-3.5" /> İstanbul, Türkiye
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <ClipboardCheck className="w-3.5 h-3.5" /> ISO 55001
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5" /> KVKK Uyumlu
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Wrench className="w-3.5 h-3.5" /> 7/24 Destek
             </span>
           </div>
         </div>

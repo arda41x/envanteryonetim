@@ -209,7 +209,7 @@ export default function App() {
       return;
     }
     try {
-      const res = await api.login({ email: 'arda@kuzeytek.com.tr', password: 'Varlik2026!' });
+      const res = await api.demoLogin('admin');
       setAuthToken(res.token);
       setUser(res.user);
       setSurface('app');
@@ -267,9 +267,11 @@ export default function App() {
           title="Web Sitesine Dön"
           className="flex items-center gap-2.5 min-w-0 cursor-pointer text-left group"
         >
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-blue-700 text-white font-display font-extrabold text-xs flex items-center justify-center shrink-0">
-            VP
-          </div>
+          <img
+            src="/favicon.svg"
+            alt="VarlıkPro"
+            className="w-7 h-7 rounded-lg shrink-0 shadow-sm"
+          />
           <div className="min-w-0">
             <div className="font-display font-bold text-sm text-zinc-950 dark:text-white leading-none group-hover:text-blue-400 transition">
               VarlıkPro
@@ -575,6 +577,7 @@ export default function App() {
             </div>
           )}
 
+          <div key={activeTab} className="animate-page-in">
           {activeTab === 'dashboard' && (
             <Dashboard
               data={dashboard}
@@ -650,6 +653,7 @@ export default function App() {
               onRestored={refreshAll}
             />
           )}
+          </div>
         </main>
       </div>
 

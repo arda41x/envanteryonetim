@@ -9,6 +9,15 @@ export interface AuthUser {
   title: string;
 }
 
+export interface OtpChallengeResponse {
+  otpRequired: true;
+  purpose: 'login' | 'register';
+  challengeId: string;
+  email: string;
+  expiresInSeconds: number;
+  mailMode: 'resend' | 'smtp' | 'unconfigured';
+}
+
 export interface DepreciationInfo {
   annualDepreciation: number;
   accumulatedDepreciation: number;
@@ -329,5 +338,6 @@ export interface SystemStatus {
   uptimeSeconds: number;
   memoryMb: number;
   dbSizeKb: number;
+  mailMode?: 'resend' | 'smtp' | 'unconfigured';
   counts: Record<string, number>;
 }

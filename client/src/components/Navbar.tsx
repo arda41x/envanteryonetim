@@ -8,7 +8,6 @@ import {
   ClipboardCheck,
   Cpu,
   Landmark,
-  Layers,
   Menu,
   Package,
   QrCode,
@@ -98,12 +97,18 @@ export function Navbar({
   onEnterDemo: () => void;
 }) {
   const [scrolled, setScrolled] = useState(false);
+  const [scrollPct, setScrollPct] = useState(0);
   const [openMenu, setOpenMenu] = useState<'product' | 'solutions' | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 18);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 18);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollPct(max > 0 ? Math.min(100, Math.round((y / max) * 100)) : 0);
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -129,6 +134,13 @@ export function Navbar({
       >
         {/* Top specular highlight beam */}
         <div className="pointer-events-none absolute inset-x-10 -top-px h-px bg-gradient-to-r from-transparent via-blue-400/50 to-transparent" />
+        {/* Subtle bottom scroll-progress hairline */}
+        <div className="pointer-events-none absolute inset-x-4 bottom-0 h-[1.5px] overflow-hidden rounded-full">
+          <div
+            className="h-full bg-gradient-to-r from-blue-500/80 via-cyan-400/80 to-blue-500/80 transition-[width] duration-150 ease-out"
+            style={{ width: `${scrollPct}%` }}
+          />
+        </div>
 
         <div className="h-[62px] px-4 sm:px-5 flex items-center justify-between gap-4">
           {/* Sculptural Brand Mark */}
@@ -137,12 +149,11 @@ export function Navbar({
             onClick={() => setOpenMenu(null)}
             className="flex items-center gap-3 group shrink-0"
           >
-            <div className="relative w-9 h-9 rounded-xl bg-gradient-to-b from-zinc-800 to-zinc-950 p-[1px] shadow-lg shadow-blue-950/40">
-              <div className="w-full h-full rounded-[11px] bg-[#0B0D14] flex items-center justify-center relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-tr from-blue-600/25 via-transparent to-cyan-400/20 opacity-80 group-hover:opacity-100 transition" />
-                <Layers className="w-4 h-4 text-white relative z-10 group-hover:scale-110 transition duration-300" />
-              </div>
-            </div>
+            <img
+              src="/favicon.svg"
+              alt="VarlıkPro Logo"
+              className="w-9 h-9 rounded-xl shadow-lg shadow-blue-600/30 group-hover:scale-105 transition duration-300"
+            />
             <div className="flex flex-col">
               <span className="font-display font-extrabold text-[15px] tracking-[-0.02em] text-white leading-none">
                 VarlıkPro
