@@ -90,9 +90,11 @@ const SOLUTION_ITEMS = [
 ];
 
 export function Navbar({
+  demoEnabled = true,
   onGoAuth,
   onEnterDemo
 }: {
+  demoEnabled?: boolean;
   onGoAuth: (mode: 'login' | 'register') => void;
   onEnterDemo: () => void;
 }) {
@@ -223,13 +225,15 @@ export function Navbar({
 
           {/* Right Action Cluster */}
           <div className="hidden sm:flex items-center gap-2 shrink-0">
-            <button
-              onClick={onEnterDemo}
-              className="px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.05] transition inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
-              Canlı Demo
-            </button>
+            {demoEnabled && (
+              <button
+                onClick={onEnterDemo}
+                className="px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.05] transition inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+                Canlı Demo
+              </button>
+            )}
 
             <button
               onClick={() => onGoAuth('login')}
@@ -304,11 +308,12 @@ export function Navbar({
               <button
                 onClick={() => {
                   setOpenMenu(null);
-                  onEnterDemo();
+                  if (demoEnabled) onEnterDemo();
+                  else onGoAuth('register');
                 }}
                 className="mt-4 w-full py-2.5 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
-                Canlı Paneli Aç
+                {demoEnabled ? 'Canlı Paneli Aç' : 'Ücretsiz Başla'}
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>

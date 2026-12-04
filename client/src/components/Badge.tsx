@@ -20,6 +20,11 @@ const STATUS_MAP: Record<AssetStatus, { label: string; classes: string; dot: str
     label: 'Hurda',
     classes: 'bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700',
     dot: 'bg-zinc-400'
+  },
+  lost: {
+    label: 'Kayıp / Çalıntı',
+    classes: 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-900',
+    dot: 'bg-rose-500'
   }
 };
 

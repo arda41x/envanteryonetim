@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle2, Clock, Plus, XCircle } from 'lucide-react';
-import { api } from '../api';
-import type { AssetRequest, AuthUser } from '../types';
+import { api, getOrgLists } from '../api';
+import type { Asset, AssetRequest, AuthUser, CompanySettings } from '../types';
 import { PriorityBadge } from '../components/Badge';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
@@ -15,16 +15,23 @@ const TYPE_LABELS: Record<AssetRequest['type'], string> = {
 
 export function RequestsPage({
   requests,
+  assets,
   user,
   isAdmin,
-  onRefresh
+  settings,
+  onRefresh,
+  onOpenAsset
 }: {
   requests: AssetRequest[];
+  assets: Asset[];
   user: AuthUser | null;
   isAdmin: boolean;
+  settings: CompanySettings | null;
   onRefresh: () => Promise<void>;
+  onOpenAsset?: (id: number) => void;
 }) {
   const { notify } = useToast();
+  const { departments } = getOrgLists(settings);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
   const [open, setOpen] = useState(false);
   const [decisionTarget, setDecisionTarget] = useState<{
@@ -34,11 +41,12 @@ export function RequestsPage({
   const [managerNote, setManagerNote] = useState('');
 
   const [form, setForm] = useState({
-    department: 'Yazılım Mühendisliği',
+    department: departments[0] || 'Bilgi Teknolojileri',
     type: 'asset' as AssetRequest['type'],
     title: '',
     quantity: '1',
     urgency: 'normal' as 'low' | 'normal' | 'high',
+    asset_id: '',
     reason: ''
   });
 
@@ -54,15 +62,17 @@ export function RequestsPage({
         title: form.title,
         quantity: Number(form.quantity) || 1,
         urgency: form.urgency,
+        asset_id: form.type === 'maintenance' && form.asset_id ? Number(form.asset_id) : null,
         reason: form.reason
       });
       setOpen(false);
       setForm({
-        department: 'Yazılım Mühendisliği',
+        department: departments[0] || 'Bilgi Teknolojileri',
         type: 'asset',
         title: '',
         quantity: '1',
         urgency: 'normal',
+        asset_id: '',
         reason: ''
       });
       notify('success', 'Talep oluşturuldu', 'Yönetici onayına iletildi.');
@@ -176,6 +186,16 @@ export function RequestsPage({
                 {req.requester_name} · {req.department} · {req.created_at}
               </div>
 
+              {req.asset_id && req.asset_code && (
+                <button
+                  type="button"
+                  onClick={() => onOpenAsset?.(req.asset_id!)}
+                  className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-amber-500/10 text-amber-500 border border-amber-500/20 hover:bg-amber-500/20 cursor-pointer"
+                >
+                  İlgili Demirbaş: {req.asset_code} — {req.asset_name}
+                </button>
+              )}
+
               {req.reason && (
                 <p className="text-xs text-zinc-600 dark:text-zinc-300 mt-3 p-3 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-100 dark:border-white/[0.06]">
                   {req.reason}
@@ -258,10 +278,16 @@ export function RequestsPage({
               </label>
               <input
                 required
+                list="req-departments-list"
                 value={form.department}
                 onChange={(e) => setForm({ ...form, department: e.target.value })}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
               />
+              <datalist id="req-departments-list">
+                {departments.map((d) => (
+                  <option key={d} value={d} />
+                ))}
+              </datalist>
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
@@ -292,6 +318,25 @@ export function RequestsPage({
               </select>
             </div>
           </div>
+          {form.type === 'maintenance' && (
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                Arızalı / İlgili Demirbaş (Onaylandığında otomatik servise alınır)
+              </label>
+              <select
+                value={form.asset_id}
+                onChange={(e) => setForm({ ...form, asset_id: e.target.value })}
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              >
+                <option value="">Demirbaş seçin (opsiyonel)...</option>
+                {assets.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.code} — {a.name} ({a.branch})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div>
             <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
               Gerekçe / Açıklama

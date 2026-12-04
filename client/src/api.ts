@@ -8,6 +8,7 @@ import type {
   AuditSession,
   AuthUser,
   CompanySettings,
+  ContactInquiry,
   DashboardData,
   DepreciationRow,
   Employee,
@@ -16,10 +17,13 @@ import type {
   MaintenanceRecord,
   NotificationItem,
   OtpChallengeResponse,
+  PublicConfig,
+  Shipment,
   SoftwareLicense,
   StockMovement,
   Supplier,
-  SystemStatus
+  SystemStatus,
+  UserAccount
 } from './types';
 
 const TOKEN_KEY = 'varlikpro_token';
@@ -50,6 +54,8 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  getPublicConfig: () => request<PublicConfig>('/api/public-config'),
+
   register: (body: {
     full_name: string;
     email: string;
@@ -81,6 +87,62 @@ export const api = {
     request<{ token: string; user: AuthUser }>('/api/auth/demo', {
       method: 'POST',
       body: JSON.stringify({ role })
+    }),
+
+  forgotPassword: (email: string) =>
+    request<OtpChallengeResponse>('/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email })
+    }),
+
+  resetPassword: (body: { challengeId: string; code: string; new_password: string }) =>
+    request<{ ok: boolean }>('/api/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(body)
+    }),
+
+  updateProfile: (body: { full_name: string; title: string; company_name: string }) =>
+    request<{ user: AuthUser }>('/api/auth/profile', {
+      method: 'PUT',
+      body: JSON.stringify(body)
+    }),
+
+  changePassword: (body: { current_password: string; new_password: string }) =>
+    request<{ ok: boolean }>('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(body)
+    }),
+
+  getUsers: () => request<UserAccount[]>('/api/users'),
+  createUser: (body: {
+    full_name: string;
+    email: string;
+    password: string;
+    role: 'admin' | 'staff';
+    title?: string;
+    company_name?: string;
+  }) => request<UserAccount>('/api/users', { method: 'POST', body: JSON.stringify(body) }),
+  updateUserRole: (id: number, role: 'admin' | 'staff') =>
+    request<UserAccount>(`/api/users/${id}/role`, {
+      method: 'PUT',
+      body: JSON.stringify({ role })
+    }),
+  deleteUser: (id: number) =>
+    request<{ ok: boolean }>(`/api/users/${id}`, { method: 'DELETE' }),
+
+  getContactInquiries: () => request<ContactInquiry[]>('/api/contact'),
+  updateContactInquiry: (id: number, status: 'new' | 'reviewed' | 'replied') =>
+    request<ContactInquiry>(`/api/contact/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status })
+    }),
+  deleteContactInquiry: (id: number) =>
+    request<{ ok: boolean }>(`/api/contact/${id}`, { method: 'DELETE' }),
+
+  uploadDocument: (dataUrl: string, fileName: string) =>
+    request<{ url: string; name: string }>('/api/upload-document', {
+      method: 'POST',
+      body: JSON.stringify({ dataUrl, fileName })
     }),
 
   me: () => request<{ user: AuthUser }>('/api/auth/me'),
@@ -119,6 +181,11 @@ export const api = {
     request<Asset>('/api/assets', { method: 'POST', body: JSON.stringify(body) }),
   updateAsset: (id: number, body: Partial<Asset>) =>
     request<Asset>(`/api/assets/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  transferAsset: (id: number, body: { branch: string; location: string; note?: string }) =>
+    request<Asset>(`/api/assets/${id}/transfer`, {
+      method: 'POST',
+      body: JSON.stringify(body)
+    }),
   bulkAssets: (ids: number[], action: 'retire' | 'delete') =>
     request<{ ok: boolean; count: number }>('/api/assets/bulk', {
       method: 'POST',
@@ -130,6 +197,30 @@ export const api = {
   getEmployees: () => request<Employee[]>('/api/employees'),
   createEmployee: (body: Partial<Employee>) =>
     request<Employee>('/api/employees', { method: 'POST', body: JSON.stringify(body) }),
+  updateEmployee: (id: number, body: Partial<Employee>) =>
+    request<Employee>(`/api/employees/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deleteEmployee: (id: number) =>
+    request<{ ok: boolean }>(`/api/employees/${id}`, { method: 'DELETE' }),
+  offboardEmployee: (id: number, notes?: string) =>
+    request<{ ok: boolean; returnedCount: number }>(`/api/employees/${id}/offboard`, {
+      method: 'POST',
+      body: JSON.stringify({ notes })
+    }),
+
+  getShipments: () => request<Shipment[]>('/api/shipments'),
+  createShipment: (body: {
+    asset_id: number;
+    carrier: string;
+    tracking_no?: string;
+    recipient_name: string;
+    destination_branch: string;
+    destination_address?: string;
+    notes?: string;
+  }) => request<Shipment>('/api/shipments', { method: 'POST', body: JSON.stringify(body) }),
+  deliverShipment: (id: number) =>
+    request<{ ok: boolean }>(`/api/shipments/${id}/deliver`, { method: 'POST' }),
+  deleteShipment: (id: number) =>
+    request<{ ok: boolean }>(`/api/shipments/${id}`, { method: 'DELETE' }),
 
   getAssignments: () => request<Assignment[]>('/api/assignments'),
   createAssignment: (body: {
@@ -144,12 +235,20 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body)
     }),
+  confirmAssignment: (id: number) =>
+    request<{ ok: boolean }>(`/api/assignments/${id}/confirm`, {
+      method: 'POST'
+    }),
 
   getInventory: (branch = 'all') =>
     request<InventoryItem[]>(`/api/inventory?branch=${encodeURIComponent(branch)}`),
   getStockMovements: (id: number) => request<StockMovement[]>(`/api/inventory/${id}/movements`),
   createInventoryItem: (body: Partial<InventoryItem>) =>
     request<InventoryItem>('/api/inventory', { method: 'POST', body: JSON.stringify(body) }),
+  updateInventoryItem: (id: number, body: Partial<InventoryItem>) =>
+    request<InventoryItem>(`/api/inventory/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deleteInventoryItem: (id: number) =>
+    request<{ ok: boolean }>(`/api/inventory/${id}`, { method: 'DELETE' }),
   adjustInventory: (
     id: number,
     body: { type: 'in' | 'out'; amount: number; department?: string; reason?: string }
@@ -210,6 +309,7 @@ export const api = {
     quantity?: number;
     urgency?: 'low' | 'normal' | 'high';
     reason?: string;
+    asset_id?: number | null;
   }) => request<AssetRequest>('/api/requests', { method: 'POST', body: JSON.stringify(body) }),
   decideRequest: (id: number, body: { status: 'approved' | 'rejected'; manager_note?: string }) =>
     request<AssetRequest>(`/api/requests/${id}/decide`, {
@@ -230,17 +330,72 @@ export const api = {
   getSuppliers: () => request<Supplier[]>('/api/suppliers'),
   createSupplier: (body: Partial<Supplier>) =>
     request<Supplier>('/api/suppliers', { method: 'POST', body: JSON.stringify(body) }),
+  updateSupplier: (id: number, body: Partial<Supplier>) =>
+    request<Supplier>(`/api/suppliers/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteSupplier: (id: number) =>
     request<{ ok: boolean }>(`/api/suppliers/${id}`, { method: 'DELETE' }),
 
-  // System Health & Backup/Restore
+  // System Health & Backup/Restore & Production Cutover
   getSystemStatus: () => request<SystemStatus>('/api/system/status'),
+  clearDemoData: () =>
+    request<{ ok: boolean; demoEnabled: boolean }>('/api/system/clear-demo', {
+      method: 'POST'
+    }),
   restoreBackup: (payload: unknown) =>
     request<{ ok: boolean; restoredAssets: number }>('/api/restore', {
       method: 'POST',
       body: JSON.stringify(payload)
     })
 };
+
+export const DEFAULT_BRANCHES = ['İstanbul Merkez', 'Ankara Şube', 'İzmir Depo'];
+export const DEFAULT_DEPARTMENTS = [
+  'Yazılım Mühendisliği',
+  'Ürün & Tasarım',
+  'Bilgi Teknolojileri',
+  'İnsan Kaynakları',
+  'Finans & Muhasebe',
+  'Satış & Pazarlama',
+  'Operasyon'
+];
+export const DEFAULT_CATEGORIES = [
+  'Bilgisayar & IT',
+  'Elektronik',
+  'Mobil Cihaz',
+  'Ofis Mobilyası',
+  'Araç & Ekipman',
+  'Diğer'
+];
+export const DEFAULT_INV_CATEGORIES = [
+  'Kırtasiye',
+  'Yazıcı & Toner',
+  'IT Aksesuar',
+  'Kablo & Bağlantı',
+  'Temizlik & Ofis'
+];
+
+export function parseSettingsList(raw: string | undefined, fallback: string[]): string[] {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      const clean = parsed.map((s) => String(s).trim()).filter(Boolean);
+      return clean.length > 0 ? clean : fallback;
+    }
+  } catch {
+    // fallback
+  }
+  return fallback;
+}
+
+export function getOrgLists(settings: CompanySettings | null) {
+  return {
+    branches: parseSettingsList(settings?.branches_json, DEFAULT_BRANCHES),
+    departments: parseSettingsList(settings?.departments_json, DEFAULT_DEPARTMENTS),
+    categories: parseSettingsList(settings?.categories_json, DEFAULT_CATEGORIES),
+    invCategories: parseSettingsList(settings?.inv_categories_json, DEFAULT_INV_CATEGORIES)
+  };
+}
 
 export function formatTRY(amount: number): string {
   return new Intl.NumberFormat('tr-TR', {

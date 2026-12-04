@@ -21,6 +21,7 @@ import {
 import { api } from '../api';
 import { useToast } from '../components/Toast';
 import { Navbar } from '../components/Navbar';
+import { LegalModal, type LegalDocType } from '../components/LegalModal';
 import { SpotlightCard } from '../components/SpotlightCard';
 
 const LIVE_EVENTS = [
@@ -161,13 +162,16 @@ const FAQS = [
 ];
 
 export function LandingPage({
+  demoEnabled = true,
   onGoAuth,
   onEnterDemo
 }: {
+  demoEnabled?: boolean;
   onGoAuth: (mode: 'login' | 'register') => void;
   onEnterDemo: () => void;
 }) {
   const { notify } = useToast();
+  const [legalDoc, setLegalDoc] = useState<LegalDocType>(null);
   const [activeStep, setActiveStep] = useState(0);
   const [workflowPaused, setWorkflowPaused] = useState(false);
   const [eventIdx, setEventIdx] = useState(0);
@@ -245,7 +249,7 @@ export function LandingPage({
       <div className="pointer-events-none fixed top-[-180px] left-1/2 -translate-x-1/2 w-[900px] h-[460px] rounded-full bg-blue-600/20 blur-[140px]" />
 
       {/* Floating Architectural Glass Navbar */}
-      <Navbar onGoAuth={onGoAuth} onEnterDemo={onEnterDemo} />
+      <Navbar demoEnabled={demoEnabled} onGoAuth={onGoAuth} onEnterDemo={onEnterDemo} />
 
       {/* HERO SECTION */}
       <section className="relative pt-14 sm:pt-20 pb-16 px-5 sm:px-8">
@@ -275,13 +279,23 @@ export function LandingPage({
               <span className="relative">Ücretsiz Hesap Oluştur</span>
               <ArrowRight className="w-4 h-4 relative group-hover:translate-x-0.5 transition-transform" />
             </button>
-            <button
-              onClick={onEnterDemo}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] text-white border border-white/10 text-sm font-semibold transition inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5 fill-current text-blue-400" />
-              Canlı Sistemi İncele (Demo)
-            </button>
+            {demoEnabled ? (
+              <button
+                onClick={onEnterDemo}
+                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] text-white border border-white/10 text-sm font-semibold transition inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5 fill-current text-blue-400" />
+                Canlı Sistemi İncele (Demo)
+              </button>
+            ) : (
+              <button
+                onClick={() => onGoAuth('login')}
+                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] text-white border border-white/10 text-sm font-semibold transition inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                Hesabına Giriş Yap
+                <ArrowRight className="w-3.5 h-3.5 text-blue-400" />
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] text-zinc-500 pt-1">
@@ -971,14 +985,38 @@ export function LandingPage({
             </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-zinc-600">
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-zinc-500">
             <span>© {new Date().getFullYear()} VarlıkPro Teknoloji. Tüm hakları saklıdır.</span>
-            <span className="inline-flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5" /> İstanbul, Türkiye
-            </span>
+            <div className="flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setLegalDoc('kvkk')}
+                className="hover:text-white transition cursor-pointer"
+              >
+                KVKK Aydınlatma Metni
+              </button>
+              <button
+                type="button"
+                onClick={() => setLegalDoc('privacy')}
+                className="hover:text-white transition cursor-pointer"
+              >
+                Gizlilik Politikası
+              </button>
+              <button
+                type="button"
+                onClick={() => setLegalDoc('terms')}
+                className="hover:text-white transition cursor-pointer"
+              >
+                Kullanım Koşulları
+              </button>
+              <span className="inline-flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5" /> İstanbul, Türkiye
+              </span>
+            </div>
           </div>
         </div>
       </footer>
+      <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
     </div>
   );
 }

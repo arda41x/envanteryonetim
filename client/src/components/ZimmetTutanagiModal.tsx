@@ -24,16 +24,25 @@ export function ZimmetTutanagiModal({
         <div className="space-y-5">
           <div className="printable-area border border-zinc-200 dark:border-zinc-700 rounded-xl p-7 bg-white text-zinc-900 space-y-6">
             <div className="flex items-start justify-between border-b-2 border-zinc-900 pb-4">
-              <div>
-                <div className="text-[11px] font-bold tracking-widest uppercase text-zinc-500">
-                  {settings?.company_name || 'Kuzey Teknoloji ve Danışmanlık A.Ş.'}
+              <div className="flex items-start gap-3.5">
+                {settings?.company_logo_url && (
+                  <img
+                    src={settings.company_logo_url}
+                    alt={settings.company_name}
+                    className="w-12 h-12 rounded-lg object-contain border border-zinc-200 bg-white p-1 shrink-0"
+                  />
+                )}
+                <div>
+                  <div className="text-[11px] font-bold tracking-widest uppercase text-zinc-500">
+                    {settings?.company_name || 'VarlıkPro Kurumsal A.Ş.'}
+                  </div>
+                  <h2 className="text-xl font-extrabold tracking-tight mt-0.5">
+                    DEMİRBAŞ ZİMMET TUTANAĞI
+                  </h2>
+                  <p className="text-[11px] text-zinc-500 mt-1">
+                    {settings?.address || 'Merkez Ofis'} · VKN: {settings?.tax_no || '-'}
+                  </p>
                 </div>
-                <h2 className="text-xl font-extrabold tracking-tight mt-0.5">
-                  DEMİRBAŞ ZİMMET TUTANAĞI
-                </h2>
-                <p className="text-[11px] text-zinc-500 mt-1">
-                  {settings?.address || 'İstanbul Merkez'} · VKN: {settings?.tax_no || '-'}
-                </p>
               </div>
               <div className="text-right text-xs tabular-nums">
                 <div className="font-mono font-bold text-zinc-900 px-2.5 py-1 rounded bg-zinc-100 border border-zinc-200">
@@ -70,6 +79,12 @@ export function ZimmetTutanagiModal({
                 </div>
                 <div className="text-zinc-600 mt-0.5">
                   Teslim Hali: {assignment.condition_on_assign}
+                </div>
+                <div className="mt-0.5 font-semibold text-zinc-700">
+                  Personel Onayı:{' '}
+                  {assignment.confirmation_status === 'confirmed'
+                    ? `Onaylandı (${assignment.confirmed_at || assignment.assigned_date})`
+                    : 'Onay Bekliyor'}
                 </div>
                 {assignment.condition_on_return && (
                   <div className="text-emerald-700 mt-0.5">

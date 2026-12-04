@@ -31,7 +31,7 @@ db.exec(`
     email TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'admin',
-    company_name TEXT NOT NULL DEFAULT 'Kuzey Teknoloji A.Ş.',
+    company_name TEXT NOT NULL DEFAULT 'VarlıkPro Kurumsal A.Ş.',
     title TEXT DEFAULT 'Varlık Yöneticisi',
     created_at TEXT DEFAULT (datetime('now', 'localtime'))
   );
@@ -102,6 +102,8 @@ db.exec(`
     location TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'available',
     assigned_employee_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
+    document_url TEXT DEFAULT '',
+    document_name TEXT DEFAULT '',
     notes TEXT DEFAULT '',
     created_at TEXT DEFAULT (datetime('now', 'localtime'))
   );
@@ -236,6 +238,21 @@ db.exec(`
     checked_at TEXT,
     note TEXT DEFAULT ''
   );
+
+  CREATE TABLE IF NOT EXISTS shipments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+    carrier TEXT NOT NULL,
+    tracking_no TEXT DEFAULT '',
+    recipient_name TEXT NOT NULL,
+    destination_branch TEXT NOT NULL,
+    destination_address TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'in_transit',
+    shipped_at TEXT DEFAULT (date('now', 'localtime')),
+    delivered_at TEXT,
+    notes TEXT DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now', 'localtime'))
+  );
 `);
 
 function logActivity(actionType, entityName, description, actor = 'Arda Kaya', assetId = null) {
@@ -296,15 +313,15 @@ function seedIfEmpty() {
     const insertUser = db.prepare(
       'INSERT INTO users (full_name, email, password_hash, role, company_name, title) VALUES (?, ?, ?, ?, ?, ?)'
     );
-    insertUser.run('Arda Kaya', 'arda@kuzeytek.com.tr', hashPassword('Varlik2026!'), 'admin', 'Kuzey Teknoloji ve Danışmanlık A.Ş.', 'BT & Varlık Yöneticisi');
-    insertUser.run('Ahmet Yılmaz', 'ahmet@kuzeytek.com.tr', hashPassword('Personel2026!'), 'staff', 'Kuzey Teknoloji ve Danışmanlık A.Ş.', 'Baş Yazılım Mimarı');
+    insertUser.run('Arda Kaya', 'arda@varlikpro.com.tr', hashPassword('Varlik2026!'), 'admin', 'VarlıkPro Kurumsal A.Ş.', 'BT & Varlık Yöneticisi');
+    insertUser.run('Ahmet Yılmaz', 'ahmet@varlikpro.com.tr', hashPassword('Personel2026!'), 'staff', 'VarlıkPro Kurumsal A.Ş.', 'Baş Yazılım Mimarı');
   }
 
   const empCount = db.prepare('SELECT COUNT(*) as count FROM employees').get().count;
   if (empCount > 0) return;
 
   const defaultSettings = [
-    ['company_name', 'Kuzey Teknoloji ve Danışmanlık A.Ş.'],
+    ['company_name', 'VarlıkPro Kurumsal A.Ş.'],
     ['tax_office', 'Büyük Mükellefler V.D.'],
     ['tax_no', '6080452198'],
     ['address', 'Maslak Mah. Büyükdere Cad. No:245 Sarıyer / İstanbul'],
@@ -319,16 +336,16 @@ function seedIfEmpty() {
     'INSERT INTO employees (employee_no, full_name, department, branch, title, email, phone) VALUES (?, ?, ?, ?, ?, ?, ?)'
   );
   const employees = [
-    ['PRS-101', 'Ahmet Yılmaz', 'Yazılım Mühendisliği', 'İstanbul Merkez', 'Baş Yazılım Mimarı', 'ahmet@kuzeytek.com.tr', '0532 411 22 01'],
-    ['PRS-102', 'Zeynep Karahan', 'İnsan Kaynakları', 'İstanbul Merkez', 'İK İş Ortağı', 'zeynep.karahan@kuzeytek.com.tr', '0533 522 33 02'],
-    ['PRS-103', 'Mehmet Demirtaş', 'Finans & Muhasebe', 'İstanbul Merkez', 'Mali İşler Direktörü', 'mehmet.demirtas@kuzeytek.com.tr', '0532 633 44 03'],
-    ['PRS-104', 'Elif Şahin', 'Ürün & Tasarım', 'İstanbul Merkez', 'Kıdemli Ürün Tasarımcısı', 'elif.sahin@kuzeytek.com.tr', '0535 744 55 04'],
-    ['PRS-105', 'Can Öztürk', 'Bilgi Teknolojileri', 'İstanbul Merkez', 'Altyapı & Güvenlik Uzmanı', 'can.ozturk@kuzeytek.com.tr', '0536 855 66 05'],
-    ['PRS-106', 'Selin Arslan', 'Saha Operasyonları', 'Ankara Şube', 'Bölge Operasyon Müdürü', 'selin.arslan@kuzeytek.com.tr', '0537 966 77 06'],
-    ['PRS-107', 'Burak Aydın', 'Yazılım Mühendisliği', 'Ankara Şube', 'Frontend Ekip Lideri', 'burak.aydin@kuzeytek.com.tr', '0538 177 88 07'],
-    ['PRS-108', 'Derya Koç', 'Satış & Kurumsal İlişkiler', 'İstanbul Merkez', 'Kurumsal Satış Yöneticisi', 'derya.koc@kuzeytek.com.tr', '0539 288 99 08'],
-    ['PRS-109', 'Emre Çelik', 'Lojistik & Depo', 'İzmir Depo', 'Depo & Envanter Sorumlusu', 'emre.celik@kuzeytek.com.tr', '0530 399 10 09'],
-    ['PRS-110', 'Nazlı Yıldırım', 'Finans & Muhasebe', 'Ankara Şube', 'Bütçe ve Raporlama Uzmanı', 'nazli.yildirim@kuzeytek.com.tr', '0531 410 21 10']
+    ['PRS-101', 'Ahmet Yılmaz', 'Yazılım Mühendisliği', 'İstanbul Merkez', 'Baş Yazılım Mimarı', 'ahmet@varlikpro.com.tr', '0532 411 22 01'],
+    ['PRS-102', 'Zeynep Karahan', 'İnsan Kaynakları', 'İstanbul Merkez', 'İK İş Ortağı', 'zeynep.karahan@varlikpro.com.tr', '0533 522 33 02'],
+    ['PRS-103', 'Mehmet Demirtaş', 'Finans & Muhasebe', 'İstanbul Merkez', 'Mali İşler Direktörü', 'mehmet.demirtas@varlikpro.com.tr', '0532 633 44 03'],
+    ['PRS-104', 'Elif Şahin', 'Ürün & Tasarım', 'İstanbul Merkez', 'Kıdemli Ürün Tasarımcısı', 'elif.sahin@varlikpro.com.tr', '0535 744 55 04'],
+    ['PRS-105', 'Can Öztürk', 'Bilgi Teknolojileri', 'İstanbul Merkez', 'Altyapı & Güvenlik Uzmanı', 'can.ozturk@varlikpro.com.tr', '0536 855 66 05'],
+    ['PRS-106', 'Selin Arslan', 'Saha Operasyonları', 'Ankara Şube', 'Bölge Operasyon Müdürü', 'selin.arslan@varlikpro.com.tr', '0537 966 77 06'],
+    ['PRS-107', 'Burak Aydın', 'Yazılım Mühendisliği', 'Ankara Şube', 'Frontend Ekip Lideri', 'burak.aydin@varlikpro.com.tr', '0538 177 88 07'],
+    ['PRS-108', 'Derya Koç', 'Satış & Kurumsal İlişkiler', 'İstanbul Merkez', 'Kurumsal Satış Yöneticisi', 'derya.koc@varlikpro.com.tr', '0539 288 99 08'],
+    ['PRS-109', 'Emre Çelik', 'Lojistik & Depo', 'İzmir Depo', 'Depo & Envanter Sorumlusu', 'emre.celik@varlikpro.com.tr', '0530 399 10 09'],
+    ['PRS-110', 'Nazlı Yıldırım', 'Finans & Muhasebe', 'Ankara Şube', 'Bütçe ve Raporlama Uzmanı', 'nazli.yildirim@varlikpro.com.tr', '0531 410 21 10']
   ];
   employees.forEach((e) => insertEmp.run(...e));
 
@@ -428,7 +445,103 @@ function seedIfEmpty() {
   logActivity('maintenance_done', 'DMB-2026-011', 'Renault Megane 45.000 km bakımı tamamlandı (₺18.600)', 'Arda Kaya', 11);
 }
 
-seedIfEmpty();
+function isDemoSeedDisabled() {
+  if (process.env.DISABLE_DEMO === 'true') return true;
+  const row = db.prepare("SELECT value FROM settings WHERE key = 'demo_cleared'").get();
+  return row?.value === 'true';
+}
+
+function ensureDefaultSettings() {
+  const ins = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
+  ins.run('company_name', 'VarlıkPro Kurumsal A.Ş.');
+  ins.run('tax_office', 'Büyük Mükellefler V.D.');
+  ins.run('tax_no', '6120849301');
+  ins.run('address', 'Maslak Mah. Büyükdere Cad. No:245, Sarıyer / İstanbul');
+  ins.run('asset_prefix', 'DMB-2026');
+  ins.run('admin_name', 'Sistem Yöneticisi');
+  ins.run('admin_role', 'BT & Varlık Yönetimi Direktörü');
+  ins.run('company_logo_url', '');
+  ins.run('demo_enabled', process.env.DISABLE_DEMO === 'true' ? 'false' : 'true');
+  ins.run('branches_json', JSON.stringify(['İstanbul Merkez', 'Ankara Şube', 'İzmir Depo']));
+  ins.run(
+    'departments_json',
+    JSON.stringify([
+      'Yazılım Mühendisliği',
+      'Ürün & Tasarım',
+      'Bilgi Teknolojileri',
+      'İnsan Kaynakları',
+      'Finans & Muhasebe',
+      'Satış & Pazarlama',
+      'Operasyon'
+    ])
+  );
+  ins.run(
+    'categories_json',
+    JSON.stringify([
+      'Bilgisayar & IT',
+      'Elektronik',
+      'Mobil Cihaz',
+      'Ofis Mobilyası',
+      'Araç & Ekipman',
+      'Diğer'
+    ])
+  );
+  ins.run(
+    'inv_categories_json',
+    JSON.stringify([
+      'Kırtasiye',
+      'Yazıcı & Toner',
+      'IT Aksesuar',
+      'Kablo & Bağlantı',
+      'Temizlik & Ofis'
+    ])
+  );
+}
+
+ensureDefaultSettings();
+if (!isDemoSeedDisabled()) {
+  seedIfEmpty();
+}
+
+// Safe schema migration for existing v3/v4/v5 SQLite databases
+try {
+  const cols = db.prepare('PRAGMA table_info(assets)').all().map((c) => c.name);
+  if (!cols.includes('document_url')) {
+    db.exec("ALTER TABLE assets ADD COLUMN document_url TEXT DEFAULT ''");
+  }
+  if (!cols.includes('document_name')) {
+    db.exec("ALTER TABLE assets ADD COLUMN document_name TEXT DEFAULT ''");
+  }
+  if (!cols.includes('tag_code')) {
+    db.exec("ALTER TABLE assets ADD COLUMN tag_code TEXT DEFAULT ''");
+  }
+  if (!cols.includes('sim_or_plate')) {
+    db.exec("ALTER TABLE assets ADD COLUMN sim_or_plate TEXT DEFAULT ''");
+  }
+  const reqCols = db.prepare('PRAGMA table_info(requests)').all().map((c) => c.name);
+  if (!reqCols.includes('asset_id')) {
+    db.exec('ALTER TABLE requests ADD COLUMN asset_id INTEGER');
+  }
+  const contactCols = db.prepare('PRAGMA table_info(contact_requests)').all().map((c) => c.name);
+  if (!contactCols.includes('status')) {
+    db.exec("ALTER TABLE contact_requests ADD COLUMN status TEXT NOT NULL DEFAULT 'new'");
+  }
+  const assignCols = db.prepare('PRAGMA table_info(assignments)').all().map((c) => c.name);
+  if (!assignCols.includes('confirmation_status')) {
+    db.exec("ALTER TABLE assignments ADD COLUMN confirmation_status TEXT NOT NULL DEFAULT 'pending'");
+    db.exec('ALTER TABLE assignments ADD COLUMN confirmed_at TEXT');
+    db.exec("ALTER TABLE assignments ADD COLUMN confirmed_by TEXT DEFAULT ''");
+    // Seed realistic confirmation state on older demo assignments while leaving 2 pending for live demonstration
+    db.exec("UPDATE assignments SET confirmation_status = 'confirmed', confirmed_at = assigned_date || ' 10:15:00', confirmed_by = 'Personel Onayı' WHERE status = 'returned' OR id <= (SELECT COALESCE(MAX(id), 0) - 2 FROM assignments)");
+  }
+  db.prepare("UPDATE settings SET value = 'VarlıkPro Kurumsal A.Ş.' WHERE key = 'company_name' AND value LIKE '%Kuzey Teknoloji%'").run();
+  db.prepare("UPDATE users SET company_name = 'VarlıkPro Kurumsal A.Ş.' WHERE company_name LIKE '%Kuzey Teknoloji%'").run();
+  db.prepare("UPDATE OR IGNORE users SET email = REPLACE(email, '@kuzeytek.com.tr', '@varlikpro.com.tr') WHERE email LIKE '%@kuzeytek.com.tr'").run();
+  db.prepare("UPDATE OR IGNORE employees SET email = REPLACE(email, '@kuzeytek.com.tr', '@varlikpro.com.tr') WHERE email LIKE '%@kuzeytek.com.tr'").run();
+  db.prepare("UPDATE requests SET requester_email = REPLACE(requester_email, '@kuzeytek.com.tr', '@varlikpro.com.tr') WHERE requester_email LIKE '%@kuzeytek.com.tr'").run();
+} catch {
+  // ignore if already migrated
+}
 
 function seedV4Modules() {
   if (db.prepare('SELECT COUNT(*) as count FROM suppliers').get().count === 0) {
@@ -467,10 +580,10 @@ function seedV4Modules() {
     const ins = db.prepare(
       'INSERT INTO requests (requester_name, requester_email, department, type, title, quantity, urgency, status, reason, manager_note, decided_by, decided_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
-    ins.run('Ahmet Yılmaz', 'ahmet@kuzeytek.com.tr', 'Yazılım Mühendisliği', 'asset', 'İkinci 27" 4K Monitör Talebi', 1, 'normal', 'pending', 'Yeni mikroservis projesi geliştirme ortamı için ek monitör gerekiyor.', '', '', null);
-    ins.run('Zeynep Karahan', 'zeynep.karahan@kuzeytek.com.tr', 'İnsan Kaynakları', 'consumable', 'HP 59A Siyah Toner Acil Tedarik', 3, 'high', 'pending', '2. kat ortak yazıcıda toner %5 seviyesine düştü, işe alım evrakları basılacak.', '', '', null);
-    ins.run('Elif Şahin', 'elif.sahin@kuzeytek.com.tr', 'Ürün & Tasarım', 'license', 'Figma Organization Ek Koltuk', 1, 'normal', 'approved', 'Yeni başlayan UI tasarımcısı için Figma lisansı.', 'Onaylandı, BT tarafından koltuk tanımlandı.', 'Arda Kaya', '2026-11-29 14:20:00');
-    ins.run('Burak Aydın', 'burak.aydin@kuzeytek.com.tr', 'Yazılım Mühendisliği', 'consumable', 'Anker USB-C Hub (4K HDMI)', 2, 'low', 'rejected', 'Ankara ofis toplantı odası için yedek dönüştürücü.', 'Ankara IT dolabında mevcut yedek DisplayPort kablolar kullanılacak.', 'Arda Kaya', '2026-11-25 10:15:00');
+    ins.run('Ahmet Yılmaz', 'ahmet@varlikpro.com.tr', 'Yazılım Mühendisliği', 'asset', 'İkinci 27" 4K Monitör Talebi', 1, 'normal', 'pending', 'Yeni mikroservis projesi geliştirme ortamı için ek monitör gerekiyor.', '', '', null);
+    ins.run('Zeynep Karahan', 'zeynep.karahan@varlikpro.com.tr', 'İnsan Kaynakları', 'consumable', 'HP 59A Siyah Toner Acil Tedarik', 3, 'high', 'pending', '2. kat ortak yazıcıda toner %5 seviyesine düştü, işe alım evrakları basılacak.', '', '', null);
+    ins.run('Elif Şahin', 'elif.sahin@varlikpro.com.tr', 'Ürün & Tasarım', 'license', 'Figma Organization Ek Koltuk', 1, 'normal', 'approved', 'Yeni başlayan UI tasarımcısı için Figma lisansı.', 'Onaylandı, BT tarafından koltuk tanımlandı.', 'Arda Kaya', '2026-11-29 14:20:00');
+    ins.run('Burak Aydın', 'burak.aydin@varlikpro.com.tr', 'Yazılım Mühendisliği', 'consumable', 'Anker USB-C Hub (4K HDMI)', 2, 'low', 'rejected', 'Ankara ofis toplantı odası için yedek dönüştürücü.', 'Ankara IT dolabında mevcut yedek DisplayPort kablolar kullanılacak.', 'Arda Kaya', '2026-11-25 10:15:00');
   }
 
   if (db.prepare('SELECT COUNT(*) as count FROM audit_sessions').get().count === 0) {
@@ -492,9 +605,44 @@ function seedV4Modules() {
       }
     });
   }
+
+  if (db.prepare('SELECT COUNT(*) as count FROM shipments').get().count === 0) {
+    const firstAssets = db.prepare('SELECT id FROM assets ORDER BY id ASC LIMIT 3').all();
+    if (firstAssets.length >= 2) {
+      const insShip = db.prepare(
+        'INSERT INTO shipments (asset_id, carrier, tracking_no, recipient_name, destination_branch, destination_address, status, shipped_at, delivered_at, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      );
+      insShip.run(
+        firstAssets[0].id,
+        'Yurtiçi Kargo',
+        'YK-8492014512',
+        'Burak Aydın',
+        'Ankara Şube',
+        'Çankaya Teknoloji Ofisi, Kat 4',
+        'in_transit',
+        '2026-12-03',
+        null,
+        'Yeni ekip kurulumu için güvenli köpük kutuda gönderildi'
+      );
+      insShip.run(
+        firstAssets[1].id,
+        'MNG Kargo',
+        'MNG-550192837',
+        'İzmir Depo Sorumlusu',
+        'İzmir Depo',
+        'Bornova Lojistik Merkezi B Blok',
+        'delivered',
+        '2026-11-28',
+        '2026-11-30',
+        'Sağlam teslim alındı'
+      );
+    }
+  }
 }
 
-seedV4Modules();
+if (!isDemoSeedDisabled()) {
+  seedV4Modules();
+}
 
 module.exports = {
   db,

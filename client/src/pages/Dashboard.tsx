@@ -30,11 +30,15 @@ const PIE_COLORS = ['#2563EB', '#10B981', '#F59E0B', '#71717A'];
 export function Dashboard({
   data,
   selectedBranch,
+  employeeCount = 0,
+  isAdmin = false,
   onNavigate,
   onOpenAsset
 }: {
   data: DashboardData | null;
   selectedBranch: string;
+  employeeCount?: number;
+  isAdmin?: boolean;
   onNavigate: (tab: string) => void;
   onOpenAsset: (id: number) => void;
 }) {
@@ -72,8 +76,83 @@ export function Dashboard({
     { name: 'Hurda', value: totals.retiredCount }
   ].filter((d) => d.value > 0);
 
+  const showSetupGuide =
+    isAdmin && (totals.totalAssets === 0 || employeeCount === 0);
+
+  const setupSteps = [
+    {
+      title: '1. Kurum, Şube & Kategorileri Tanımla',
+      desc: 'Kendi şubelerinizi, departmanlarınızı ve şirket logonuzu ekleyin.',
+      done: true,
+      tab: 'settings'
+    },
+    {
+      title: '2. İlk Personelinizi Ekleyin',
+      desc: 'Demirbaş zimmetleyeceğiniz çalışan kartlarını oluşturun.',
+      done: employeeCount > 0,
+      tab: 'employees'
+    },
+    {
+      title: '3. İlk Demirbaşı Kaydedin',
+      desc: 'Tek tek ekleyin veya Excel/CSV dosyasından toplu aktarın.',
+      done: totals.totalAssets > 0,
+      tab: 'assets'
+    },
+    {
+      title: '4. İlk Zimmet Tutanağını Oluşturun',
+      desc: 'Varlığı personele atayın ve resmi PDF teslim tutanağı alın.',
+      done: totals.assignedCount > 0,
+      tab: 'assignments'
+    }
+  ];
+
   return (
     <div className="space-y-6">
+      {showSetupGuide && (
+        <div className="bg-gradient-to-br from-blue-600/[0.08] via-white to-white dark:from-blue-600/[0.12] dark:via-[#0D0E12] dark:to-[#0D0E12] rounded-2xl border border-blue-500/25 p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-blue-500">
+                Hızlı Başlangıç Rehberi
+              </div>
+              <h3 className="text-base font-bold text-zinc-950 dark:text-white mt-0.5">
+                Kurumunuzu birkaç dakikada canlıya hazırlayın
+              </h3>
+            </div>
+            <span className="text-xs font-semibold text-blue-500 bg-blue-500/10 px-3 py-1 rounded-full self-start sm:self-auto">
+              {setupSteps.filter((s) => s.done).length} / {setupSteps.length} tamamlandı
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {setupSteps.map((st) => (
+              <button
+                key={st.tab}
+                onClick={() => onNavigate(st.tab)}
+                className={`text-left p-3.5 rounded-xl border transition cursor-pointer ${
+                  st.done
+                    ? 'bg-emerald-500/[0.06] border-emerald-500/25'
+                    : 'bg-white/80 dark:bg-white/[0.03] border-zinc-200 dark:border-white/[0.08] hover:border-blue-500/40'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-zinc-950 dark:text-white">
+                    {st.title}
+                  </span>
+                  {st.done ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                  ) : (
+                    <ArrowUpRight className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                  )}
+                </div>
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">
+                  {st.desc}
+                </p>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Executive KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div
@@ -414,7 +493,7 @@ export function Dashboard({
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-[11px] font-bold text-blue-600 dark:text-blue-400">
+                      <span className="font-mono text-[11px] font-bold text-blue-600 dark:text-blue-400 whitespace-nowrap shrink-0">
                         {w.code}
                       </span>
                       <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">

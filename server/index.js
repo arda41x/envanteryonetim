@@ -89,7 +89,7 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(409).json({ error: 'Bu e-posta adresi ile zaten bir hesap kayıtlı.' });
     }
 
-    const company = (company_name || getSettingsMap().company_name || 'Kuzey Teknoloji A.Ş.').trim();
+    const company = (company_name || getSettingsMap().company_name || 'VarlıkPro Kurumsal A.Ş.').trim();
     const challengeId = crypto.randomBytes(24).toString('hex');
     const code = generateOtpCode();
     const now = Date.now();
@@ -209,11 +209,22 @@ app.post('/api/auth/verify-otp', (req, res) => {
       db.prepare('UPDATE otp_codes SET used = 1 WHERE id = ?').run(record.id);
       return res.status(409).json({ error: 'Bu e-posta adresi ile zaten bir hesap kayıtlı.' });
     }
+    const existingUsersCount = db.prepare('SELECT COUNT(*) AS c FROM users').get().c;
+    const assignedRole = existingUsersCount === 0 ? 'admin' : 'staff';
     const info = db
       .prepare('INSERT INTO users (full_name, email, password_hash, role, company_name, title) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(payload.full_name, payload.email, payload.password_hash, 'staff', payload.company_name, payload.title);
+      .run(payload.full_name, payload.email, payload.password_hash, assignedRole, payload.company_name, payload.title);
     userId = Number(info.lastInsertRowid);
-    logActivity('auth', payload.full_name, `${payload.full_name} e-posta doğrulamasıyla personel hesabı oluşturdu`, payload.full_name);
+    if (existingUsersCount === 0 && payload.company_name) {
+      db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('company_name', ?)").run(payload.company_name);
+      db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_name', ?)").run(payload.full_name);
+    }
+    logActivity(
+      'auth',
+      payload.full_name,
+      `${payload.full_name} e-posta doğrulamasıyla ${assignedRole === 'admin' ? 'Kurucu Yönetici' : 'personel'} hesabı oluşturdu`,
+      payload.full_name
+    );
   } else {
     userId = Number(payload.user_id);
   }
@@ -271,15 +282,205 @@ app.post('/api/auth/resend-otp', async (req, res) => {
   }
 });
 
-// Dedicated instant demo login ONLY for the two pre-seeded demo accounts
+function isDemoEnabled() {
+  if (process.env.DISABLE_DEMO === 'true') return false;
+  const s = getSettingsMap();
+  return s.demo_enabled !== 'false';
+}
+
+app.get('/api/public-config', (req, res) => {
+  const s = getSettingsMap();
+  const userCount = db.prepare('SELECT COUNT(*) AS c FROM users').get().c;
+  res.json({
+    demoEnabled: isDemoEnabled(),
+    companyName: s.company_name || 'VarlıkPro',
+    companyLogoUrl: s.company_logo_url || '',
+    hasUsers: userCount > 0
+  });
+});
+
+// Dedicated instant demo login ONLY when demo mode is enabled
 app.post('/api/auth/demo', (req, res) => {
+  if (!isDemoEnabled()) {
+    return res.status(403).json({ error: 'Demo modu yönetici tarafından kapatılmıştır. Lütfen e-posta ve şifrenizle giriş yapın.' });
+  }
   const role = req.body?.role === 'staff' ? 'staff' : 'admin';
-  const demoEmail = role === 'staff' ? 'ahmet@kuzeytek.com.tr' : 'arda@kuzeytek.com.tr';
-  const row = db.prepare('SELECT id, full_name, email, role, company_name, title FROM users WHERE email = ?').get(demoEmail);
+  const row = db
+    .prepare('SELECT id, full_name, email, role, company_name, title FROM users WHERE role = ? ORDER BY id ASC LIMIT 1')
+    .get(role);
   if (!row) return res.status(404).json({ error: 'Demo hesabı bulunamadı.' });
   const token = crypto.randomBytes(32).toString('hex');
   db.prepare('INSERT INTO sessions (token, user_id) VALUES (?, ?)').run(token, row.id);
   res.json({ token, user: row });
+});
+
+// ---- FORGOT PASSWORD & RESET (VIA 6-DIGIT GMAIL OTP) ----
+app.post('/api/auth/forgot-password', async (req, res) => {
+  try {
+    const cleanEmail = String(req.body?.email || '').trim().toLowerCase();
+    if (!cleanEmail) return res.status(400).json({ error: 'Lütfen kayıtlı e-posta adresinizi girin.' });
+
+    const user = db.prepare('SELECT id, full_name, email FROM users WHERE email = ?').get(cleanEmail);
+    if (!user) {
+      return res.status(404).json({ error: 'Bu e-posta adresiyle kayıtlı bir hesap bulunamadı.' });
+    }
+
+    const challengeId = crypto.randomBytes(24).toString('hex');
+    const code = generateOtpCode();
+    const now = Date.now();
+    const expiresAt = now + 5 * 60 * 1000;
+
+    db.prepare(
+      `INSERT INTO otp_codes (challenge_id, purpose, email, code_hash, payload_json, attempts, expires_at, last_sent_at, used)
+       VALUES (?, 'reset', ?, ?, ?, 0, ?, ?, 0)`
+    ).run(challengeId, user.email, hashOtpCode(challengeId, code), JSON.stringify({ user_id: user.id }), expiresAt, now);
+
+    const mailResult = await sendOtpEmail({
+      to: user.email,
+      code,
+      purpose: 'reset',
+      fullName: user.full_name
+    });
+
+    res.json({
+      otpRequired: true,
+      purpose: 'reset',
+      challengeId,
+      email: user.email,
+      expiresInSeconds: 300,
+      mailMode: mailResult.mode
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/reset-password', (req, res) => {
+  const { challengeId, code, new_password } = req.body;
+  const cleanCode = String(code || '').replace(/\s+/g, '');
+  if (!challengeId || !/^\d{6}$/.test(cleanCode)) {
+    return res.status(400).json({ error: 'Lütfen 6 haneli doğrulama kodunu eksiksiz girin.' });
+  }
+  if (!new_password || String(new_password).length < 6) {
+    return res.status(400).json({ error: 'Yeni şifreniz en az 6 karakter olmalıdır.' });
+  }
+
+  const record = db.prepare("SELECT * FROM otp_codes WHERE challenge_id = ? AND purpose = 'reset'").get(challengeId);
+  if (!record || record.used) return res.status(400).json({ error: 'Geçersiz veya kullanılmış sıfırlama kodu.' });
+  if (Date.now() > record.expires_at) return res.status(400).json({ error: 'Kodun süresi doldu. Yeni kod isteyin.' });
+  if (record.attempts >= 5) return res.status(429).json({ error: 'Çok fazla hatalı deneme yapıldı.' });
+
+  const expected = Buffer.from(record.code_hash, 'hex');
+  const actual = Buffer.from(hashOtpCode(challengeId, cleanCode), 'hex');
+  if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
+    const nextAttempts = record.attempts + 1;
+    db.prepare('UPDATE otp_codes SET attempts = ? WHERE id = ?').run(nextAttempts, record.id);
+    return res.status(401).json({ error: `Doğrulama kodu hatalı. Kalan deneme hakkı: ${Math.max(0, 5 - nextAttempts)}` });
+  }
+
+  const { user_id } = JSON.parse(record.payload_json);
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(String(new_password)), user_id);
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user_id);
+  db.prepare('UPDATE otp_codes SET used = 1 WHERE id = ?').run(record.id);
+
+  const user = db.prepare('SELECT full_name FROM users WHERE id = ?').get(user_id);
+  logActivity('auth', user?.full_name || 'Kullanıcı', 'Şifre e-posta doğrulamasıyla sıfırlandı', user?.full_name || 'Kullanıcı');
+  res.json({ ok: true });
+});
+
+// ---- PROFILE & CHANGE PASSWORD ----
+app.put('/api/auth/profile', (req, res) => {
+  const user = getSessionUser(req);
+  if (!user) return res.status(401).json({ error: 'Oturum gerekli.' });
+  const { full_name, title, company_name } = req.body;
+  if (!full_name || !full_name.trim()) return res.status(400).json({ error: 'Ad soyad boş bırakılamaz.' });
+
+  db.prepare('UPDATE users SET full_name = ?, title = ?, company_name = ? WHERE id = ?').run(
+    full_name.trim(),
+    (title || user.title || '').trim(),
+    (company_name || user.company_name || '').trim(),
+    user.id
+  );
+  const updated = db.prepare('SELECT id, full_name, email, role, company_name, title FROM users WHERE id = ?').get(user.id);
+  res.json({ user: updated });
+});
+
+app.post('/api/auth/change-password', (req, res) => {
+  const user = getSessionUser(req);
+  if (!user) return res.status(401).json({ error: 'Oturum gerekli.' });
+  const { current_password, new_password } = req.body;
+  if (!current_password || !new_password || String(new_password).length < 6) {
+    return res.status(400).json({ error: 'Mevcut şifre ve en az 6 karakterli yeni şifre zorunludur.' });
+  }
+  const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(user.id);
+  if (!row || !verifyPassword(String(current_password), row.password_hash)) {
+    return res.status(401).json({ error: 'Mevcut şifreniz hatalı.' });
+  }
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(String(new_password)), user.id);
+  logActivity('auth', user.full_name, 'Hesap şifresi güncellendi', user.full_name);
+  res.json({ ok: true });
+});
+
+// ---- ADMIN USER MANAGEMENT (KULLANICILAR & YETKİLER) ----
+app.get('/api/users', requireAdmin, (req, res) => {
+  const rows = db
+    .prepare('SELECT id, full_name, email, role, company_name, title, created_at FROM users ORDER BY CASE WHEN role = \'admin\' THEN 0 ELSE 1 END, id DESC')
+    .all();
+  res.json(rows);
+});
+
+app.post('/api/users', requireAdmin, (req, res) => {
+  const { full_name, email, password, role, title, company_name } = req.body;
+  if (!full_name || !email || !password || String(password).length < 6) {
+    return res.status(400).json({ error: 'Ad soyad, e-posta ve en az 6 karakterli şifre zorunludur.' });
+  }
+  const cleanEmail = String(email).trim().toLowerCase();
+  const exists = db.prepare('SELECT id FROM users WHERE email = ?').get(cleanEmail);
+  if (exists) {
+    return res.status(409).json({ error: 'Bu e-posta adresi ile zaten bir kullanıcı mevcut.' });
+  }
+  const safeRole = role === 'admin' ? 'admin' : 'staff';
+  const company = (company_name || getSettingsMap().company_name || 'VarlıkPro Kurumsal A.Ş.').trim();
+  const info = db
+    .prepare('INSERT INTO users (full_name, email, password_hash, role, company_name, title) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(full_name.trim(), cleanEmail, hashPassword(String(password)), safeRole, company, (title || (safeRole === 'admin' ? 'Yönetici' : 'Personel')).trim());
+  logActivity('auth', full_name.trim(), `${full_name.trim()} (${cleanEmail}) yönetici tarafından ${safeRole === 'admin' ? 'Yönetici' : 'Personel'} olarak eklendi`, getActor(req));
+  res.status(201).json(db.prepare('SELECT id, full_name, email, role, company_name, title, created_at FROM users WHERE id = ?').get(info.lastInsertRowid));
+});
+
+app.put('/api/users/:id/role', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const { role } = req.body;
+  if (!['admin', 'staff'].includes(role)) return res.status(400).json({ error: 'Geçersiz rol.' });
+
+  const target = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+  if (!target) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+  if (target.role === 'admin' && role === 'staff') {
+    const adminCount = db.prepare("SELECT COUNT(*) AS c FROM users WHERE role = 'admin'").get().c;
+    if (adminCount <= 1) {
+      return res.status(400).json({ error: 'Sistemde en az bir Yönetici (Admin) bulunmalıdır.' });
+    }
+  }
+  db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, id);
+  logActivity('auth', target.full_name, `${target.full_name} yetkisi ${role === 'admin' ? 'Yönetici' : 'Personel'} olarak değiştirildi`, getActor(req));
+  res.json(db.prepare('SELECT id, full_name, email, role, company_name, title, created_at FROM users WHERE id = ?').get(id));
+});
+
+app.delete('/api/users/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const current = getSessionUser(req);
+  if (current && current.id === id) {
+    return res.status(400).json({ error: 'Kendi aktif hesabınızı silemezsiniz.' });
+  }
+  const target = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+  if (!target) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+  if (target.role === 'admin') {
+    const adminCount = db.prepare("SELECT COUNT(*) AS c FROM users WHERE role = 'admin'").get().c;
+    if (adminCount <= 1) return res.status(400).json({ error: 'Son yönetici hesabı silinemez.' });
+  }
+  db.prepare('DELETE FROM users WHERE id = ?').run(id);
+  logActivity('auth', target.full_name, `${target.full_name} (${target.email}) hesabı silindi`, getActor(req));
+  res.json({ ok: true });
 });
 
 app.get('/api/auth/me', (req, res) => {
@@ -299,13 +500,33 @@ app.post('/api/auth/logout', (req, res) => {
 app.post('/api/contact', (req, res) => {
   const { full_name, company, email, message } = req.body;
   if (!full_name || !email) return res.status(400).json({ error: 'Ad soyad ve e-posta zorunludur.' });
-  db.prepare('INSERT INTO contact_requests (full_name, company, email, message) VALUES (?, ?, ?, ?)').run(
+  db.prepare("INSERT INTO contact_requests (full_name, company, email, message, status) VALUES (?, ?, ?, ?, 'new')").run(
     full_name.trim(),
     (company || '-').trim(),
     email.trim(),
     (message || '').trim()
   );
   res.status(201).json({ ok: true });
+});
+
+app.get('/api/contact', requireAdmin, (req, res) => {
+  const rows = db.prepare('SELECT * FROM contact_requests ORDER BY id DESC').all();
+  res.json(rows);
+});
+
+app.put('/api/contact/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const { status } = req.body;
+  if (!['new', 'reviewed', 'replied'].includes(status)) {
+    return res.status(400).json({ error: 'Geçersiz durum.' });
+  }
+  db.prepare('UPDATE contact_requests SET status = ? WHERE id = ?').run(status, id);
+  res.json(db.prepare('SELECT * FROM contact_requests WHERE id = ?').get(id));
+});
+
+app.delete('/api/contact/:id', requireAdmin, (req, res) => {
+  db.prepare('DELETE FROM contact_requests WHERE id = ?').run(Number(req.params.id));
+  res.json({ ok: true });
 });
 
 // ---- PHOTO UPLOAD (Base64 -> Local File) ----
@@ -323,6 +544,25 @@ app.post('/api/upload', requireAdmin, (req, res) => {
   const filename = `asset-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
   fs.writeFileSync(path.join(uploadsDir, filename), buffer);
   res.status(201).json({ url: `/uploads/${filename}` });
+});
+
+// ---- DOCUMENT / INVOICE UPLOAD (PDF / Image) ----
+app.post('/api/upload-document', requireAdmin, (req, res) => {
+  const { dataUrl, fileName } = req.body;
+  const match = String(dataUrl || '').match(/^data:(application\/pdf|image\/png|image\/jpeg|image\/jpg|image\/webp);base64,(.+)$/i);
+  if (!match) {
+    return res.status(400).json({ error: 'Sadece PDF, PNG, JPG veya WebP belgeleri yüklenebilir.' });
+  }
+  const mime = match[1].toLowerCase();
+  const ext = mime === 'application/pdf' ? 'pdf' : mime.split('/')[1].replace('jpeg', 'jpg');
+  const buffer = Buffer.from(match[2], 'base64');
+  if (buffer.length > 7 * 1024 * 1024) {
+    return res.status(400).json({ error: 'Belge boyutu en fazla 7 MB olabilir.' });
+  }
+  const safeName = String(fileName || `belge.${ext}`).replace(/[^a-zA-Z0-9._-ğüşöçıİĞÜŞÖÇ ]/g, '').slice(0, 80);
+  const stored = `doc-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
+  fs.writeFileSync(path.join(uploadsDir, stored), buffer);
+  res.status(201).json({ url: `/uploads/${stored}`, name: safeName || stored });
 });
 
 // ---- SETTINGS ----
@@ -426,6 +666,19 @@ app.get('/api/notifications', (req, res) => {
       detail: `${r.requester_name} tarafından oluşturuldu`,
       targetTab: 'requests',
       targetId: r.id
+    });
+  }
+
+  const newInquiries = db.prepare("SELECT id, full_name, company FROM contact_requests WHERE status = 'new'").all();
+  for (const q of newInquiries) {
+    notifications.push({
+      id: `ct-${q.id}`,
+      type: 'info',
+      category: 'Web İletişim',
+      title: `Yeni iletişim talebi: ${q.full_name}`,
+      detail: q.company && q.company !== '-' ? `${q.company} · Web sitesinden gönderildi` : 'Web sitesi iletişim formundan gönderildi',
+      targetTab: 'users',
+      targetId: q.id
     });
   }
 
@@ -637,6 +890,79 @@ app.post('/api/employees', requireAdmin, (req, res) => {
   }
 });
 
+app.put('/api/employees/:id', requireAdmin, (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const existing = db.prepare('SELECT * FROM employees WHERE id = ?').get(id);
+    if (!existing) return res.status(404).json({ error: 'Personel bulunamadı.' });
+    const { employee_no, full_name, department, branch, title, email, phone } = req.body;
+    if (!full_name || !department || !title || !email) {
+      return res.status(400).json({ error: 'Ad soyad, departman, unvan ve e-posta zorunludur.' });
+    }
+    db.prepare(
+      'UPDATE employees SET employee_no = ?, full_name = ?, department = ?, branch = ?, title = ?, email = ?, phone = ? WHERE id = ?'
+    ).run(
+      (employee_no || existing.employee_no).trim(),
+      full_name.trim(),
+      department.trim(),
+      (branch || existing.branch).trim(),
+      title.trim(),
+      email.trim(),
+      (phone ?? existing.phone).trim(),
+      id
+    );
+    logActivity('employee_update', existing.employee_no, `${full_name.trim()} personel bilgileri güncellendi`, getActor(req));
+    res.json(db.prepare('SELECT * FROM employees WHERE id = ?').get(id));
+  } catch {
+    res.status(409).json({ error: 'Sicil numarası başka bir personelde kayıtlı.' });
+  }
+});
+
+app.delete('/api/employees/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT * FROM employees WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Personel bulunamadı.' });
+  const activeAssets = db.prepare("SELECT COUNT(*) AS c FROM assets WHERE assigned_employee_id = ? AND status = 'assigned'").get(id).c;
+  if (activeAssets > 0) {
+    return res.status(400).json({ error: `Bu personelin üzerinde ${activeAssets} adet aktif zimmetli demirbaş bulunuyor. Önce zimmetleri iade alın.` });
+  }
+  db.prepare('DELETE FROM employees WHERE id = ?').run(id);
+  logActivity('employee_delete', existing.employee_no, `${existing.full_name} personel listesinden silindi`, getActor(req));
+  res.json({ ok: true });
+});
+
+app.post('/api/employees/:id/offboard', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT * FROM employees WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Personel bulunamadı.' });
+
+  const activeRows = db
+    .prepare(
+      `SELECT z.id, z.asset_id, a.code AS asset_code, a.name AS asset_name
+       FROM assignments z JOIN assets a ON a.id = z.asset_id
+       WHERE z.employee_id = ? AND z.status = 'active'`
+    )
+    .all(id);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const note = String(req.body?.notes || 'İşten çıkış kontrol listesiyle toplu iade alındı').trim();
+
+  for (const row of activeRows) {
+    db.prepare(
+      "UPDATE assignments SET status = 'returned', returned_date = ?, condition_on_return = 'İşten Çıkış İadesi', notes = CASE WHEN ? != '' THEN ? ELSE notes END WHERE id = ?"
+    ).run(today, note, note, row.id);
+    db.prepare("UPDATE assets SET status = 'available', assigned_employee_id = NULL WHERE id = ?").run(row.asset_id);
+  }
+
+  logActivity(
+    'return',
+    existing.employee_no,
+    `${existing.full_name} işten çıkış iadesi tamamlandı (${activeRows.length} demirbaş depoya alındı)`,
+    getActor(req)
+  );
+  res.json({ ok: true, returnedCount: activeRows.length });
+});
+
 // ---- ASSETS ----
 app.get('/api/assets', (req, res) => {
   const { search, category, status, branch } = req.query;
@@ -709,7 +1035,7 @@ app.post('/api/assets', requireAdmin, (req, res) => {
     const {
       code, name, category, brand, model, serial_number, image_url,
       purchase_date, purchase_price, useful_life_years, warranty_end,
-      supplier, invoice_no, branch, location, notes
+      supplier, invoice_no, branch, location, tag_code, sim_or_plate, notes
     } = req.body;
 
     if (!name || !category || !brand || !serial_number || !location) {
@@ -732,14 +1058,15 @@ app.post('/api/assets', requireAdmin, (req, res) => {
         `INSERT INTO assets (
           code, name, category, brand, model, serial_number, image_url,
           purchase_date, purchase_price, useful_life_years, warranty_end,
-          supplier, invoice_no, branch, location, status, notes
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'available', ?)`
+          supplier, invoice_no, branch, location, tag_code, sim_or_plate, status, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'available', ?)`
       )
       .run(
         finalCode, name.trim(), category.trim(), brand.trim(), (model || '-').trim(),
         serial_number.trim(), img, purchase_date || today, Number(purchase_price) || 0,
         Number(useful_life_years) || 4, warranty_end || '', (supplier || '').trim(),
-        (invoice_no || '').trim(), (branch || 'İstanbul Merkez').trim(), location.trim(), (notes || '').trim()
+        (invoice_no || '').trim(), (branch || 'İstanbul Merkez').trim(), location.trim(),
+        (tag_code || '').trim(), (sim_or_plate || '').trim(), (notes || '').trim()
       );
 
     const newId = Number(info.lastInsertRowid);
@@ -764,7 +1091,8 @@ app.put('/api/assets/:id', requireAdmin, (req, res) => {
       `UPDATE assets SET
         name = ?, category = ?, brand = ?, model = ?, serial_number = ?, image_url = ?,
         purchase_date = ?, purchase_price = ?, useful_life_years = ?, warranty_end = ?,
-        supplier = ?, invoice_no = ?, branch = ?, location = ?, status = ?, notes = ?
+        supplier = ?, invoice_no = ?, branch = ?, location = ?, status = ?,
+        tag_code = ?, sim_or_plate = ?, document_url = ?, document_name = ?, notes = ?
        WHERE id = ?`
     ).run(
       f.name ?? existing.name, f.category ?? existing.category, f.brand ?? existing.brand,
@@ -774,7 +1102,12 @@ app.put('/api/assets/:id', requireAdmin, (req, res) => {
       f.useful_life_years !== undefined ? Number(f.useful_life_years) : existing.useful_life_years,
       f.warranty_end ?? existing.warranty_end, f.supplier ?? existing.supplier,
       f.invoice_no ?? existing.invoice_no, f.branch ?? existing.branch,
-      f.location ?? existing.location, f.status ?? existing.status, f.notes ?? existing.notes, id
+      f.location ?? existing.location, f.status ?? existing.status,
+      f.tag_code ?? existing.tag_code ?? '',
+      f.sim_or_plate ?? existing.sim_or_plate ?? '',
+      f.document_url ?? existing.document_url ?? '',
+      f.document_name ?? existing.document_name ?? '',
+      f.notes ?? existing.notes, id
     );
 
     logActivity('asset_update', existing.code, `${f.name ?? existing.name} varlık kartı güncellendi`, getActor(req), id);
@@ -782,6 +1115,32 @@ app.put('/api/assets/:id', requireAdmin, (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+app.post('/api/assets/:id/transfer', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const { branch, location, note } = req.body;
+  if (!branch || !location) {
+    return res.status(400).json({ error: 'Hedef şube ve lokasyon zorunludur.' });
+  }
+  const existing = db.prepare('SELECT * FROM assets WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Demirbaş bulunamadı.' });
+
+  const fromLabel = `${existing.branch} (${existing.location})`;
+  const toLabel = `${String(branch).trim()} (${String(location).trim()})`;
+  db.prepare('UPDATE assets SET branch = ?, location = ? WHERE id = ?').run(
+    String(branch).trim(),
+    String(location).trim(),
+    id
+  );
+  logActivity(
+    'transfer',
+    existing.code,
+    `${existing.name} transfer edildi: ${fromLabel} → ${toLabel}${note ? ` · ${String(note).trim()}` : ''}`,
+    getActor(req),
+    id
+  );
+  res.json(db.prepare('SELECT * FROM assets WHERE id = ?').get(id));
 });
 
 app.post('/api/assets/bulk', requireAdmin, (req, res) => {
@@ -869,6 +1228,25 @@ app.post('/api/assignments/:id/return', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/api/assignments/:id/confirm', (req, res) => {
+  const id = Number(req.params.id);
+  const assignment = db
+    .prepare(
+      `SELECT z.*, a.code AS asset_code, a.name AS asset_name, e.full_name AS employee_name
+       FROM assignments z JOIN assets a ON a.id = z.asset_id JOIN employees e ON e.id = z.employee_id WHERE z.id = ?`
+    )
+    .get(id);
+  if (!assignment) return res.status(404).json({ error: 'Zimmet kaydı bulunamadı.' });
+  if (assignment.status !== 'active') return res.status(400).json({ error: 'Sadece aktif zimmetler onaylanabilir.' });
+
+  const actor = getActor(req);
+  db.prepare(
+    "UPDATE assignments SET confirmation_status = 'confirmed', confirmed_at = datetime('now', 'localtime'), confirmed_by = ? WHERE id = ?"
+  ).run(actor, id);
+  logActivity('assign', assignment.asset_code, `${assignment.asset_name} zimmet teslimi ${actor} tarafından onaylandı`, actor, assignment.asset_id);
+  res.json({ ok: true });
+});
+
 // ---- INVENTORY ----
 app.get('/api/inventory', (req, res) => {
   const branch = req.query.branch && req.query.branch !== 'all' ? String(req.query.branch) : null;
@@ -932,6 +1310,45 @@ app.post('/api/inventory/:id/adjust', requireAdmin, (req, res) => {
   const verb = type === 'in' ? 'girişi' : 'çıkışı';
   logActivity(type === 'in' ? 'stock_in' : 'stock_out', item.sku, `${item.name}: ${qty} ${item.unit} stok ${verb} (Yeni stok: ${newQty})`, getActor(req));
   res.json(db.prepare('SELECT * FROM inventory_items WHERE id = ?').get(id));
+});
+
+app.put('/api/inventory/:id', requireAdmin, (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const existing = db.prepare('SELECT * FROM inventory_items WHERE id = ?').get(id);
+    if (!existing) return res.status(404).json({ error: 'Stok kartı bulunamadı.' });
+    const { sku, name, category, min_quantity, unit, unit_price, supplier, branch, location } = req.body;
+    if (!name || !category || !location) return res.status(400).json({ error: 'Malzeme adı, kategori ve depo konumu zorunludur.' });
+    db.prepare(
+      `UPDATE inventory_items
+       SET sku = ?, name = ?, category = ?, min_quantity = ?, unit = ?, unit_price = ?, supplier = ?, branch = ?, location = ?, updated_at = datetime('now', 'localtime')
+       WHERE id = ?`
+    ).run(
+      (sku || existing.sku).trim(),
+      name.trim(),
+      category.trim(),
+      Number(min_quantity ?? existing.min_quantity),
+      (unit || existing.unit).trim(),
+      Number(unit_price ?? existing.unit_price),
+      (supplier ?? existing.supplier).trim(),
+      (branch || existing.branch).trim(),
+      location.trim(),
+      id
+    );
+    logActivity('stock_update', existing.sku, `${name.trim()} stok kartı güncellendi`, getActor(req));
+    res.json(db.prepare('SELECT * FROM inventory_items WHERE id = ?').get(id));
+  } catch {
+    res.status(409).json({ error: 'Bu stok kodu (SKU) başka bir üründe kayıtlı.' });
+  }
+});
+
+app.delete('/api/inventory/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare('SELECT * FROM inventory_items WHERE id = ?').get(id);
+  if (!existing) return res.status(404).json({ error: 'Stok kartı bulunamadı.' });
+  db.prepare('DELETE FROM inventory_items WHERE id = ?').run(id);
+  logActivity('stock_delete', existing.sku, `${existing.name} stok kartı silindi`, getActor(req));
+  res.json({ ok: true });
 });
 
 // ---- MAINTENANCE (Staff can also open an issue!) ----
@@ -1156,28 +1573,102 @@ app.post('/api/audits/:id/complete', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+// ---- SHIPMENTS / CARGO DISTRIBUTION (DAĞITIM & KARGO) ----
+app.get('/api/shipments', (req, res) => {
+  const rows = db
+    .prepare(
+      `SELECT s.*, a.code AS asset_code, a.name AS asset_name, a.branch AS current_branch
+       FROM shipments s JOIN assets a ON a.id = s.asset_id
+       ORDER BY CASE WHEN s.status = 'in_transit' THEN 0 WHEN s.status = 'preparing' THEN 1 ELSE 2 END, s.id DESC`
+    )
+    .all();
+  res.json(rows);
+});
+
+app.post('/api/shipments', requireAdmin, (req, res) => {
+  const { asset_id, carrier, tracking_no, recipient_name, destination_branch, destination_address, notes } = req.body;
+  if (!asset_id || !carrier || !recipient_name || !destination_branch) {
+    return res.status(400).json({ error: 'Demirbaş, kargo firması, alıcı adı ve hedef şube zorunludur.' });
+  }
+  const asset = db.prepare('SELECT * FROM assets WHERE id = ?').get(Number(asset_id));
+  if (!asset) return res.status(404).json({ error: 'Demirbaş bulunamadı.' });
+
+  const info = db
+    .prepare(
+      `INSERT INTO shipments (asset_id, carrier, tracking_no, recipient_name, destination_branch, destination_address, status, notes)
+       VALUES (?, ?, ?, ?, ?, ?, 'in_transit', ?)`
+    )
+    .run(
+      asset.id,
+      String(carrier).trim(),
+      String(tracking_no || '').trim(),
+      String(recipient_name).trim(),
+      String(destination_branch).trim(),
+      String(destination_address || '').trim(),
+      String(notes || '').trim()
+    );
+  logActivity(
+    'shipment',
+    asset.code,
+    `${asset.name} -> ${recipient_name} (${destination_branch}) adına ${carrier} ile kargolandı`,
+    getActor(req),
+    asset.id
+  );
+  res.status(201).json(db.prepare('SELECT * FROM shipments WHERE id = ?').get(info.lastInsertRowid));
+});
+
+app.post('/api/shipments/:id/deliver', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const ship = db
+    .prepare(
+      `SELECT s.*, a.code AS asset_code, a.name AS asset_name
+       FROM shipments s JOIN assets a ON a.id = s.asset_id WHERE s.id = ?`
+    )
+    .get(id);
+  if (!ship) return res.status(404).json({ error: 'Kargo kaydı bulunamadı.' });
+  const today = new Date().toISOString().slice(0, 10);
+  db.prepare("UPDATE shipments SET status = 'delivered', delivered_at = ? WHERE id = ?").run(today, id);
+  db.prepare('UPDATE assets SET branch = ? WHERE id = ?').run(ship.destination_branch, ship.asset_id);
+  logActivity(
+    'shipment',
+    ship.asset_code,
+    `${ship.asset_name} (${ship.carrier}) ${ship.recipient_name} tarafından teslim alındı (${ship.destination_branch})`,
+    getActor(req),
+    ship.asset_id
+  );
+  res.json({ ok: true });
+});
+
+app.delete('/api/shipments/:id', requireAdmin, (req, res) => {
+  db.prepare('DELETE FROM shipments WHERE id = ?').run(Number(req.params.id));
+  res.json({ ok: true });
+});
+
 // ---- EMPLOYEE REQUESTS & APPROVALS (TALEPLER) ----
 app.get('/api/requests', (req, res) => {
   const rows = db.prepare(`
-    SELECT * FROM requests
-    ORDER BY CASE WHEN status = 'pending' THEN 0 ELSE 1 END, id DESC
+    SELECT r.*, a.code AS asset_code, a.name AS asset_name
+    FROM requests r
+    LEFT JOIN assets a ON a.id = r.asset_id
+    ORDER BY CASE WHEN r.status = 'pending' THEN 0 ELSE 1 END, r.id DESC
   `).all();
   res.json(rows);
 });
 
 app.post('/api/requests', (req, res) => {
   const user = getSessionUser(req);
-  const { requester_name, department, type, title, quantity, urgency, reason } = req.body;
+  const { requester_name, department, type, title, quantity, urgency, reason, asset_id } = req.body;
   if (!title || !department) return res.status(400).json({ error: 'Talep başlığı ve departman zorunludur.' });
 
   const name = (requester_name || user?.full_name || 'Personel').trim();
   const email = user?.email || '';
+  const linkedAssetId = asset_id ? Number(asset_id) : null;
   const info = db.prepare(`
-    INSERT INTO requests (requester_name, requester_email, department, type, title, quantity, urgency, status, reason)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
-  `).run(name, email, department.trim(), type || 'asset', title.trim(), Math.max(1, Number(quantity) || 1), urgency || 'normal', (reason || '').trim());
+    INSERT INTO requests (requester_name, requester_email, department, type, title, quantity, urgency, status, reason, asset_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+  `).run(name, email, department.trim(), type || 'asset', title.trim(), Math.max(1, Number(quantity) || 1), urgency || 'normal', (reason || '').trim(), linkedAssetId);
 
-  logActivity('request', `TLP-${info.lastInsertRowid}`, `${name} yeni talep açtı: ${title.trim()}`, name);
+  logActivity('request', `TLP-${info.lastInsertRowid}`, `${name} yeni talep açtı: ${title.trim()}`, name, linkedAssetId);
   res.status(201).json(db.prepare('SELECT * FROM requests WHERE id = ?').get(info.lastInsertRowid));
 });
 
@@ -1194,8 +1685,20 @@ app.post('/api/requests/:id/decide', requireAdmin, (req, res) => {
     WHERE id = ?
   `).run(status, (manager_note || '').trim(), getActor(req), id);
 
+  // Auto-open maintenance & mark asset as maintenance when a linked fault/maintenance request is approved (Kolekto workflow)
+  if (status === 'approved' && existing.type === 'maintenance' && existing.asset_id) {
+    const asset = db.prepare('SELECT * FROM assets WHERE id = ?').get(existing.asset_id);
+    if (asset && asset.status !== 'maintenance') {
+      db.prepare("UPDATE assets SET status = 'maintenance' WHERE id = ?").run(asset.id);
+      db.prepare(
+        "INSERT INTO maintenance_records (asset_id, issue, priority, vendor, cost, status, notes) VALUES (?, ?, ?, 'Dahili BT / Yetkili Servis', 0, 'in_progress', ?)"
+      ).run(asset.id, existing.title, existing.urgency || 'normal', `Talep #${id} üzerinden otomatik açıldı: ${existing.reason || ''}`);
+      logActivity('maintenance_open', asset.code, `Talep #${id} onayıyla ${asset.name} otomatik servise alındı`, getActor(req), asset.id);
+    }
+  }
+
   const verb = status === 'approved' ? 'onaylandı' : 'reddedildi';
-  logActivity('request', `TLP-${id}`, `${existing.title} (${existing.requester_name}) talebi ${verb}`, getActor(req));
+  logActivity('request', `TLP-${id}`, `${existing.title} (${existing.requester_name}) talebi ${verb}`, getActor(req), existing.asset_id || null);
   res.json(db.prepare('SELECT * FROM requests WHERE id = ?').get(id));
 });
 
@@ -1296,6 +1799,34 @@ app.post('/api/suppliers', requireAdmin, (req, res) => {
   }
 });
 
+app.put('/api/suppliers/:id', requireAdmin, (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const existing = db.prepare('SELECT * FROM suppliers WHERE id = ?').get(id);
+    if (!existing) return res.status(404).json({ error: 'Tedarikçi bulunamadı.' });
+    const { name, category, contact_name, email, phone, tax_no, city, website, notes } = req.body;
+    if (!name) return res.status(400).json({ error: 'Tedarikçi firma adı zorunludur.' });
+    db.prepare(
+      `UPDATE suppliers SET name = ?, category = ?, contact_name = ?, email = ?, phone = ?, tax_no = ?, city = ?, website = ?, notes = ? WHERE id = ?`
+    ).run(
+      name.trim(),
+      (category || existing.category).trim(),
+      (contact_name ?? existing.contact_name).trim(),
+      (email ?? existing.email).trim(),
+      (phone ?? existing.phone).trim(),
+      (tax_no ?? existing.tax_no).trim(),
+      (city ?? existing.city).trim(),
+      (website ?? existing.website).trim(),
+      (notes ?? existing.notes).trim(),
+      id
+    );
+    logActivity('supplier', name.trim(), `${name.trim()} tedarikçi bilgileri güncellendi`, getActor(req));
+    res.json(db.prepare('SELECT * FROM suppliers WHERE id = ?').get(id));
+  } catch {
+    res.status(409).json({ error: 'Bu tedarikçi firma adı zaten kayıtlı.' });
+  }
+});
+
 app.delete('/api/suppliers/:id', requireAdmin, (req, res) => {
   const id = Number(req.params.id);
   const existing = db.prepare('SELECT * FROM suppliers WHERE id = ?').get(id);
@@ -1303,6 +1834,39 @@ app.delete('/api/suppliers/:id', requireAdmin, (req, res) => {
   db.prepare('DELETE FROM suppliers WHERE id = ?').run(id);
   logActivity('supplier', existing.name, `${existing.name} tedarikçi rehberinden silindi`, getActor(req));
   res.json({ ok: true });
+});
+
+// ---- ONE-CLICK CLEAR DEMO DATA -> REAL PRODUCTION MODE ----
+app.post('/api/system/clear-demo', requireAdmin, (req, res) => {
+  const currentUser = getSessionUser(req);
+  if (!currentUser) return res.status(401).json({ error: 'Oturum bulunamadı.' });
+  try {
+    db.exec(`
+      DELETE FROM audit_items;
+      DELETE FROM audit_sessions;
+      DELETE FROM shipments;
+      DELETE FROM assignments;
+      DELETE FROM maintenance_records;
+      DELETE FROM stock_movements;
+      DELETE FROM inventory_items;
+      DELETE FROM assets;
+      DELETE FROM employees;
+      DELETE FROM requests;
+      DELETE FROM software_licenses;
+      DELETE FROM suppliers;
+      DELETE FROM activity_logs;
+    `);
+    // Remove seeded demo accounts EXCEPT the currently logged-in admin
+    db.prepare(
+      "DELETE FROM users WHERE id != ? AND (email LIKE '%@varlikpro.com.tr' OR email LIKE '%@kuzeytek.com.tr')"
+    ).run(currentUser.id);
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('demo_enabled', 'false')").run();
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('demo_cleared', 'true')").run();
+    logActivity('system', 'Üretim Modu', 'Tüm demo verileri temizlendi ve sistem gerçek kullanıma geçirildi', currentUser.full_name);
+    res.json({ ok: true, demoEnabled: false });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // ---- SYSTEM HEALTH & JSON BACKUP / RESTORE ----

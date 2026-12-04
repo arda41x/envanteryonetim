@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
+  ArrowLeftRight,
   Building2,
   Calendar,
   Edit3,
+  ExternalLink,
   FileText,
   History,
   MapPin,
+  Paperclip,
   Printer,
   QrCode,
   Receipt,
@@ -19,7 +22,7 @@ import {
   X
 } from 'lucide-react';
 import type { AssetDetail, CompanySettings } from '../types';
-import { api, formatTRY } from '../api';
+import { api, formatTRY, getOrgLists } from '../api';
 import { AssetStatusBadge } from './Badge';
 import { useToast } from './Toast';
 
@@ -42,16 +45,21 @@ export function AssetDetailDrawer({
   const [tab, setTab] = useState<'overview' | 'history' | 'qr'>('overview');
   const [qrUrl, setQrUrl] = useState('');
   const [editing, setEditing] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferForm, setTransferForm] = useState({ branch: '', location: '', note: '' });
   const [saving, setSaving] = useState(false);
   const [editForm, setEditForm] = useState({
     name: '',
     location: '',
     branch: '',
+    status: 'available' as AssetDetail['status'],
     supplier: '',
     invoice_no: '',
     warranty_end: '',
     purchase_price: '',
     useful_life_years: '4',
+    tag_code: '',
+    sim_or_plate: '',
     notes: ''
   });
 
@@ -65,6 +73,7 @@ export function AssetDetailDrawer({
     setLoading(true);
     setTab('overview');
     setEditing(false);
+    setTransferOpen(false);
 
     api
       .getAssetDetail(assetId)
@@ -75,12 +84,20 @@ export function AssetDetailDrawer({
           name: res.name,
           location: res.location,
           branch: res.branch,
+          status: res.status,
           supplier: res.supplier || '',
           invoice_no: res.invoice_no || '',
           warranty_end: res.warranty_end || '',
           purchase_price: String(res.purchase_price || 0),
           useful_life_years: String(res.useful_life_years || 4),
+          tag_code: res.tag_code || '',
+          sim_or_plate: res.sim_or_plate || '',
           notes: res.notes || ''
+        });
+        setTransferForm({
+          branch: res.branch,
+          location: res.location,
+          note: ''
         });
         const qrPayload = JSON.stringify({
           code: res.code,
@@ -125,6 +142,28 @@ export function AssetDetailDrawer({
     }
   }
 
+  async function handleTransferSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!detail) return;
+    setSaving(true);
+    try {
+      await api.transferAsset(detail.id, transferForm);
+      const fresh = await api.getAssetDetail(detail.id);
+      setDetail(fresh);
+      setTransferOpen(false);
+      notify(
+        'success',
+        'Şube / Konum transferi yapıldı',
+        `${detail.code} → ${transferForm.branch} (${transferForm.location})`
+      );
+      await onUpdated();
+    } catch (err) {
+      notify('error', 'Transfer hatası', err instanceof Error ? err.message : undefined);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const dep = detail?.depreciation;
   const warrantyDays = dep?.warrantyDaysLeft ?? null;
 
@@ -163,16 +202,30 @@ export function AssetDetailDrawer({
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             {detail && isAdmin && !editing && (
-              <button
-                onClick={() => {
-                  setTab('overview');
-                  setEditing(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition cursor-pointer"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                Düzenle
-              </button>
+              <>
+                <button
+                  onClick={() => {
+                    setTab('overview');
+                    setTransferForm({ branch: detail.branch, location: detail.location, note: '' });
+                    setTransferOpen((v) => !v);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-950 border border-blue-200/80 dark:border-blue-900 transition cursor-pointer"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" />
+                  Transfer Et
+                </button>
+                <button
+                  onClick={() => {
+                    setTab('overview');
+                    setTransferOpen(false);
+                    setEditing(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition cursor-pointer"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  Düzenle
+                </button>
+              </>
             )}
             <button
               onClick={onClose}
@@ -238,9 +291,13 @@ export function AssetDetailDrawer({
                       onChange={(e) => setEditForm({ ...editForm, branch: e.target.value })}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900"
                     >
-                      <option value="İstanbul Merkez">İstanbul Merkez</option>
-                      <option value="Ankara Şube">Ankara Şube</option>
-                      <option value="İzmir Depo">İzmir Depo</option>
+                      {Array.from(
+                        new Set([...getOrgLists(settings).branches, editForm.branch].filter(Boolean))
+                      ).map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
@@ -302,6 +359,24 @@ export function AssetDetailDrawer({
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
+                      Varlık Yaşam Döngüsü Durumu
+                    </label>
+                    <select
+                      value={editForm.status}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, status: e.target.value as AssetDetail['status'] })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900"
+                    >
+                      <option value="available">Depoda (Müsait)</option>
+                      <option value="assigned">Zimmetli (Kullanımda)</option>
+                      <option value="maintenance">Serviste / Bakımda</option>
+                      <option value="lost">Kayıp / Çalıntı</option>
+                      <option value="retired">Hurda / Kullanım Dışı</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
                       Garanti Bitiş Tarihi
                     </label>
                     <input
@@ -309,6 +384,28 @@ export function AssetDetailDrawer({
                       value={editForm.warranty_end}
                       onChange={(e) => setEditForm({ ...editForm, warranty_end: e.target.value })}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
+                      Barkod / NFC / RFID Kodu
+                    </label>
+                    <input
+                      value={editForm.tag_code}
+                      onChange={(e) => setEditForm({ ...editForm, tag_code: e.target.value })}
+                      placeholder="Örn: NFC-88412"
+                      className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
+                      SIM Hat / IMEI / Plaka
+                    </label>
+                    <input
+                      value={editForm.sim_or_plate}
+                      onChange={(e) => setEditForm({ ...editForm, sim_or_plate: e.target.value })}
+                      placeholder="Örn: 0532 xxx xx xx / 34 ABC 12"
+                      className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900"
                     />
                   </div>
                   <div className="sm:col-span-2">
@@ -343,6 +440,78 @@ export function AssetDetailDrawer({
               </form>
             ) : (
               <>
+                {transferOpen && (
+                  <form
+                    onSubmit={handleTransferSubmit}
+                    className="p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/60 space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="text-xs font-bold text-blue-800 dark:text-blue-300 flex items-center gap-1.5">
+                        <ArrowLeftRight className="w-3.5 h-3.5" />
+                        Şube / Lokasyon Transferi
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setTransferOpen(false)}
+                        className="text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+                      >
+                        Kapat
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
+                          Hedef Şube
+                        </label>
+                        <select
+                          value={transferForm.branch}
+                          onChange={(e) =>
+                            setTransferForm({ ...transferForm, branch: e.target.value })
+                          }
+                          className="w-full px-3 py-1.5 text-xs rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900"
+                        >
+                          {Array.from(
+                            new Set([...getOrgLists(settings).branches, transferForm.branch].filter(Boolean))
+                          ).map((b) => (
+                            <option key={b} value={b}>
+                              {b}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
+                          Yeni Konum / Oda / Kat *
+                        </label>
+                        <input
+                          required
+                          value={transferForm.location}
+                          onChange={(e) =>
+                            setTransferForm({ ...transferForm, location: e.target.value })
+                          }
+                          placeholder="Örn: 2. Kat IT Odası"
+                          className="w-full px-3 py-1.5 text-xs rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        value={transferForm.note}
+                        onChange={(e) => setTransferForm({ ...transferForm, note: e.target.value })}
+                        placeholder="Transfer gerekçesi (opsiyonel)"
+                        className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900"
+                      />
+                      <button
+                        disabled={saving}
+                        type="submit"
+                        className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] cursor-pointer shrink-0"
+                      >
+                        {saving ? 'Aktarılıyor...' : 'Transferi Kaydet'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
                 {/* Product Hero Image */}
                 <div className="relative h-44 rounded-2xl overflow-hidden bg-[#0B0C10] border border-zinc-200/80 dark:border-zinc-800">
                   <img
@@ -519,6 +688,22 @@ export function AssetDetailDrawer({
                       </div>
                     )}
                   </div>
+                  {(detail.tag_code || detail.sim_or_plate) && (
+                    <>
+                      <div className="p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+                        <div className="text-zinc-400">Barkod / NFC / RFID</div>
+                        <div className="font-mono font-semibold text-zinc-900 dark:text-zinc-100 mt-1">
+                          {detail.tag_code || '-'}
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+                        <div className="text-zinc-400">SIM Hat / IMEI / Plaka</div>
+                        <div className="font-mono font-semibold text-zinc-900 dark:text-zinc-100 mt-1">
+                          {detail.sim_or_plate || '-'}
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 {detail.notes && (
@@ -529,6 +714,72 @@ export function AssetDetailDrawer({
                     {detail.notes}
                   </div>
                 )}
+
+                {/* Invoice / Warranty Document Attachment */}
+                <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="p-2 rounded-lg bg-blue-500/10 text-blue-500 shrink-0">
+                      <Paperclip className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                        Fatura / Garanti Belgesi
+                      </div>
+                      <div className="text-[11px] text-zinc-500 truncate">
+                        {detail.document_url
+                          ? detail.document_name || 'Yüklü Belge'
+                          : 'Henüz PDF veya fatura görseli eklenmedi'}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {detail.document_url && (
+                      <a
+                        href={detail.document_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-blue-600 hover:bg-blue-500 text-white transition"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        Belgeyi Aç
+                      </a>
+                    )}
+                    {isAdmin && (
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-blue-500 text-zinc-700 dark:text-zinc-200 cursor-pointer transition">
+                        <Upload className="w-3 h-3 text-blue-500" />
+                        {detail.document_url ? 'Değiştir' : 'PDF / Belge Ekle'}
+                        <input
+                          type="file"
+                          accept="application/pdf,image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            try {
+                              const dataUrl = await new Promise<string>((resolve, reject) => {
+                                const r = new FileReader();
+                                r.onload = () => resolve(String(r.result));
+                                r.onerror = reject;
+                                r.readAsDataURL(file);
+                              });
+                              const up = await api.uploadDocument(dataUrl, file.name);
+                              await api.updateAsset(detail.id, {
+                                document_url: up.url,
+                                document_name: up.name
+                              });
+                              const fresh = await api.getAssetDetail(detail.id);
+                              setDetail(fresh);
+                              notify('success', 'Fatura / belge eklendi', up.name);
+                              await onUpdated();
+                            } catch (err) {
+                              notify('error', 'Belge yüklenemedi', err instanceof Error ? err.message : undefined);
+                            }
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+                </div>
               </>
             )
           ) : tab === 'history' ? (
@@ -612,7 +863,7 @@ export function AssetDetailDrawer({
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                      {settings?.company_name || 'Kuzey Teknoloji A.Ş.'}
+                      {settings?.company_name || 'VarlıkPro Kurumsal A.Ş.'}
                     </div>
                     <div className="text-xl font-extrabold font-mono tracking-tight mt-0.5">
                       {detail.code}

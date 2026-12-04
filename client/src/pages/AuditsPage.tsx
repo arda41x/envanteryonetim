@@ -10,19 +10,22 @@ import {
   ScanLine,
   XCircle
 } from 'lucide-react';
-import { api } from '../api';
-import type { AuditDetail, AuditSession } from '../types';
+import { api, getOrgLists } from '../api';
+import type { AuditDetail, AuditSession, CompanySettings } from '../types';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
 
 export function AuditsPage({
   isAdmin,
+  settings,
   onOpenAsset
 }: {
   isAdmin: boolean;
+  settings: CompanySettings | null;
   onOpenAsset: (id: number) => void;
 }) {
   const { notify } = useToast();
+  const { branches } = getOrgLists(settings);
   const [sessions, setSessions] = useState<AuditSession[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [detail, setDetail] = useState<AuditDetail | null>(null);
@@ -31,7 +34,7 @@ export function AuditsPage({
   const [filter, setFilter] = useState<'all' | 'pending' | 'verified' | 'missing'>('all');
   const [form, setForm] = useState({
     title: '',
-    branch: 'İstanbul Merkez',
+    branch: branches[0] || 'İstanbul Merkez',
     notes: ''
   });
 
@@ -63,7 +66,7 @@ export function AuditsPage({
     try {
       const res = await api.createAudit(form);
       setCreateOpen(false);
-      setForm({ title: '', branch: 'İstanbul Merkez', notes: '' });
+      setForm({ title: '', branch: branches[0] || 'İstanbul Merkez', notes: '' });
       await loadSessions();
       setActiveId(res.id);
       notify('success', 'Sayım dönemi başlatıldı', 'Şubedeki tüm aktif demirbaşlar listeye eklendi.');
@@ -420,9 +423,11 @@ export function AuditsPage({
               className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
             >
               <option value="all">Tüm Şubeler</option>
-              <option value="İstanbul Merkez">İstanbul Merkez</option>
-              <option value="Ankara Şube">Ankara Şube</option>
-              <option value="İzmir Depo">İzmir Depo</option>
+              {branches.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
             </select>
           </div>
           <div>

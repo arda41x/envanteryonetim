@@ -7,52 +7,53 @@ import {
   LayoutGrid,
   List,
   Plus,
+  QrCode,
   Search,
   Trash2,
   Upload,
   UserCheck
 } from 'lucide-react';
-import type { Asset } from '../types';
-import { api, formatTRY } from '../api';
+import type { Asset, CompanySettings, Employee, Supplier } from '../types';
+import { api, formatTRY, getOrgLists } from '../api';
 import { AssetStatusBadge } from '../components/Badge';
+import { BulkQrPrintModal } from '../components/BulkQrPrintModal';
 import { ConfirmModal, Modal } from '../components/Modal';
 import { CsvImportModal } from '../components/CsvImportModal';
 import { useToast } from '../components/Toast';
 
-const CATEGORIES = [
-  'Bilgisayar & IT',
-  'Elektronik',
-  'Mobil Cihaz',
-  'Ofis Mobilyası',
-  'Araç & Ekipman',
-  'Diğer'
-];
-
-const BRANCHES = ['İstanbul Merkez', 'Ankara Şube', 'İzmir Depo'];
-
 export function AssetsPage({
   assets,
+  employees,
   selectedBranch,
   isAdmin,
+  settings,
+  suppliers,
   onRefresh,
   onOpenAsset
 }: {
   assets: Asset[];
+  employees: Employee[];
   selectedBranch: string;
   isAdmin: boolean;
+  settings: CompanySettings | null;
+  suppliers: Supplier[];
   onRefresh: () => Promise<void>;
   onOpenAsset: (id: number) => void;
 }) {
   const { notify } = useToast();
+  const { branches: BRANCHES, categories: CATEGORIES } = getOrgLists(settings);
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [status, setStatus] = useState('all');
+  const [assigneeFilter, setAssigneeFilter] = useState('all');
+  const [warrantyFilter, setWarrantyFilter] = useState<'all' | 'expiring30' | 'expired'>('all');
   const [sortBy, setSortBy] = useState<'code' | 'purchase_price' | 'purchase_date'>('code');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [addOpen, setAddOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [bulkQrOpen, setBulkQrOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Asset | null>(null);
   const [bulkAction, setBulkAction] = useState<'retire' | 'delete' | null>(null);
   const [saving, setSaving] = useState(false);
@@ -61,7 +62,7 @@ export function AssetsPage({
   const [form, setForm] = useState({
     code: '',
     name: '',
-    category: 'Bilgisayar & IT',
+    category: CATEGORIES[0] || 'Bilgisayar & IT',
     brand: '',
     model: '',
     serial_number: '',
@@ -72,19 +73,31 @@ export function AssetsPage({
     warranty_end: '',
     supplier: '',
     invoice_no: '',
-    branch: 'İstanbul Merkez',
+    branch: BRANCHES[0] || 'İstanbul Merkez',
     location: 'IT Ana Depo',
+    tag_code: '',
+    sim_or_plate: '',
     notes: ''
   });
 
   const filtered = useMemo(() => {
+    const now = Date.now();
     const list = assets.filter((a) => {
       if (selectedBranch !== 'all' && a.branch !== selectedBranch) return false;
       if (category !== 'all' && a.category !== category) return false;
       if (status !== 'all' && a.status !== status) return false;
+      if (assigneeFilter !== 'all' && String(a.assigned_employee_id ?? '') !== assigneeFilter) {
+        return false;
+      }
+      if (warrantyFilter !== 'all') {
+        if (!a.warranty_end) return false;
+        const diffDays = Math.ceil((new Date(a.warranty_end).getTime() - now) / (1000 * 60 * 60 * 24));
+        if (warrantyFilter === 'expiring30' && (diffDays < 0 || diffDays > 30)) return false;
+        if (warrantyFilter === 'expired' && diffDays >= 0) return false;
+      }
       if (search.trim()) {
         const q = search.toLowerCase();
-        const hay = `${a.code} ${a.name} ${a.brand} ${a.model} ${a.serial_number} ${a.invoice_no} ${a.supplier} ${a.location} ${a.assigned_employee_name || ''}`.toLowerCase();
+        const hay = `${a.code} ${a.name} ${a.brand} ${a.model} ${a.serial_number} ${a.tag_code || ''} ${a.sim_or_plate || ''} ${a.invoice_no} ${a.supplier} ${a.location} ${a.assigned_employee_name || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -96,7 +109,7 @@ export function AssetsPage({
       if (sortBy === 'purchase_date') return a.purchase_date.localeCompare(b.purchase_date) * mul;
       return a.code.localeCompare(b.code) * mul;
     });
-  }, [assets, selectedBranch, category, status, search, sortBy, sortDir]);
+  }, [assets, selectedBranch, category, status, assigneeFilter, warrantyFilter, search, sortBy, sortDir]);
 
   function toggleSort(col: typeof sortBy) {
     if (sortBy === col) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -160,8 +173,10 @@ export function AssetsPage({
         warranty_end: '',
         supplier: '',
         invoice_no: '',
-        branch: 'İstanbul Merkez',
+        branch: BRANCHES[0] || 'İstanbul Merkez',
         location: 'IT Ana Depo',
+        tag_code: '',
+        sim_or_plate: '',
         notes: ''
       });
       notify('success', 'Demirbaş kaydedildi', `${created.code} — ${created.name}`);
@@ -218,7 +233,7 @@ export function AssetsPage({
             Detay, amortisman, fotoğraf ve QR etiketi için herhangi bir varlığa tıklayın ({filtered.length} kayıt)
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
             <button
               onClick={() => setViewMode('grid')}
@@ -243,28 +258,39 @@ export function AssetsPage({
               <List className="w-3.5 h-3.5" />
             </button>
           </div>
+          <button
+            type="button"
+            onClick={() => setBulkQrOpen(true)}
+            disabled={filtered.length === 0}
+            className="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition cursor-pointer disabled:opacity-40"
+          >
+            <QrCode className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+            {selectedIds.length > 0
+              ? `QR Etiketleri (${selectedIds.length})`
+              : 'Tüm QR Etiketleri'}
+          </button>
           <a
             href="/api/export/assets.csv"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
+            className="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5 shrink-0" />
             CSV İndir
           </a>
           {isAdmin && (
             <button
               onClick={() => setImportOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-blue-500/50 transition cursor-pointer"
+              className="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-blue-500/50 transition cursor-pointer"
             >
-              <Upload className="w-3.5 h-3.5 text-blue-500" />
+              <Upload className="w-3.5 h-3.5 text-blue-500 shrink-0" />
               CSV İçe Aktar
             </button>
           )}
           {isAdmin && (
             <button
               onClick={() => setAddOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-500 transition cursor-pointer"
+              className="whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-500 transition cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5 shrink-0" />
               Yeni Demirbaş
             </button>
           )}
@@ -304,7 +330,31 @@ export function AssetsPage({
             <option value="assigned">Zimmetli</option>
             <option value="available">Depoda</option>
             <option value="maintenance">Serviste</option>
+            <option value="lost">Kayıp / Çalıntı</option>
             <option value="retired">Hurda</option>
+          </select>
+          <select
+            value={assigneeFilter}
+            onChange={(e) => setAssigneeFilter(e.target.value)}
+            className="px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-700 dark:text-zinc-200"
+          >
+            <option value="all">Tüm Personeller</option>
+            {employees.map((e) => (
+              <option key={e.id} value={String(e.id)}>
+                {e.full_name}
+              </option>
+            ))}
+          </select>
+          <select
+            value={warrantyFilter}
+            onChange={(e) =>
+              setWarrantyFilter(e.target.value as 'all' | 'expiring30' | 'expired')
+            }
+            className="px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-700 dark:text-zinc-200"
+          >
+            <option value="all">Garanti: Tümü</option>
+            <option value="expiring30">30 Gün İçinde Bitecek</option>
+            <option value="expired">Garantisi Bitmiş</option>
           </select>
         </div>
       </div>
@@ -634,10 +684,16 @@ export function AssetsPage({
                 Tedarikçi
               </label>
               <input
+                list="asset-suppliers-list"
                 value={form.supplier}
                 onChange={(e) => setForm({ ...form, supplier: e.target.value })}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
               />
+              <datalist id="asset-suppliers-list">
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.name} />
+                ))}
+              </datalist>
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
@@ -688,6 +744,28 @@ export function AssetsPage({
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
               />
             </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                Barkod / NFC / RFID Kodu
+              </label>
+              <input
+                value={form.tag_code}
+                onChange={(e) => setForm({ ...form, tag_code: e.target.value })}
+                placeholder="Örn: NFC-88412"
+                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                SIM Hat / IMEI / Araç Plakası
+              </label>
+              <input
+                value={form.sim_or_plate}
+                onChange={(e) => setForm({ ...form, sim_or_plate: e.target.value })}
+                placeholder="Örn: 0532 xxx xx xx veya 34 ABC 123"
+                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              />
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
@@ -735,6 +813,17 @@ export function AssetsPage({
         open={importOpen}
         onClose={() => setImportOpen(false)}
         onImported={onRefresh}
+      />
+
+      <BulkQrPrintModal
+        open={bulkQrOpen}
+        assets={
+          selectedIds.length > 0
+            ? filtered.filter((a) => selectedIds.includes(a.id))
+            : filtered
+        }
+        settings={settings}
+        onClose={() => setBulkQrOpen(false)}
       />
     </div>
   );

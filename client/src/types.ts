@@ -1,4 +1,4 @@
-export type AssetStatus = 'assigned' | 'available' | 'maintenance' | 'retired';
+export type AssetStatus = 'assigned' | 'available' | 'maintenance' | 'retired' | 'lost';
 
 export interface AuthUser {
   id: number;
@@ -11,11 +11,38 @@ export interface AuthUser {
 
 export interface OtpChallengeResponse {
   otpRequired: true;
-  purpose: 'login' | 'register';
+  purpose: 'login' | 'register' | 'reset';
   challengeId: string;
   email: string;
   expiresInSeconds: number;
   mailMode: 'resend' | 'smtp' | 'unconfigured';
+}
+
+export interface PublicConfig {
+  demoEnabled: boolean;
+  companyName: string;
+  companyLogoUrl: string;
+  hasUsers: boolean;
+}
+
+export interface ContactInquiry {
+  id: number;
+  full_name: string;
+  company: string;
+  email: string;
+  message: string;
+  status: 'new' | 'reviewed' | 'replied';
+  created_at: string;
+}
+
+export interface UserAccount {
+  id: number;
+  full_name: string;
+  email: string;
+  role: 'admin' | 'staff';
+  company_name: string;
+  title: string;
+  created_at: string;
 }
 
 export interface DepreciationInfo {
@@ -37,6 +64,13 @@ export interface CompanySettings {
   asset_prefix: string;
   admin_name: string;
   admin_role: string;
+  company_logo_url?: string;
+  demo_enabled?: string;
+  demo_cleared?: string;
+  branches_json?: string;
+  departments_json?: string;
+  categories_json?: string;
+  inv_categories_json?: string;
 }
 
 export interface Employee {
@@ -78,6 +112,10 @@ export interface Asset {
   assigned_employee_no?: string | null;
   assigned_employee_title?: string | null;
   assigned_employee_email?: string | null;
+  document_url?: string;
+  document_name?: string;
+  tag_code?: string;
+  sim_or_plate?: string;
   notes: string;
   created_at: string;
   depreciation?: DepreciationInfo;
@@ -107,6 +145,9 @@ export interface Assignment {
   assigned_date: string;
   returned_date: string | null;
   status: 'active' | 'returned';
+  confirmation_status?: 'pending' | 'confirmed';
+  confirmed_at?: string | null;
+  confirmed_by?: string;
   condition_on_assign: string;
   condition_on_return: string | null;
   notes: string;
@@ -283,6 +324,24 @@ export interface AuditDetail extends Omit<AuditSession, 'total_items' | 'verifie
   items: AuditItem[];
 }
 
+export interface Shipment {
+  id: number;
+  asset_id: number;
+  asset_code: string;
+  asset_name: string;
+  current_branch: string;
+  carrier: string;
+  tracking_no: string;
+  recipient_name: string;
+  destination_branch: string;
+  destination_address: string;
+  status: 'preparing' | 'in_transit' | 'delivered';
+  shipped_at: string;
+  delivered_at: string | null;
+  notes: string;
+  created_at: string;
+}
+
 export interface AssetRequest {
   id: number;
   requester_name: string;
@@ -294,6 +353,9 @@ export interface AssetRequest {
   urgency: 'low' | 'normal' | 'high';
   status: 'pending' | 'approved' | 'rejected';
   reason: string;
+  asset_id?: number | null;
+  asset_code?: string | null;
+  asset_name?: string | null;
   manager_note: string;
   decided_by: string;
   created_at: string;

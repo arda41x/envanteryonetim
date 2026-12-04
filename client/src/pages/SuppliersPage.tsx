@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Globe, Mail, MapPin, Package, Phone, Plus, Trash2, User } from 'lucide-react';
+import { Globe, Mail, MapPin, Package, Pencil, Phone, Plus, Store, Trash2, User } from 'lucide-react';
 import { api, formatTRY } from '../api';
 import type { Supplier } from '../types';
 import { ConfirmModal, Modal } from '../components/Modal';
@@ -16,6 +16,7 @@ export function SuppliersPage({
 }) {
   const { notify } = useToast();
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Supplier | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Supplier | null>(null);
   const [form, setForm] = useState({
     name: '',
@@ -31,26 +32,53 @@ export function SuppliersPage({
 
   const totalSpend = suppliers.reduce((s, v) => s + v.total_spend, 0);
 
-  async function handleCreate(e: React.FormEvent) {
+  function openCreate() {
+    setEditing(null);
+    setForm({
+      name: '',
+      category: 'IT & Donanım',
+      contact_name: '',
+      email: '',
+      phone: '',
+      tax_no: '',
+      city: 'İstanbul',
+      website: '',
+      notes: ''
+    });
+    setOpen(true);
+  }
+
+  function openEdit(v: Supplier) {
+    setEditing(v);
+    setForm({
+      name: v.name,
+      category: v.category,
+      contact_name: v.contact_name || '',
+      email: v.email || '',
+      phone: v.phone || '',
+      tax_no: v.tax_no || '',
+      city: v.city || '',
+      website: v.website || '',
+      notes: v.notes || ''
+    });
+    setOpen(true);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await api.createSupplier(form);
+      if (editing) {
+        await api.updateSupplier(editing.id, form);
+        notify('success', 'Tedarikçi güncellendi', form.name);
+      } else {
+        await api.createSupplier(form);
+        notify('success', 'Tedarikçi eklendi', form.name);
+      }
       setOpen(false);
-      setForm({
-        name: '',
-        category: 'IT & Donanım',
-        contact_name: '',
-        email: '',
-        phone: '',
-        tax_no: '',
-        city: 'İstanbul',
-        website: '',
-        notes: ''
-      });
-      notify('success', 'Tedarikçi eklendi', form.name);
+      setEditing(null);
       await onRefresh();
     } catch (err) {
-      notify('error', 'Eklenemedi', err instanceof Error ? err.message : undefined);
+      notify('error', 'İşlem başarısız', err instanceof Error ? err.message : undefined);
     }
   }
 
@@ -75,7 +103,7 @@ export function SuppliersPage({
         </div>
         {isAdmin && (
           <button
-            onClick={() => setOpen(true)}
+            onClick={openCreate}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-500 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -84,90 +112,122 @@ export function SuppliersPage({
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {suppliers.map((v) => (
-          <div
-            key={v.id}
-            className="bg-white dark:bg-[#0D0E12] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-5 flex flex-col justify-between gap-4"
-          >
-            <div>
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">
-                    {v.category}
-                  </span>
-                  <h3 className="text-sm font-bold text-zinc-950 dark:text-white mt-0.5">
-                    {v.name}
-                  </h3>
-                </div>
-                {isAdmin && (
-                  <button
-                    onClick={() => setDeleteTarget(v)}
-                    className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              <div className="mt-3.5 space-y-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                {v.contact_name && (
-                  <div className="flex items-center gap-2">
-                    <User className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                    <span>{v.contact_name}</span>
-                  </div>
-                )}
-                {v.email && (
-                  <div className="flex items-center gap-2">
-                    <Mail className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                    <span className="truncate">{v.email}</span>
-                  </div>
-                )}
-                {v.phone && (
-                  <div className="flex items-center gap-2">
-                    <Phone className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                    <span className="tabular-nums">{v.phone}</span>
-                  </div>
-                )}
-                <div className="flex items-center justify-between pt-0.5">
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-zinc-400" /> {v.city}
-                  </span>
-                  {v.website && (
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-400">
-                      <Globe className="w-3 h-3" /> {v.website}
+      {suppliers.length === 0 ? (
+        <div className="bg-white dark:bg-[#0D0E12] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] py-14 text-center space-y-3">
+          <Store className="w-8 h-8 text-zinc-400 mx-auto" />
+          <div>
+            <div className="text-sm font-bold text-zinc-900 dark:text-white">
+              Henüz tedarikçi firma eklenmedi
+            </div>
+            <p className="text-xs text-zinc-500 mt-1">
+              Satın alma ve garanti süreçlerinizde çalıştığınız firmaları buradan yönetin.
+            </p>
+          </div>
+          {isAdmin && (
+            <button
+              onClick={openCreate}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> İlk Tedarikçiyi Ekle
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {suppliers.map((v) => (
+            <div
+              key={v.id}
+              className="bg-white dark:bg-[#0D0E12] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-5 flex flex-col justify-between gap-4"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">
+                      {v.category}
                     </span>
+                    <h3 className="text-sm font-bold text-zinc-950 dark:text-white mt-0.5">
+                      {v.name}
+                    </h3>
+                  </div>
+                  {isAdmin && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => openEdit(v)}
+                        title="Düzenle"
+                        className="p-1.5 rounded-lg text-zinc-400 hover:text-blue-500 hover:bg-blue-500/10 cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => setDeleteTarget(v)}
+                        title="Sil"
+                        className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   )}
                 </div>
+
+                <div className="mt-3.5 space-y-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                  {v.contact_name && (
+                    <div className="flex items-center gap-2">
+                      <User className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                      <span>{v.contact_name}</span>
+                    </div>
+                  )}
+                  {v.email && (
+                    <div className="flex items-center gap-2">
+                      <Mail className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                      <span className="truncate">{v.email}</span>
+                    </div>
+                  )}
+                  {v.phone && (
+                    <div className="flex items-center gap-2">
+                      <Phone className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                      <span className="tabular-nums">{v.phone}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between pt-0.5">
+                    <span className="inline-flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-zinc-400" /> {v.city}
+                    </span>
+                    {v.website && (
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-400">
+                        <Globe className="w-3 h-3" /> {v.website}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {v.notes && (
+                  <p className="text-[11px] text-zinc-400 mt-3 p-2.5 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-100 dark:border-white/[0.05]">
+                    {v.notes}
+                  </p>
+                )}
               </div>
 
-              {v.notes && (
-                <p className="text-[11px] text-zinc-400 mt-3 p-2.5 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-100 dark:border-white/[0.05]">
-                  {v.notes}
-                </p>
-              )}
+              <div className="pt-3 border-t border-zinc-100 dark:border-white/[0.07] flex items-center justify-between text-xs">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-500 font-semibold">
+                  <Package className="w-3.5 h-3.5" />
+                  {v.asset_count} Demirbaş · {v.stock_count} Sarf
+                </span>
+                <span className="font-extrabold text-zinc-950 dark:text-white tabular-nums">
+                  {formatTRY(v.total_spend)}
+                </span>
+              </div>
             </div>
-
-            <div className="pt-3 border-t border-zinc-100 dark:border-white/[0.07] flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-500 font-semibold">
-                <Package className="w-3.5 h-3.5" />
-                {v.asset_count} Demirbaş · {v.stock_count} Sarf
-              </span>
-              <span className="font-extrabold text-zinc-950 dark:text-white tabular-nums">
-                {formatTRY(v.total_spend)}
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title="Yeni Tedarikçi Firma"
+        title={editing ? 'Tedarikçi Bilgilerini Düzenle' : 'Yeni Tedarikçi Firma'}
         subtitle="Fatura, servis ve satın alma süreçlerinde takip edilecek tedarikçi kartı"
       >
-        <form onSubmit={handleCreate} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
               <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
@@ -241,6 +301,27 @@ export function SuppliersPage({
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
               />
             </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                Web Sitesi
+              </label>
+              <input
+                value={form.website}
+                onChange={(e) => setForm({ ...form, website: e.target.value })}
+                placeholder="firma.com.tr"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                Notlar / SLA Bilgisi
+              </label>
+              <input
+                value={form.notes}
+                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              />
+            </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button
@@ -254,7 +335,7 @@ export function SuppliersPage({
               type="submit"
               className="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-500 cursor-pointer"
             >
-              Tedarikçiyi Kaydet
+              {editing ? 'Değişiklikleri Kaydet' : 'Tedarikçiyi Kaydet'}
             </button>
           </div>
         </form>

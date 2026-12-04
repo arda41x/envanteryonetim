@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FileText, Plus, RotateCcw, UserCheck } from 'lucide-react';
+import { CheckCircle2, Clock, FileText, Plus, RotateCcw, UserCheck } from 'lucide-react';
 import type { Asset, Assignment, CompanySettings, Employee } from '../types';
 import { api } from '../api';
 import { Modal } from '../components/Modal';
@@ -70,6 +70,20 @@ export function AssignmentsPage({
       notify('error', 'Zimmet hatası', err instanceof Error ? err.message : undefined);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleConfirmReceipt(z: Assignment) {
+    try {
+      await api.confirmAssignment(z.id);
+      notify(
+        'success',
+        'Zimmet teslimi onaylandı',
+        `${z.asset_code} (${z.employee_name}) teslim onayı kaydedildi.`
+      );
+      await onRefresh();
+    } catch (err) {
+      notify('error', 'Onaylanamadı', err instanceof Error ? err.message : undefined);
     }
   }
 
@@ -183,10 +197,21 @@ export function AssignmentsPage({
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     {z.status === 'active' ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/80 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-900">
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                        Aktif
-                      </span>
+                      <div className="flex flex-col items-start gap-1">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/80 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-900">
+                          <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                          Aktif
+                        </span>
+                        {z.confirmation_status === 'confirmed' ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                            <CheckCircle2 className="w-3 h-3" /> Teslim Onaylı
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                            <Clock className="w-3 h-3" /> Onay Bekliyor
+                          </span>
+                        )}
+                      </div>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-100 text-zinc-600 border border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700">
                         İade Alındı
@@ -195,6 +220,15 @@ export function AssignmentsPage({
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-1.5">
+                      {z.status === 'active' && z.confirmation_status !== 'confirmed' && (
+                        <button
+                          onClick={() => handleConfirmReceipt(z)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-950 border border-emerald-200/80 dark:border-emerald-900 transition cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Zimmeti Onayla
+                        </button>
+                      )}
                       <button
                         onClick={() => setReceipt(z)}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-zinc-700 dark:text-zinc-200 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition cursor-pointer"

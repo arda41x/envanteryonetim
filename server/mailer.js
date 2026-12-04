@@ -10,11 +10,15 @@ function buildOtpHtml({ code, purpose, fullName }) {
   const heading =
     purpose === 'register'
       ? 'Hesap Oluşturma Doğrulama Kodu'
-      : 'Güvenli Giriş Doğrulama Kodu';
+      : purpose === 'reset'
+        ? 'Şifre Sıfırlama Doğrulama Kodu'
+        : 'Güvenli Giriş Doğrulama Kodu';
   const subtitle =
     purpose === 'register'
       ? 'VarlıkPro personel hesabınızı tamamlamak için aşağıdaki 6 haneli kodu girin.'
-      : 'VarlıkPro hesabınıza giriş işlemini onaylamak için aşağıdaki 6 haneli kodu girin.';
+      : purpose === 'reset'
+        ? 'Hesap şifrenizi yenilemek için aşağıdaki 6 haneli güvenlik kodunu kullanın.'
+        : 'VarlıkPro hesabınıza giriş işlemini onaylamak için aşağıdaki 6 haneli kodu girin.';
 
   return `
     <div style="background:#050507;color:#f4f4f5;font-family:Inter,-apple-system,Segoe UI,sans-serif;padding:36px 20px;">
@@ -44,7 +48,9 @@ async function sendOtpEmail({ to, code, purpose, fullName }) {
   const subject =
     purpose === 'register'
       ? `VarlıkPro Hesap Doğrulama Kodu: ${code}`
-      : `VarlıkPro Giriş Doğrulama Kodu: ${code}`;
+      : purpose === 'reset'
+        ? `VarlıkPro Şifre Sıfırlama Kodu: ${code}`
+        : `VarlıkPro Giriş Doğrulama Kodu: ${code}`;
   const html = buildOtpHtml({ code, purpose, fullName });
 
   if (mode === 'smtp') {

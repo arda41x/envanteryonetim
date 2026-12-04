@@ -1,17 +1,111 @@
 import { useEffect, useState } from 'react';
 import {
   Activity,
+  AlertTriangle,
   Building2,
   Database,
   Download,
   HardDrive,
+  ImagePlus,
+  Layers,
+  Plus,
   RefreshCw,
   Save,
-  Upload
+  ShieldCheck,
+  Trash2,
+  Upload,
+  X
 } from 'lucide-react';
 import type { CompanySettings, SystemStatus } from '../types';
-import { api, getAuthToken } from '../api';
+import {
+  api,
+  DEFAULT_BRANCHES,
+  DEFAULT_CATEGORIES,
+  DEFAULT_DEPARTMENTS,
+  DEFAULT_INV_CATEGORIES,
+  getAuthToken,
+  parseSettingsList
+} from '../api';
+import { ConfirmModal } from '../components/Modal';
 import { useToast } from '../components/Toast';
+
+function TagListEditor({
+  label,
+  hint,
+  placeholder,
+  items,
+  onChange
+}: {
+  label: string;
+  hint: string;
+  placeholder: string;
+  items: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const [draft, setDraft] = useState('');
+
+  function addItem() {
+    const clean = draft.trim();
+    if (!clean) return;
+    if (items.some((x) => x.toLowerCase() === clean.toLowerCase())) {
+      setDraft('');
+      return;
+    }
+    onChange([...items, clean]);
+    setDraft('');
+  }
+
+  return (
+    <div className="space-y-2">
+      <div>
+        <div className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">{label}</div>
+        <div className="text-[11px] text-zinc-500">{hint}</div>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {items.map((item) => (
+          <span
+            key={item}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-100 dark:bg-white/[0.06] text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-white/10"
+          >
+            {item}
+            {items.length > 1 && (
+              <button
+                type="button"
+                onClick={() => onChange(items.filter((x) => x !== item))}
+                className="text-zinc-400 hover:text-rose-500 transition cursor-pointer"
+                title="Kaldır"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </span>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              addItem();
+            }
+          }}
+          placeholder={placeholder}
+          className="flex-1 px-3 py-1.5 text-xs rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+        />
+        <button
+          type="button"
+          onClick={addItem}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 dark:bg-white/[0.08] text-white hover:bg-zinc-800 dark:hover:bg-white/[0.14] transition cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          Ekle
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function SettingsPage({
   settings,
@@ -24,8 +118,13 @@ export function SettingsPage({
 }) {
   const { notify } = useToast();
   const [saving, setSaving] = useState(false);
+  const [savingOrg, setSavingOrg] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [clearingDemo, setClearingDemo] = useState(false);
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [status, setStatus] = useState<SystemStatus | null>(null);
+
   const [form, setForm] = useState<CompanySettings>({
     company_name: '',
     tax_office: '',
@@ -33,11 +132,24 @@ export function SettingsPage({
     address: '',
     asset_prefix: 'DMB-2026',
     admin_name: '',
-    admin_role: ''
+    admin_role: '',
+    company_logo_url: '',
+    demo_enabled: 'true'
   });
 
+  const [branches, setBranches] = useState<string[]>(DEFAULT_BRANCHES);
+  const [departments, setDepartments] = useState<string[]>(DEFAULT_DEPARTMENTS);
+  const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
+  const [invCategories, setInvCategories] = useState<string[]>(DEFAULT_INV_CATEGORIES);
+
   useEffect(() => {
-    if (settings) setForm(settings);
+    if (settings) {
+      setForm(settings);
+      setBranches(parseSettingsList(settings.branches_json, DEFAULT_BRANCHES));
+      setDepartments(parseSettingsList(settings.departments_json, DEFAULT_DEPARTMENTS));
+      setCategories(parseSettingsList(settings.categories_json, DEFAULT_CATEGORIES));
+      setInvCategories(parseSettingsList(settings.inv_categories_json, DEFAULT_INV_CATEGORIES));
+    }
   }, [settings]);
 
   async function loadHealth() {
@@ -49,11 +161,47 @@ export function SettingsPage({
     loadHealth();
   }, []);
 
+  async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) {
+      notify('error', 'Dosya çok büyük', 'Logo görseli en fazla 3 MB olabilir.');
+      return;
+    }
+    setUploadingLogo(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('Görsel okunamadı.'));
+        reader.readAsDataURL(file);
+      });
+      const res = await api.uploadImage(dataUrl);
+      const updated = await api.updateSettings({ company_logo_url: res.url });
+      onSaved(updated);
+      notify('success', 'Şirket logosu güncellendi', 'Zimmet tutanaklarında yeni logonuz görünecektir.');
+    } catch (err) {
+      notify('error', 'Logo yüklenemedi', err instanceof Error ? err.message : undefined);
+    } finally {
+      setUploadingLogo(false);
+      e.target.value = '';
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
-      const updated = await api.updateSettings(form);
+      const updated = await api.updateSettings({
+        company_name: form.company_name,
+        tax_office: form.tax_office,
+        tax_no: form.tax_no,
+        address: form.address,
+        asset_prefix: form.asset_prefix,
+        admin_name: form.admin_name,
+        admin_role: form.admin_role,
+        company_logo_url: form.company_logo_url || ''
+      });
       onSaved(updated);
       notify(
         'success',
@@ -64,6 +212,63 @@ export function SettingsPage({
       notify('error', 'Kayıt hatası', err instanceof Error ? err.message : undefined);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleSaveOrgLists() {
+    setSavingOrg(true);
+    try {
+      const updated = await api.updateSettings({
+        branches_json: JSON.stringify(branches),
+        departments_json: JSON.stringify(departments),
+        categories_json: JSON.stringify(categories),
+        inv_categories_json: JSON.stringify(invCategories)
+      });
+      onSaved(updated);
+      notify(
+        'success',
+        'Organizasyon tanımları kaydedildi',
+        'Tüm şube, departman ve kategori seçicileri anında güncellendi.'
+      );
+    } catch (err) {
+      notify('error', 'Kayıt hatası', err instanceof Error ? err.message : undefined);
+    } finally {
+      setSavingOrg(false);
+    }
+  }
+
+  async function handleToggleDemo() {
+    const nextVal = form.demo_enabled === 'false' ? 'true' : 'false';
+    try {
+      const updated = await api.updateSettings({ demo_enabled: nextVal });
+      onSaved(updated);
+      notify(
+        'success',
+        nextVal === 'true' ? 'Demo girişi açıldı' : 'Demo girişi kapatıldı',
+        nextVal === 'true'
+          ? 'Ziyaretçiler tek tıkla demo butonunu görebilir.'
+          : 'Site tamamen gerçek giriş/kayıt moduna alındı.'
+      );
+    } catch (err) {
+      notify('error', 'Güncellenemedi', err instanceof Error ? err.message : undefined);
+    }
+  }
+
+  async function handleClearDemo() {
+    setClearingDemo(true);
+    try {
+      await api.clearDemoData();
+      setClearConfirmOpen(false);
+      notify(
+        'success',
+        'Gerçek kullanıma geçildi',
+        'Tüm örnek demo verileri temizlendi. Kendi şube, personel ve demirbaşlarınızı ekleyebilirsiniz.'
+      );
+      await Promise.all([onRestored(), loadHealth()]);
+    } catch (err) {
+      notify('error', 'Temizleme hatası', err instanceof Error ? err.message : undefined);
+    } finally {
+      setClearingDemo(false);
     }
   }
 
@@ -105,116 +310,280 @@ export function SettingsPage({
     }
   }
 
+  const demoIsOn = form.demo_enabled !== 'false';
+
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
         <h2 className="text-lg font-bold text-zinc-950 dark:text-white tracking-tight">
-          Kurum Ayarları, Yedekleme & Sistem Sağlığı
+          Kurum Ayarları, Organizasyon & Sistem Yönetimi
         </h2>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Belge üst bilgileri, tek tıkla JSON yedekleme/geri yükleme ve canlı sunucu metrikleri
+          Şirket bilgileri, şube/departman/kategori tanımları, gerçek kullanım (demo temizleme) ve yedekleme
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left: Company Identity Form */}
-        <form
-          onSubmit={handleSubmit}
-          className="lg:col-span-7 bg-white dark:bg-[#0D0E12] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-6 space-y-5"
-        >
-          <div className="flex items-center gap-2.5 pb-3 border-b border-zinc-100 dark:border-white/[0.07]">
-            <Building2 className="w-4 h-4 text-blue-500" />
-            <h3 className="text-sm font-bold text-zinc-950 dark:text-white">Kurumsal Kimlik</h3>
-          </div>
+        {/* Left: Company Identity + Organization Lists */}
+        <div className="lg:col-span-7 space-y-5">
+          <form
+            onSubmit={handleSubmit}
+            className="bg-white dark:bg-[#0D0E12] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-6 space-y-5"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-white/[0.07]">
+              <div className="flex items-center gap-2.5">
+                <Building2 className="w-4 h-4 text-blue-500" />
+                <h3 className="text-sm font-bold text-zinc-950 dark:text-white">Kurumsal Kimlik & Logo</h3>
+              </div>
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-zinc-200 dark:border-white/10 hover:bg-zinc-50 dark:hover:bg-white/[0.06] text-zinc-700 dark:text-zinc-200 cursor-pointer transition">
+                <ImagePlus className="w-3.5 h-3.5 text-blue-500" />
+                {uploadingLogo ? 'Yükleniyor...' : form.company_logo_url ? 'Logoyu Değiştir' : 'Şirket Logosu Yükle'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleLogoUpload}
+                  className="hidden"
+                />
+              </label>
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Şirket Ünvanı
-              </label>
-              <input
-                required
-                value={form.company_name}
-                onChange={(e) => setForm({ ...form, company_name: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
-              />
+            {form.company_logo_url && (
+              <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/80 dark:border-white/[0.06]">
+                <div className="flex items-center gap-3">
+                  <img
+                    src={form.company_logo_url}
+                    alt="Şirket logosu"
+                    className="w-11 h-11 rounded-lg object-contain bg-white border border-zinc-200 p-1"
+                  />
+                  <div>
+                    <div className="text-xs font-semibold text-zinc-900 dark:text-white">Kurumsal Belge Logosu Aktif</div>
+                    <div className="text-[11px] text-zinc-500">Zimmet tutanaklarında üst başlıkta görünür</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const updated = await api.updateSettings({ company_logo_url: '' });
+                    onSaved(updated);
+                    notify('info', 'Logo kaldırıldı');
+                  }}
+                  className="text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
+                >
+                  Kaldır
+                </button>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Şirket Ünvanı
+                </label>
+                <input
+                  required
+                  value={form.company_name}
+                  onChange={(e) => setForm({ ...form, company_name: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Vergi Dairesi
+                </label>
+                <input
+                  value={form.tax_office}
+                  onChange={(e) => setForm({ ...form, tax_office: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Vergi Kimlik No (VKN)
+                </label>
+                <input
+                  value={form.tax_no}
+                  onChange={(e) => setForm({ ...form, tax_no: e.target.value })}
+                  className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Merkez Adresi
+                </label>
+                <input
+                  value={form.address}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Demirbaş Kod Ön Eki
+                </label>
+                <input
+                  value={form.asset_prefix}
+                  onChange={(e) => setForm({ ...form, asset_prefix: e.target.value })}
+                  className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Yetkili Adı (Tutanak)
+                </label>
+                <input
+                  value={form.admin_name}
+                  onChange={(e) => setForm({ ...form, admin_name: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Yetkili Unvanı
+                </label>
+                <input
+                  value={form.admin_role}
+                  onChange={(e) => setForm({ ...form, admin_role: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Vergi Dairesi
-              </label>
-              <input
-                value={form.tax_office}
-                onChange={(e) => setForm({ ...form, tax_office: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
-              />
+
+            <div className="flex justify-end pt-2">
+              <button
+                disabled={saving}
+                type="submit"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-500 cursor-pointer"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {saving ? 'Kaydediliyor...' : 'Kurum Bilgilerini Kaydet'}
+              </button>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Vergi Kimlik No (VKN)
-              </label>
-              <input
-                value={form.tax_no}
-                onChange={(e) => setForm({ ...form, tax_no: e.target.value })}
-                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
-              />
+          </form>
+
+          {/* Dynamic Organization Lists */}
+          <div className="bg-white dark:bg-[#0D0E12] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-6 space-y-5">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-zinc-100 dark:border-white/[0.07]">
+              <Layers className="w-4 h-4 text-violet-500" />
+              <div>
+                <h3 className="text-sm font-bold text-zinc-950 dark:text-white">
+                  Şube, Departman & Kategori Tanımları
+                </h3>
+                <p className="text-[11px] text-zinc-500">
+                  Kendi ofis/depo şubelerinizi, departmanlarınızı ve kategorilerinizi dışarıdan özelleştirin
+                </p>
+              </div>
             </div>
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Merkez Adresi
-              </label>
-              <input
-                value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Demirbaş Kod Ön Eki
-              </label>
-              <input
-                value={form.asset_prefix}
-                onChange={(e) => setForm({ ...form, asset_prefix: e.target.value })}
-                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Yetkili Adı (Tutanak)
-              </label>
-              <input
-                value={form.admin_name}
-                onChange={(e) => setForm({ ...form, admin_name: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Yetkili Unvanı
-              </label>
-              <input
-                value={form.admin_role}
-                onChange={(e) => setForm({ ...form, admin_role: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
-              />
+
+            <TagListEditor
+              label="Şubeler / Lokasyonlar"
+              hint="Üst menü şube filtresi, demirbaş, stok, personel ve sayım ekranlarında kullanılır"
+              placeholder="Yeni şube ekle (ör. Bursa Fabrika)"
+              items={branches}
+              onChange={setBranches}
+            />
+
+            <TagListEditor
+              label="Departmanlar"
+              hint="Personel kartları ve talep formlarında kullanılır"
+              placeholder="Yeni departman ekle (ör. Üretim & Lojistik)"
+              items={departments}
+              onChange={setDepartments}
+            />
+
+            <TagListEditor
+              label="Demirbaş Kategorileri"
+              hint="Demirbaş ekleme, filtreleme ve amortisman dağılımında kullanılır"
+              placeholder="Yeni kategori ekle (ör. Tıbbi Cihaz)"
+              items={categories}
+              onChange={setCategories}
+            />
+
+            <TagListEditor
+              label="Sarf & Stok Kategorileri"
+              hint="Depo sarf malzeme kartlarında kullanılır"
+              placeholder="Yeni stok kategorisi ekle (ör. Yedek Parça)"
+              items={invCategories}
+              onChange={setInvCategories}
+            />
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                disabled={savingOrg}
+                onClick={handleSaveOrgLists}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-500 cursor-pointer"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {savingOrg ? 'Kaydediliyor...' : 'Organizasyon Listelerini Kaydet'}
+              </button>
             </div>
           </div>
+        </div>
 
-          <div className="flex justify-end pt-2">
-            <button
-              disabled={saving}
-              type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-500 cursor-pointer"
-            >
-              <Save className="w-3.5 h-3.5" />
-              {saving ? 'Kaydediliyor...' : 'Ayarları Kaydet'}
-            </button>
-          </div>
-        </form>
-
-        {/* Right: Backup/Restore + System Health */}
+        {/* Right: Production Mode & Demo Control + Backup/Restore + System Health */}
         <div className="lg:col-span-5 space-y-5">
+          {/* Site Mode & Clear Demo Card */}
+          <div className="bg-white dark:bg-[#0D0E12] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-6 space-y-4">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-zinc-100 dark:border-white/[0.07]">
+              <ShieldCheck className="w-4 h-4 text-blue-500" />
+              <div>
+                <h3 className="text-sm font-bold text-zinc-950 dark:text-white">
+                  Site Modu & Demo Yönetimi
+                </h3>
+                <p className="text-[11px] text-zinc-500">
+                  Demo butonlarını kapatın veya tek tıkla sıfır gerçek kuruluma geçin
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/80 dark:border-white/[0.06]">
+              <div>
+                <div className="text-xs font-semibold text-zinc-900 dark:text-white">
+                  Tek Tıkla Demo Girişi
+                </div>
+                <div className="text-[11px] text-zinc-500">
+                  {demoIsOn
+                    ? 'Ana sayfada "Canlı Demo" butonları görünür'
+                    : 'Kapalı — yalnızca gerçek e-posta & OTP ile giriş'}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleToggleDemo}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 ${
+                  demoIsOn
+                    ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 hover:bg-emerald-500/25'
+                    : 'bg-zinc-200 dark:bg-white/10 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-300 dark:hover:bg-white/15'
+                }`}
+              >
+                {demoIsOn ? 'Açık · Kapat' : 'Kapalı · Aç'}
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-rose-500/[0.06] border border-rose-500/20 space-y-2.5">
+              <div className="flex items-start gap-2 text-xs">
+                <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-bold text-rose-600 dark:text-rose-400">
+                    Gerçek Kullanıma Geç (Demo Verilerini Temizle)
+                  </div>
+                  <p className="text-[11px] text-zinc-600 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                    Örnek demirbaş, personel, stok, zimmet ve demo hesaplarını siler; aktif yönetici
+                    hesabınızı ve kurum ayarlarınızı koruyarak siteyi sıfırdan gerçek kullanıma açar.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setClearConfirmOpen(true)}
+                className="w-full py-2 px-3 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Demo Verilerini Temizle & Gerçek Moda Geç
+              </button>
+            </div>
+          </div>
+
           {/* Backup & Restore Card */}
           <div className="bg-white dark:bg-[#0D0E12] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-6 space-y-4">
             <div className="flex items-center gap-2.5 pb-3 border-b border-zinc-100 dark:border-white/[0.07]">
@@ -315,18 +684,28 @@ export function SettingsPage({
                 </div>
 
                 <div className="pt-2 border-t border-zinc-100 dark:border-white/[0.06] grid grid-cols-2 gap-1.5 text-[11px] text-zinc-400 tabular-nums">
-                  <span>Demirbaş: <strong className="text-zinc-200">{status.counts.assets}</strong></span>
-                  <span>Personel: <strong className="text-zinc-200">{status.counts.employees}</strong></span>
-                  <span>Lisans: <strong className="text-zinc-200">{status.counts.licenses}</strong></span>
-                  <span>Tedarikçi: <strong className="text-zinc-200">{status.counts.suppliers}</strong></span>
-                  <span>Talep: <strong className="text-zinc-200">{status.counts.requests}</strong></span>
-                  <span>Sayım: <strong className="text-zinc-200">{status.counts.audits}</strong></span>
+                  <span>Demirbaş: <strong className="text-zinc-900 dark:text-zinc-200">{status.counts.assets}</strong></span>
+                  <span>Personel: <strong className="text-zinc-900 dark:text-zinc-200">{status.counts.employees}</strong></span>
+                  <span>Lisans: <strong className="text-zinc-900 dark:text-zinc-200">{status.counts.licenses}</strong></span>
+                  <span>Tedarikçi: <strong className="text-zinc-900 dark:text-zinc-200">{status.counts.suppliers}</strong></span>
+                  <span>Talep: <strong className="text-zinc-900 dark:text-zinc-200">{status.counts.requests}</strong></span>
+                  <span>Sayım: <strong className="text-zinc-900 dark:text-zinc-200">{status.counts.audits}</strong></span>
                 </div>
               </div>
             )}
           </div>
         </div>
       </div>
+
+      <ConfirmModal
+        open={clearConfirmOpen}
+        onClose={() => setClearConfirmOpen(false)}
+        onConfirm={handleClearDemo}
+        title="Demo Verilerini Temizle ve Gerçek Moda Geç?"
+        message="Tüm örnek demirbaşlar, personeller, stok kartları, zimmetler, lisanslar ve demo kullanıcı hesapları silinecek; tek tıkla demo girişi kapatılacaktır. Aktif yönetici hesabınız ve kurum ayarlarınız korunur. (Dilerseniz öncesinde sağdaki butondan JSON yedeği alabilirsiniz.)"
+        confirmLabel={clearingDemo ? 'Temizleniyor...' : 'Evet, Demo Verilerini Temizle'}
+        danger
+      />
     </div>
   );
 }
