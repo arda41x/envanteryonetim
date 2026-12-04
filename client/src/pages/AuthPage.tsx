@@ -214,7 +214,7 @@ export function AuthPage({
             Ana Sayfaya Dön
           </button>
           <div className="flex items-center gap-2">
-            <img src="/favicon.svg" alt="VarlıkPro" className="w-7 h-7 rounded-lg shadow-sm" />
+            <img src="/favicon.svg?v=2" alt="VarlıkPro" className="w-7 h-7 rounded-lg shadow-sm" />
             <span className="font-display font-bold text-sm text-white">VarlıkPro</span>
           </div>
         </div>

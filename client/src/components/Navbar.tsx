@@ -150,9 +150,9 @@ export function Navbar({
             className="flex items-center gap-3 group shrink-0"
           >
             <img
-              src="/favicon.svg"
+              src="/favicon.svg?v=2"
               alt="VarlıkPro Logo"
-              className="w-9 h-9 rounded-xl shadow-lg shadow-blue-600/30 group-hover:scale-105 transition duration-300"
+              className="w-8 h-8 rounded-[9px] shadow-sm group-hover:scale-105 transition duration-200"
             />
             <div className="flex flex-col">
               <span className="font-display font-extrabold text-[15px] tracking-[-0.02em] text-white leading-none">

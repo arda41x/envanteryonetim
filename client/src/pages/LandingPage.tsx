@@ -921,7 +921,7 @@ export function LandingPage({
           <div className="grid grid-cols-2 md:grid-cols-12 gap-8 pb-12 border-b border-white/[0.06]">
             <div className="col-span-2 md:col-span-4 space-y-3.5 pr-4">
               <div className="flex items-center gap-2.5">
-                <img src="/favicon.svg" alt="VarlıkPro" className="w-7 h-7 rounded-lg shadow-sm" />
+                <img src="/favicon.svg?v=2" alt="VarlıkPro" className="w-7 h-7 rounded-lg shadow-sm" />
                 <span className="font-display font-bold text-base text-white">VarlıkPro</span>
               </div>
               <p className="text-xs text-zinc-500 leading-relaxed max-w-xs">

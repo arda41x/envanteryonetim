@@ -1,19 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1D4ED8"/>
-      <stop offset="55%" stop-color="#2563EB"/>
-      <stop offset="100%" stop-color="#0EA5E9"/>
-    </linearGradient>
-    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
-      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)"/>
-  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="url(#shine)" stroke-width="1.5"/>
-  <!-- Sculptural V + Isometric Layered Cube Mark -->
-  <path d="M32 14L48 23L32 32L16 23L32 14Z" fill="#FFFFFF"/>
-  <path d="M16 30.5L32 39.5L48 30.5" stroke="#FFFFFF" stroke-opacity="0.92" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16 39.5L32 48.5L48 39.5" stroke="#BAE6FD" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Timeless high-contrast white squircle tile (pops cleanly on dark & light browser tabs) -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#FFFFFF"/>
+  <!-- Precision-engineered architectural V monogram (two interlocking beveled facets) -->
+  <!-- Left primary heavy facet -->
+  <path d="M16 17H27.2L35.4 40.6L30.2 49L16 17Z" fill="#09090B"/>
+  <!-- Right precision counter-facet with clean negative-space notch -->
+  <path d="M36.8 17H48L37.4 41.2L32.6 32.8L36.8 17Z" fill="#09090B"/>
 </svg>

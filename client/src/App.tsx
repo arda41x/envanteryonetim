@@ -268,7 +268,7 @@ export default function App() {
           className="flex items-center gap-2.5 min-w-0 cursor-pointer text-left group"
         >
           <img
-            src="/favicon.svg"
+            src="/favicon.svg?v=2"
             alt="VarlıkPro"
             className="w-7 h-7 rounded-lg shrink-0 shadow-sm"
           />
