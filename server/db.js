@@ -1,15 +1,51 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { DatabaseSync } = require('node:sqlite');
+const { createClient } = require('@libsql/client');
 
 const dataDir = path.join(__dirname, 'data');
 fs.mkdirSync(dataDir, { recursive: true });
 
 const dbPath = path.join(dataDir, 'envanter_v3.db');
-const db = new DatabaseSync(dbPath);
+const tursoUrl = (process.env.TURSO_DATABASE_URL || '').trim();
+const tursoToken = (process.env.TURSO_AUTH_TOKEN || '').trim();
+const isCloudDb = Boolean(tursoUrl);
 
-db.exec('PRAGMA foreign_keys = ON;');
+const client = isCloudDb
+  ? createClient({ url: tursoUrl, authToken: tursoToken || undefined })
+  : createClient({ url: `file:${dbPath.replace(/\\/g, '/')}` });
+
+function normalizeArgs(args) {
+  if (args.length === 1 && Array.isArray(args[0])) return args[0];
+  return args;
+}
+
+const db = {
+  isCloud: isCloudDb,
+  client,
+  async exec(sql) {
+    await client.executeMultiple(sql);
+  },
+  prepare(sql) {
+    return {
+      async get(...args) {
+        const res = await client.execute({ sql, args: normalizeArgs(args) });
+        return res.rows[0];
+      },
+      async all(...args) {
+        const res = await client.execute({ sql, args: normalizeArgs(args) });
+        return res.rows;
+      },
+      async run(...args) {
+        const res = await client.execute({ sql, args: normalizeArgs(args) });
+        return {
+          changes: res.rowsAffected,
+          lastInsertRowid: res.lastInsertRowid !== undefined ? Number(res.lastInsertRowid) : 0
+        };
+      }
+    };
+  }
+};
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -24,7 +60,9 @@ function verifyPassword(password, stored) {
   return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(original, 'hex'));
 }
 
-db.exec(`
+async function initSchema() {
+  await db.exec('PRAGMA foreign_keys = ON;');
+  await db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     full_name TEXT NOT NULL,
@@ -254,9 +292,10 @@ db.exec(`
     created_at TEXT DEFAULT (datetime('now', 'localtime'))
   );
 `);
+}
 
-function logActivity(actionType, entityName, description, actor = 'Arda Kaya', assetId = null) {
-  db.prepare(
+async function logActivity(actionType, entityName, description, actor = 'Arda Kaya', assetId = null) {
+  await db.prepare(
     'INSERT INTO activity_logs (action_type, entity_name, asset_id, description, actor) VALUES (?, ?, ?, ?, ?)'
   ).run(actionType, entityName, assetId, description, actor);
 }
@@ -307,17 +346,17 @@ function defaultImageForCategory(category, name = '') {
   return '/products/laptop.jpg';
 }
 
-function seedIfEmpty() {
-  const userCount = db.prepare('SELECT COUNT(*) as count FROM users').get().count;
+async function seedIfEmpty() {
+  const userCount = (await db.prepare('SELECT COUNT(*) as count FROM users').get()).count;
   if (userCount === 0) {
     const insertUser = db.prepare(
       'INSERT INTO users (full_name, email, password_hash, role, company_name, title) VALUES (?, ?, ?, ?, ?, ?)'
     );
-    insertUser.run('Arda Kaya', 'arda@varlikpro.com.tr', hashPassword('Varlik2026!'), 'admin', 'VarlıkPro Kurumsal A.Ş.', 'BT & Varlık Yöneticisi');
-    insertUser.run('Ahmet Yılmaz', 'ahmet@varlikpro.com.tr', hashPassword('Personel2026!'), 'staff', 'VarlıkPro Kurumsal A.Ş.', 'Baş Yazılım Mimarı');
+    await insertUser.run('Arda Kaya', 'arda@varlikpro.com.tr', hashPassword('Varlik2026!'), 'admin', 'VarlıkPro Kurumsal A.Ş.', 'BT & Varlık Yöneticisi');
+    await insertUser.run('Ahmet Yılmaz', 'ahmet@varlikpro.com.tr', hashPassword('Personel2026!'), 'staff', 'VarlıkPro Kurumsal A.Ş.', 'Baş Yazılım Mimarı');
   }
 
-  const empCount = db.prepare('SELECT COUNT(*) as count FROM employees').get().count;
+  const empCount = (await db.prepare('SELECT COUNT(*) as count FROM employees').get()).count;
   if (empCount > 0) return;
 
   const defaultSettings = [
@@ -330,7 +369,7 @@ function seedIfEmpty() {
     ['admin_role', 'BT & Varlık Yöneticisi']
   ];
   const insertSetting = db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)');
-  defaultSettings.forEach(([k, v]) => insertSetting.run(k, v));
+  for (const [k, v] of defaultSettings) await insertSetting.run(k, v);
 
   const insertEmp = db.prepare(
     'INSERT INTO employees (employee_no, full_name, department, branch, title, email, phone) VALUES (?, ?, ?, ?, ?, ?, ?)'
@@ -347,7 +386,7 @@ function seedIfEmpty() {
     ['PRS-109', 'Emre Çelik', 'Lojistik & Depo', 'İzmir Depo', 'Depo & Envanter Sorumlusu', 'emre.celik@varlikpro.com.tr', '0530 399 10 09'],
     ['PRS-110', 'Nazlı Yıldırım', 'Finans & Muhasebe', 'Ankara Şube', 'Bütçe ve Raporlama Uzmanı', 'nazli.yildirim@varlikpro.com.tr', '0531 410 21 10']
   ];
-  employees.forEach((e) => insertEmp.run(...e));
+  for (const e of employees) await insertEmp.run(...e);
 
   const insertAsset = db.prepare(`
     INSERT INTO assets (
@@ -377,7 +416,7 @@ function seedIfEmpty() {
     ['DMB-2026-017', 'Dell PowerEdge T350 Sunucu', 'Bilgisayar & IT', 'Dell', 'PET350-XEON', 'DL-SRV-44102', '/products/hardware.svg', '2023-09-14', 118000, 5, '2026-09-14', 'Arena Bilgisayar A.Ş.', 'FTR-2023-07401', 'İzmir Depo', 'İzmir - Sunucu Dolabı', 'maintenance', null, 'RAID kontrolcü pil uyarısı — servis bekliyor'],
     ['DMB-2026-018', 'HP EliteBook 840 G7 (Eski Seri)', 'Bilgisayar & IT', 'HP', '840-G7-i5', '5CG04129KL', '/products/laptop.jpg', '2021-05-10', 22500, 4, '2024-05-10', 'Penta Teknoloji', 'FTR-2021-03920', 'İzmir Depo', 'İzmir - Arşiv / Hurda', 'retired', null, 'Ekonomik ömrünü tamamladı, hurda ayrımında']
   ];
-  assets.forEach((a) => insertAsset.run(...a));
+  for (const a of assets) await insertAsset.run(...a);
 
   const insertAssignment = db.prepare(`
     INSERT INTO assignments (asset_id, employee_id, assigned_date, returned_date, status, condition_on_assign, condition_on_return, notes)
@@ -398,7 +437,7 @@ function seedIfEmpty() {
     [16, 5, '2025-04-12', null, 'active', 'Sıfır / Kutulu', null, 'Sistem odası sorumluluğu kapsamında'],
     [9, 10, '2026-02-10', '2026-10-05', 'returned', 'Sıfır / Kutulu', 'Sorunsuz / Formatlandı', 'Geçici proje görevi tamamlandığı için IT deposuna iade alındı']
   ];
-  assignments.forEach((z) => insertAssignment.run(...z));
+  for (const z of assignments) await insertAssignment.run(...z);
 
   const insertInv = db.prepare(`
     INSERT INTO inventory_items (sku, name, category, quantity, min_quantity, unit, unit_price, supplier, branch, location)
@@ -416,54 +455,54 @@ function seedIfEmpty() {
     ['SRF-009', 'Apple 96W USB-C Yedek Şarj Adaptörü', 'IT Aksesuar', 2, 4, 'Adet', 3250, 'Troy Kurumsal Bilişim', 'İstanbul Merkez', 'IT Dolabı - Raf B3'],
     ['SRF-010', 'Beyaz Tahta Kalemi Seti (4 Renk + Silgi)', 'Kırtasiye', 22, 8, 'Kutu', 195, 'Ofix Kurumsal', 'Ankara Şube', 'Ankara - Kırtasiye Dolabı']
   ];
-  invItems.forEach((i) => insertInv.run(...i));
+  for (const i of invItems) await insertInv.run(...i);
 
   const insertMove = db.prepare(`
     INSERT INTO stock_movements (item_id, type, amount, previous_qty, new_qty, department, reason, actor)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `);
-  insertMove.run(2, 'out', 3, 5, 2, 'Finans & Muhasebe', '2. Kat ağ yazıcısı toner değişimi', 'Can Öztürk');
-  insertMove.run(5, 'out', 4, 7, 3, 'Yazılım Mühendisliği', 'Yeni başlayan geliştiricilere adaptör teslimi', 'Can Öztürk');
-  insertMove.run(1, 'in', 40, 14, 54, 'İdari İşler', 'Aylık ofis kırtasiye tedariki (#OFX-8821)', 'Arda Kaya');
-  insertMove.run(9, 'out', 2, 4, 2, 'Ürün & Tasarım', 'Arızalı adaptör değişimi', 'Can Öztürk');
+  await insertMove.run(2, 'out', 3, 5, 2, 'Finans & Muhasebe', '2. Kat ağ yazıcısı toner değişimi', 'Can Öztürk');
+  await insertMove.run(5, 'out', 4, 7, 3, 'Yazılım Mühendisliği', 'Yeni başlayan geliştiricilere adaptör teslimi', 'Can Öztürk');
+  await insertMove.run(1, 'in', 40, 14, 54, 'İdari İşler', 'Aylık ofis kırtasiye tedariki (#OFX-8821)', 'Arda Kaya');
+  await insertMove.run(9, 'out', 2, 4, 2, 'Ürün & Tasarım', 'Arızalı adaptör değişimi', 'Can Öztürk');
 
   const insertMaint = db.prepare(`
     INSERT INTO maintenance_records (asset_id, issue, priority, vendor, cost, status, opened_date, completed_date, notes)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
-  insertMaint.run(8, 'Projeksiyon lambası 3600 saati aştı, fan rulman sesi mevcut', 'high', 'Epson Yetkili Teknik Servis', 5400, 'in_progress', '2026-11-26', null, 'Yedek lamba siparişi onaylandı, tahmini teslim 4 iş günü');
-  insertMaint.run(17, 'PERC RAID kontrolcü bataryası zayıf uyarısı veriyor', 'high', 'Dell ProSupport Türkiye', 7850, 'in_progress', '2026-11-30', null, 'Yerinde servis randevusu talep edildi');
-  insertMaint.run(11, '45.000 km periyodik araç bakımı ve 4 adet kış lastiği değişimi', 'normal', 'Renault Mais Yetkili Servis', 18600, 'completed', '2026-10-14', '2026-10-16', 'Yağ, filtreler, balata kontrolü ve lastik değişimi tamamlandı');
-  insertMaint.run(1, 'Klavye tuş temizliği ve termal macun bakımı', 'low', 'Troy Yetkili Servis', 2450, 'completed', '2026-08-03', '2026-08-05', 'Garanti kapsamında hızlı bakım yapıldı');
+  await insertMaint.run(8, 'Projeksiyon lambası 3600 saati aştı, fan rulman sesi mevcut', 'high', 'Epson Yetkili Teknik Servis', 5400, 'in_progress', '2026-11-26', null, 'Yedek lamba siparişi onaylandı, tahmini teslim 4 iş günü');
+  await insertMaint.run(17, 'PERC RAID kontrolcü bataryası zayıf uyarısı veriyor', 'high', 'Dell ProSupport Türkiye', 7850, 'in_progress', '2026-11-30', null, 'Yerinde servis randevusu talep edildi');
+  await insertMaint.run(11, '45.000 km periyodik araç bakımı ve 4 adet kış lastiği değişimi', 'normal', 'Renault Mais Yetkili Servis', 18600, 'completed', '2026-10-14', '2026-10-16', 'Yağ, filtreler, balata kontrolü ve lastik değişimi tamamlandı');
+  await insertMaint.run(1, 'Klavye tuş temizliği ve termal macun bakımı', 'low', 'Troy Yetkili Servis', 2450, 'completed', '2026-08-03', '2026-08-05', 'Garanti kapsamında hızlı bakım yapıldı');
 
-  logActivity('asset_create', 'DMB-2026-013', 'MacBook Air 15" M3 Ankara Şube envanterine kaydedildi', 'Arda Kaya', 13);
-  logActivity('assign', 'DMB-2026-013', 'MacBook Air 15" M3 -> Burak Aydın (Ankara Şube) adına zimmetlendi', 'Arda Kaya', 13);
-  logActivity('return', 'DMB-2026-009', 'Dell Latitude 5550 -> Nazlı Yıldırım zimmetinden IT deposuna iade alındı', 'Can Öztürk', 9);
-  logActivity('stock_out', 'SRF-002', 'HP 59A Siyah Toner: 3 adet çıkış yapıldı (Kritik stok: 2)', 'Can Öztürk', null);
-  logActivity('maintenance_open', 'DMB-2026-008', 'Epson EB-FH52 Projeksiyon yüksek öncelikli servise gönderildi', 'Can Öztürk', 8);
-  logActivity('maintenance_open', 'DMB-2026-017', 'Dell PowerEdge T350 RAID pil arızası için Dell ProSupport kaydı açıldı', 'Can Öztürk', 17);
-  logActivity('maintenance_done', 'DMB-2026-011', 'Renault Megane 45.000 km bakımı tamamlandı (₺18.600)', 'Arda Kaya', 11);
+  await logActivity('asset_create', 'DMB-2026-013', 'MacBook Air 15" M3 Ankara Şube envanterine kaydedildi', 'Arda Kaya', 13);
+  await logActivity('assign', 'DMB-2026-013', 'MacBook Air 15" M3 -> Burak Aydın (Ankara Şube) adına zimmetlendi', 'Arda Kaya', 13);
+  await logActivity('return', 'DMB-2026-009', 'Dell Latitude 5550 -> Nazlı Yıldırım zimmetinden IT deposuna iade alındı', 'Can Öztürk', 9);
+  await logActivity('stock_out', 'SRF-002', 'HP 59A Siyah Toner: 3 adet çıkış yapıldı (Kritik stok: 2)', 'Can Öztürk', null);
+  await logActivity('maintenance_open', 'DMB-2026-008', 'Epson EB-FH52 Projeksiyon yüksek öncelikli servise gönderildi', 'Can Öztürk', 8);
+  await logActivity('maintenance_open', 'DMB-2026-017', 'Dell PowerEdge T350 RAID pil arızası için Dell ProSupport kaydı açıldı', 'Can Öztürk', 17);
+  await logActivity('maintenance_done', 'DMB-2026-011', 'Renault Megane 45.000 km bakımı tamamlandı (₺18.600)', 'Arda Kaya', 11);
 }
 
-function isDemoSeedDisabled() {
+async function isDemoSeedDisabled() {
   if (process.env.DISABLE_DEMO === 'true') return true;
-  const row = db.prepare("SELECT value FROM settings WHERE key = 'demo_cleared'").get();
+  const row = await db.prepare("SELECT value FROM settings WHERE key = 'demo_cleared'").get();
   return row?.value === 'true';
 }
 
-function ensureDefaultSettings() {
+async function ensureDefaultSettings() {
   const ins = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
-  ins.run('company_name', 'VarlıkPro Kurumsal A.Ş.');
-  ins.run('tax_office', 'Büyük Mükellefler V.D.');
-  ins.run('tax_no', '6120849301');
-  ins.run('address', 'Maslak Mah. Büyükdere Cad. No:245, Sarıyer / İstanbul');
-  ins.run('asset_prefix', 'DMB-2026');
-  ins.run('admin_name', 'Sistem Yöneticisi');
-  ins.run('admin_role', 'BT & Varlık Yönetimi Direktörü');
-  ins.run('company_logo_url', '');
-  ins.run('demo_enabled', process.env.DISABLE_DEMO === 'true' ? 'false' : 'true');
-  ins.run('branches_json', JSON.stringify(['İstanbul Merkez', 'Ankara Şube', 'İzmir Depo']));
-  ins.run(
+  await ins.run('company_name', 'VarlıkPro Kurumsal A.Ş.');
+  await ins.run('tax_office', 'Büyük Mükellefler V.D.');
+  await ins.run('tax_no', '6120849301');
+  await ins.run('address', 'Maslak Mah. Büyükdere Cad. No:245, Sarıyer / İstanbul');
+  await ins.run('asset_prefix', 'DMB-2026');
+  await ins.run('admin_name', 'Sistem Yöneticisi');
+  await ins.run('admin_role', 'BT & Varlık Yönetimi Direktörü');
+  await ins.run('company_logo_url', '');
+  await ins.run('demo_enabled', process.env.DISABLE_DEMO === 'true' ? 'false' : 'true');
+  await ins.run('branches_json', JSON.stringify(['İstanbul Merkez', 'Ankara Şube', 'İzmir Depo']));
+  await ins.run(
     'departments_json',
     JSON.stringify([
       'Yazılım Mühendisliği',
@@ -475,7 +514,7 @@ function ensureDefaultSettings() {
       'Operasyon'
     ])
   );
-  ins.run(
+  await ins.run(
     'categories_json',
     JSON.stringify([
       'Bilgisayar & IT',
@@ -486,7 +525,7 @@ function ensureDefaultSettings() {
       'Diğer'
     ])
   );
-  ins.run(
+  await ins.run(
     'inv_categories_json',
     JSON.stringify([
       'Kırtasiye',
@@ -498,53 +537,49 @@ function ensureDefaultSettings() {
   );
 }
 
-ensureDefaultSettings();
-if (!isDemoSeedDisabled()) {
-  seedIfEmpty();
-}
-
 // Safe schema migration for existing v3/v4/v5 SQLite databases
-try {
-  const cols = db.prepare('PRAGMA table_info(assets)').all().map((c) => c.name);
-  if (!cols.includes('document_url')) {
-    db.exec("ALTER TABLE assets ADD COLUMN document_url TEXT DEFAULT ''");
+async function runMigrations() {
+  try {
+    const cols = (await db.prepare('PRAGMA table_info(assets)').all()).map((c) => c.name);
+    if (!cols.includes('document_url')) {
+      await db.exec("ALTER TABLE assets ADD COLUMN document_url TEXT DEFAULT ''");
+    }
+    if (!cols.includes('document_name')) {
+      await db.exec("ALTER TABLE assets ADD COLUMN document_name TEXT DEFAULT ''");
+    }
+    if (!cols.includes('tag_code')) {
+      await db.exec("ALTER TABLE assets ADD COLUMN tag_code TEXT DEFAULT ''");
+    }
+    if (!cols.includes('sim_or_plate')) {
+      await db.exec("ALTER TABLE assets ADD COLUMN sim_or_plate TEXT DEFAULT ''");
+    }
+    const reqCols = (await db.prepare('PRAGMA table_info(requests)').all()).map((c) => c.name);
+    if (!reqCols.includes('asset_id')) {
+      await db.exec('ALTER TABLE requests ADD COLUMN asset_id INTEGER');
+    }
+    const contactCols = (await db.prepare('PRAGMA table_info(contact_requests)').all()).map((c) => c.name);
+    if (!contactCols.includes('status')) {
+      await db.exec("ALTER TABLE contact_requests ADD COLUMN status TEXT NOT NULL DEFAULT 'new'");
+    }
+    const assignCols = (await db.prepare('PRAGMA table_info(assignments)').all()).map((c) => c.name);
+    if (!assignCols.includes('confirmation_status')) {
+      await db.exec("ALTER TABLE assignments ADD COLUMN confirmation_status TEXT NOT NULL DEFAULT 'pending'");
+      await db.exec('ALTER TABLE assignments ADD COLUMN confirmed_at TEXT');
+      await db.exec("ALTER TABLE assignments ADD COLUMN confirmed_by TEXT DEFAULT ''");
+      await db.exec("UPDATE assignments SET confirmation_status = 'confirmed', confirmed_at = assigned_date || ' 10:15:00', confirmed_by = 'Personel Onayı' WHERE status = 'returned' OR id <= (SELECT COALESCE(MAX(id), 0) - 2 FROM assignments)");
+    }
+    await db.prepare("UPDATE settings SET value = 'VarlıkPro Kurumsal A.Ş.' WHERE key = 'company_name' AND value LIKE '%Kuzey Teknoloji%'").run();
+    await db.prepare("UPDATE users SET company_name = 'VarlıkPro Kurumsal A.Ş.' WHERE company_name LIKE '%Kuzey Teknoloji%'").run();
+    await db.prepare("UPDATE OR IGNORE users SET email = REPLACE(email, '@kuzeytek.com.tr', '@varlikpro.com.tr') WHERE email LIKE '%@kuzeytek.com.tr'").run();
+    await db.prepare("UPDATE OR IGNORE employees SET email = REPLACE(email, '@kuzeytek.com.tr', '@varlikpro.com.tr') WHERE email LIKE '%@kuzeytek.com.tr'").run();
+    await db.prepare("UPDATE requests SET requester_email = REPLACE(requester_email, '@kuzeytek.com.tr', '@varlikpro.com.tr') WHERE requester_email LIKE '%@kuzeytek.com.tr'").run();
+  } catch {
+    // ignore if already migrated
   }
-  if (!cols.includes('document_name')) {
-    db.exec("ALTER TABLE assets ADD COLUMN document_name TEXT DEFAULT ''");
-  }
-  if (!cols.includes('tag_code')) {
-    db.exec("ALTER TABLE assets ADD COLUMN tag_code TEXT DEFAULT ''");
-  }
-  if (!cols.includes('sim_or_plate')) {
-    db.exec("ALTER TABLE assets ADD COLUMN sim_or_plate TEXT DEFAULT ''");
-  }
-  const reqCols = db.prepare('PRAGMA table_info(requests)').all().map((c) => c.name);
-  if (!reqCols.includes('asset_id')) {
-    db.exec('ALTER TABLE requests ADD COLUMN asset_id INTEGER');
-  }
-  const contactCols = db.prepare('PRAGMA table_info(contact_requests)').all().map((c) => c.name);
-  if (!contactCols.includes('status')) {
-    db.exec("ALTER TABLE contact_requests ADD COLUMN status TEXT NOT NULL DEFAULT 'new'");
-  }
-  const assignCols = db.prepare('PRAGMA table_info(assignments)').all().map((c) => c.name);
-  if (!assignCols.includes('confirmation_status')) {
-    db.exec("ALTER TABLE assignments ADD COLUMN confirmation_status TEXT NOT NULL DEFAULT 'pending'");
-    db.exec('ALTER TABLE assignments ADD COLUMN confirmed_at TEXT');
-    db.exec("ALTER TABLE assignments ADD COLUMN confirmed_by TEXT DEFAULT ''");
-    // Seed realistic confirmation state on older demo assignments while leaving 2 pending for live demonstration
-    db.exec("UPDATE assignments SET confirmation_status = 'confirmed', confirmed_at = assigned_date || ' 10:15:00', confirmed_by = 'Personel Onayı' WHERE status = 'returned' OR id <= (SELECT COALESCE(MAX(id), 0) - 2 FROM assignments)");
-  }
-  db.prepare("UPDATE settings SET value = 'VarlıkPro Kurumsal A.Ş.' WHERE key = 'company_name' AND value LIKE '%Kuzey Teknoloji%'").run();
-  db.prepare("UPDATE users SET company_name = 'VarlıkPro Kurumsal A.Ş.' WHERE company_name LIKE '%Kuzey Teknoloji%'").run();
-  db.prepare("UPDATE OR IGNORE users SET email = REPLACE(email, '@kuzeytek.com.tr', '@varlikpro.com.tr') WHERE email LIKE '%@kuzeytek.com.tr'").run();
-  db.prepare("UPDATE OR IGNORE employees SET email = REPLACE(email, '@kuzeytek.com.tr', '@varlikpro.com.tr') WHERE email LIKE '%@kuzeytek.com.tr'").run();
-  db.prepare("UPDATE requests SET requester_email = REPLACE(requester_email, '@kuzeytek.com.tr', '@varlikpro.com.tr') WHERE requester_email LIKE '%@kuzeytek.com.tr'").run();
-} catch {
-  // ignore if already migrated
 }
 
-function seedV4Modules() {
-  if (db.prepare('SELECT COUNT(*) as count FROM suppliers').get().count === 0) {
+async function seedV4Modules() {
+  if ((await db.prepare('SELECT COUNT(*) as count FROM suppliers').get()).count === 0) {
     const ins = db.prepare(
       'INSERT INTO suppliers (name, category, contact_name, email, phone, tax_no, city, website, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
@@ -558,10 +593,10 @@ function seedV4Modules() {
       ['Renault Mais Filo', 'Araç & Filo', 'Okan Demir', 'filo@mais.com.tr', '0212 335 70 00', '6100028491', 'İstanbul', 'renault.com.tr', 'Şirket araçları ve periyodik yetkili servis anlaşması'],
       ['Ofix Kurumsal', 'Sarf & Kırtasiye', 'Gamze Şen', 'destek@ofix.com', '0850 532 63 49', '6350421980', 'İstanbul', 'ofix.com', 'Aylık düzenli ofis kırtasiye ve temizlik sarf tedariki']
     ];
-    vendors.forEach((v) => ins.run(...v));
+    for (const v of vendors) await ins.run(...v);
   }
 
-  if (db.prepare('SELECT COUNT(*) as count FROM software_licenses').get().count === 0) {
+  if ((await db.prepare('SELECT COUNT(*) as count FROM software_licenses').get()).count === 0) {
     const ins = db.prepare(
       'INSERT INTO software_licenses (name, vendor, category, seats_total, seats_used, annual_cost, billing_cycle, renewal_date, license_key, owner_department, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
@@ -573,46 +608,47 @@ function seedV4Modules() {
       ['FortiGuard UTM Enterprise', 'Fortinet', 'Güvenlik', 1, 1, 64800, 'Yıllık', '2026-12-30', 'FGT-UTM-100F-26', 'Bilgi Teknolojileri', 'FortiGate 100F IPS/Antivirüs/Web Filter yenilemesi yaklaşıyor'],
       ['Slack Pro Workspace', 'Salesforce', 'Verimlilik', 35, 29, 109200, 'Yıllık', '2027-01-12', 'SLK-PRO-7741-TR', 'Tüm Şirket', 'Kurumsal iç iletişim ve otomasyon entegrasyonları']
     ];
-    licenses.forEach((l) => ins.run(...l));
+    for (const l of licenses) await ins.run(...l);
   }
 
-  if (db.prepare('SELECT COUNT(*) as count FROM requests').get().count === 0) {
+  if ((await db.prepare('SELECT COUNT(*) as count FROM requests').get()).count === 0) {
     const ins = db.prepare(
       'INSERT INTO requests (requester_name, requester_email, department, type, title, quantity, urgency, status, reason, manager_note, decided_by, decided_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
-    ins.run('Ahmet Yılmaz', 'ahmet@varlikpro.com.tr', 'Yazılım Mühendisliği', 'asset', 'İkinci 27" 4K Monitör Talebi', 1, 'normal', 'pending', 'Yeni mikroservis projesi geliştirme ortamı için ek monitör gerekiyor.', '', '', null);
-    ins.run('Zeynep Karahan', 'zeynep.karahan@varlikpro.com.tr', 'İnsan Kaynakları', 'consumable', 'HP 59A Siyah Toner Acil Tedarik', 3, 'high', 'pending', '2. kat ortak yazıcıda toner %5 seviyesine düştü, işe alım evrakları basılacak.', '', '', null);
-    ins.run('Elif Şahin', 'elif.sahin@varlikpro.com.tr', 'Ürün & Tasarım', 'license', 'Figma Organization Ek Koltuk', 1, 'normal', 'approved', 'Yeni başlayan UI tasarımcısı için Figma lisansı.', 'Onaylandı, BT tarafından koltuk tanımlandı.', 'Arda Kaya', '2026-11-29 14:20:00');
-    ins.run('Burak Aydın', 'burak.aydin@varlikpro.com.tr', 'Yazılım Mühendisliği', 'consumable', 'Anker USB-C Hub (4K HDMI)', 2, 'low', 'rejected', 'Ankara ofis toplantı odası için yedek dönüştürücü.', 'Ankara IT dolabında mevcut yedek DisplayPort kablolar kullanılacak.', 'Arda Kaya', '2026-11-25 10:15:00');
+    await ins.run('Ahmet Yılmaz', 'ahmet@varlikpro.com.tr', 'Yazılım Mühendisliği', 'asset', 'İkinci 27" 4K Monitör Talebi', 1, 'normal', 'pending', 'Yeni mikroservis projesi geliştirme ortamı için ek monitör gerekiyor.', '', '', null);
+    await ins.run('Zeynep Karahan', 'zeynep.karahan@varlikpro.com.tr', 'İnsan Kaynakları', 'consumable', 'HP 59A Siyah Toner Acil Tedarik', 3, 'high', 'pending', '2. kat ortak yazıcıda toner %5 seviyesine düştü, işe alım evrakları basılacak.', '', '', null);
+    await ins.run('Elif Şahin', 'elif.sahin@varlikpro.com.tr', 'Ürün & Tasarım', 'license', 'Figma Organization Ek Koltuk', 1, 'normal', 'approved', 'Yeni başlayan UI tasarımcısı için Figma lisansı.', 'Onaylandı, BT tarafından koltuk tanımlandı.', 'Arda Kaya', '2026-11-29 14:20:00');
+    await ins.run('Burak Aydın', 'burak.aydin@varlikpro.com.tr', 'Yazılım Mühendisliği', 'consumable', 'Anker USB-C Hub (4K HDMI)', 2, 'low', 'rejected', 'Ankara ofis toplantı odası için yedek dönüştürücü.', 'Ankara IT dolabında mevcut yedek DisplayPort kablolar kullanılacak.', 'Arda Kaya', '2026-11-25 10:15:00');
   }
 
-  if (db.prepare('SELECT COUNT(*) as count FROM audit_sessions').get().count === 0) {
-    const info = db.prepare(
+  if ((await db.prepare('SELECT COUNT(*) as count FROM audit_sessions').get()).count === 0) {
+    const info = await db.prepare(
       'INSERT INTO audit_sessions (title, branch, status, started_by, notes) VALUES (?, ?, ?, ?, ?)'
     ).run('2026 Q4 İstanbul Merkez Fiziksel Sayımı', 'İstanbul Merkez', 'active', 'Arda Kaya', 'Yıl sonu kapanışı öncesi 1., 2. ve 3. kat QR fiziksel envanter doğrulaması');
     const sessionId = Number(info.lastInsertRowid);
-    const istAssets = db.prepare("SELECT id FROM assets WHERE branch = 'İstanbul Merkez' AND status != 'retired' ORDER BY id ASC").all();
+    const istAssets = await db.prepare("SELECT id FROM assets WHERE branch = 'İstanbul Merkez' AND status != 'retired' ORDER BY id ASC").all();
     const insItem = db.prepare(
       'INSERT INTO audit_items (session_id, asset_id, status, checked_by, checked_at, note) VALUES (?, ?, ?, ?, ?, ?)'
     );
-    istAssets.forEach((a, idx) => {
+    for (let idx = 0; idx < istAssets.length; idx++) {
+      const a = istAssets[idx];
       if (idx < 8) {
-        insItem.run(sessionId, a.id, 'verified', 'Arda Kaya', '2026-12-02 11:30:00', 'QR etiketi okutuldu, yerinde doğrulandı');
+        await insItem.run(sessionId, a.id, 'verified', 'Arda Kaya', '2026-12-02 11:30:00', 'QR etiketi okutuldu, yerinde doğrulandı');
       } else if (idx === 8) {
-        insItem.run(sessionId, a.id, 'missing', 'Can Öztürk', '2026-12-02 15:10:00', 'Belirtilen masada bulunamadı, personel izin dönüşü teyit edilecek');
+        await insItem.run(sessionId, a.id, 'missing', 'Can Öztürk', '2026-12-02 15:10:00', 'Belirtilen masada bulunamadı, personel izin dönüşü teyit edilecek');
       } else {
-        insItem.run(sessionId, a.id, 'pending', '', null, '');
+        await insItem.run(sessionId, a.id, 'pending', '', null, '');
       }
-    });
+    }
   }
 
-  if (db.prepare('SELECT COUNT(*) as count FROM shipments').get().count === 0) {
-    const firstAssets = db.prepare('SELECT id FROM assets ORDER BY id ASC LIMIT 3').all();
+  if ((await db.prepare('SELECT COUNT(*) as count FROM shipments').get()).count === 0) {
+    const firstAssets = await db.prepare('SELECT id FROM assets ORDER BY id ASC LIMIT 3').all();
     if (firstAssets.length >= 2) {
       const insShip = db.prepare(
         'INSERT INTO shipments (asset_id, carrier, tracking_no, recipient_name, destination_branch, destination_address, status, shipped_at, delivered_at, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
       );
-      insShip.run(
+      await insShip.run(
         firstAssets[0].id,
         'Yurtiçi Kargo',
         'YK-8492014512',
@@ -624,7 +660,7 @@ function seedV4Modules() {
         null,
         'Yeni ekip kurulumu için güvenli köpük kutuda gönderildi'
       );
-      insShip.run(
+      await insShip.run(
         firstAssets[1].id,
         'MNG Kargo',
         'MNG-550192837',
@@ -640,13 +676,27 @@ function seedV4Modules() {
   }
 }
 
-if (!isDemoSeedDisabled()) {
-  seedV4Modules();
+let initPromise = null;
+async function initDb() {
+  if (!initPromise) {
+    initPromise = (async () => {
+      await initSchema();
+      await runMigrations();
+      await ensureDefaultSettings();
+      if (!(await isDemoSeedDisabled())) {
+        await seedIfEmpty();
+        await seedV4Modules();
+      }
+      console.log(`Veritabanı hazır (${isCloudDb ? 'Turso Cloud SQLite' : `Yerel SQLite: ${dbPath}`})`);
+    })();
+  }
+  return initPromise;
 }
 
 module.exports = {
   db,
   dbPath,
+  initDb,
   logActivity,
   calcDepreciation,
   hashPassword,
