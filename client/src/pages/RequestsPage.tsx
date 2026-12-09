@@ -116,7 +116,7 @@ export function RequestsPage({
         </div>
         <button
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-500 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-[#059669] hover:bg-zinc-800 dark:hover:bg-[#047857] cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           Yeni Talep Aç
@@ -137,8 +137,8 @@ export function RequestsPage({
             onClick={() => setFilter(k)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
               filter === k
-                ? 'bg-zinc-950 dark:bg-blue-600 text-white'
-                : 'bg-white dark:bg-zinc-900 text-zinc-500 border border-zinc-200 dark:border-zinc-800'
+                ? 'bg-[#059669] text-white'
+                : 'bg-white dark:bg-[#161C24] text-zinc-500 border border-zinc-200 dark:border-zinc-800'
             }`}
           >
             {lbl}
@@ -150,7 +150,7 @@ export function RequestsPage({
         {filtered.map((req) => (
           <div
             key={req.id}
-            className="bg-white dark:bg-[#0D0E12] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-5 flex flex-col justify-between gap-4"
+            className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-5 flex flex-col justify-between gap-4"
           >
             <div>
               <div className="flex items-start justify-between gap-2">
@@ -253,7 +253,7 @@ export function RequestsPage({
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder='Örn: 27" İkinci Monitör veya HP 59A Toner'
-              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -264,7 +264,7 @@ export function RequestsPage({
               <select
                 value={form.type}
                 onChange={(e) => setForm({ ...form, type: e.target.value as AssetRequest['type'] })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               >
                 <option value="asset">Demirbaş Talebi</option>
                 <option value="consumable">Sarf Malzeme</option>
@@ -281,7 +281,7 @@ export function RequestsPage({
                 list="req-departments-list"
                 value={form.department}
                 onChange={(e) => setForm({ ...form, department: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
               <datalist id="req-departments-list">
                 {departments.map((d) => (
@@ -298,7 +298,7 @@ export function RequestsPage({
                 min="1"
                 value={form.quantity}
                 onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -310,7 +310,7 @@ export function RequestsPage({
                 onChange={(e) =>
                   setForm({ ...form, urgency: e.target.value as 'low' | 'normal' | 'high' })
                 }
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               >
                 <option value="low">Düşük</option>
                 <option value="normal">Normal</option>
@@ -326,7 +326,7 @@ export function RequestsPage({
               <select
                 value={form.asset_id}
                 onChange={(e) => setForm({ ...form, asset_id: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               >
                 <option value="">Demirbaş seçin (opsiyonel)...</option>
                 {assets.map((a) => (
@@ -345,7 +345,7 @@ export function RequestsPage({
               rows={2}
               value={form.reason}
               onChange={(e) => setForm({ ...form, reason: e.target.value })}
-              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -384,7 +384,7 @@ export function RequestsPage({
               value={managerNote}
               onChange={(e) => setManagerNote(e.target.value)}
               placeholder="Onay veya red gerekçesi..."
-              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
             />
           </div>
           <div className="flex justify-end gap-2">

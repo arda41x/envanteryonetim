@@ -35,14 +35,14 @@ export function ReportsPage({ onOpenAsset }: { onOpenAsset: (id: number) => void
         <div className="flex items-center gap-2">
           <a
             href="/api/export/depreciation.csv"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800"
           >
             <Download className="w-3.5 h-3.5" />
             Amortisman CSV
           </a>
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-700 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#059669] hover:bg-zinc-800 dark:hover:bg-blue-700 cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
             Raporu Yazdır
@@ -52,25 +52,25 @@ export function ReportsPage({ onOpenAsset }: { onOpenAsset: (id: number) => void
 
       <div className="printable-area space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl p-4 border border-zinc-200/90 dark:border-zinc-800">
+          <div className="bg-white dark:bg-[#161C24] rounded-2xl p-4 border border-zinc-200/90 dark:border-white/[0.08]">
             <div className="text-xs text-zinc-500">Brüt Aktif Maliyet</div>
             <div className="text-xl font-extrabold text-zinc-950 dark:text-zinc-50 mt-1 tabular-nums">
               {formatTRY(totalPurchase)}
             </div>
           </div>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl p-4 border border-zinc-200/90 dark:border-zinc-800">
+          <div className="bg-white dark:bg-[#161C24] rounded-2xl p-4 border border-zinc-200/90 dark:border-white/[0.08]">
             <div className="text-xs text-zinc-500">Birikmiş Amortisman</div>
             <div className="text-xl font-extrabold text-amber-600 dark:text-amber-400 mt-1 tabular-nums">
               -{formatTRY(totalAccumulated)}
             </div>
           </div>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl p-4 border border-zinc-200/90 dark:border-zinc-800">
+          <div className="bg-white dark:bg-[#161C24] rounded-2xl p-4 border border-zinc-200/90 dark:border-white/[0.08]">
             <div className="text-xs text-zinc-500">Güncel Net Defter Değeri</div>
-            <div className="text-xl font-extrabold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">
+            <div className="text-xl font-extrabold text-[#059669] dark:text-[#34D399] mt-1 tabular-nums">
               {formatTRY(totalBook)}
             </div>
           </div>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl p-4 border border-zinc-200/90 dark:border-zinc-800">
+          <div className="bg-white dark:bg-[#161C24] rounded-2xl p-4 border border-zinc-200/90 dark:border-white/[0.08]">
             <div className="text-xs text-zinc-500">Kümülatif Bakım Gideri</div>
             <div className="text-xl font-extrabold text-zinc-950 dark:text-zinc-50 mt-1 tabular-nums">
               {formatTRY(totalMaint)}
@@ -78,10 +78,10 @@ export function ReportsPage({ onOpenAsset }: { onOpenAsset: (id: number) => void
           </div>
         </div>
 
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 overflow-hidden">
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-zinc-50/90 dark:bg-zinc-950/60 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+              <thead className="bg-zinc-50/90 dark:bg-[#0F1419]/60 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3">Demirbaş</th>
                   <th className="px-4 py-3">Alım / Ömür</th>
@@ -107,7 +107,7 @@ export function ReportsPage({ onOpenAsset }: { onOpenAsset: (id: number) => void
                       className="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 cursor-pointer transition"
                     >
                       <td className="px-4 py-3">
-                        <div className="font-mono font-bold text-blue-600 dark:text-blue-400">
+                        <div className="font-mono font-bold text-[#059669] dark:text-[#34D399]">
                           {r.code}
                         </div>
                         <div className="font-semibold text-zinc-950 dark:text-zinc-100">

@@ -120,7 +120,7 @@ export function AssignmentsPage({
         </div>
         <button
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-700 transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#059669] hover:bg-zinc-800 dark:hover:bg-blue-700 transition cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           Yeni Zimmet Ver
@@ -149,10 +149,10 @@ export function AssignmentsPage({
         ))}
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 overflow-hidden">
+      <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-zinc-50/90 dark:bg-zinc-950/60 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+            <thead className="bg-zinc-50/90 dark:bg-[#0F1419]/60 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
               <tr>
                 <th className="px-4 py-3">Demirbaş</th>
                 <th className="px-4 py-3">Zimmetli Personel</th>
@@ -169,7 +169,7 @@ export function AssignmentsPage({
                       onClick={() => onOpenAsset(z.asset_id)}
                       className="text-left group cursor-pointer"
                     >
-                      <div className="font-mono font-bold text-blue-600 dark:text-blue-400 group-hover:underline">
+                      <div className="font-mono font-bold text-[#059669] dark:text-[#34D399] group-hover:underline">
                         {z.asset_code}
                       </div>
                       <div className="font-semibold text-zinc-950 dark:text-zinc-100">
@@ -289,7 +289,7 @@ export function AssignmentsPage({
                   required
                   value={form.asset_id}
                   onChange={(e) => setForm({ ...form, asset_id: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
                 >
                   <option value="">Demirbaş seçiniz...</option>
                   {availableAssets.map((a) => (
@@ -307,7 +307,7 @@ export function AssignmentsPage({
                   required
                   value={form.employee_id}
                   onChange={(e) => setForm({ ...form, employee_id: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
                 >
                   <option value="">Personel seçiniz...</option>
                   {employees.map((e) => (
@@ -326,7 +326,7 @@ export function AssignmentsPage({
                     type="date"
                     value={form.assigned_date}
                     onChange={(e) => setForm({ ...form, assigned_date: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
                   />
                 </div>
                 <div>
@@ -336,7 +336,7 @@ export function AssignmentsPage({
                   <select
                     value={form.condition_on_assign}
                     onChange={(e) => setForm({ ...form, condition_on_assign: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
                   >
                     <option>Sıfır / Kutulu</option>
                     <option>Sorunsuz / Çalışır Durumda</option>
@@ -353,7 +353,7 @@ export function AssignmentsPage({
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                   placeholder="Şarj adaptörü, çanta, mouse vb. aksesuar detayları"
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
@@ -367,7 +367,7 @@ export function AssignmentsPage({
                 <button
                   disabled={saving}
                   type="submit"
-                  className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-700 cursor-pointer"
+                  className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-[#059669] hover:bg-zinc-800 dark:hover:bg-blue-700 cursor-pointer"
                 >
                   {saving ? 'Kaydediliyor...' : 'Zimmeti Onayla'}
                 </button>
@@ -399,7 +399,7 @@ export function AssignmentsPage({
               onChange={(e) =>
                 setReturnForm({ ...returnForm, condition_on_return: e.target.value })
               }
-              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
             >
               <option>Sorunsuz / Eksiksiz Teslim Alındı</option>
               <option>Formatlandı / Yeniden Kullanıma Hazır</option>
@@ -416,7 +416,7 @@ export function AssignmentsPage({
               value={returnForm.notes}
               onChange={(e) => setReturnForm({ ...returnForm, notes: e.target.value })}
               placeholder="İade sebebi veya kontrol notu..."
-              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">

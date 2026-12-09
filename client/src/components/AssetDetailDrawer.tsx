@@ -174,7 +174,7 @@ export function AssetDetailDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl bg-white dark:bg-zinc-950 border-l border-zinc-200 dark:border-zinc-800 h-full flex flex-col shadow-2xl">
+      <div className="w-full max-w-2xl bg-white dark:bg-[#0F1419] border-l border-zinc-200 dark:border-zinc-800 h-full flex flex-col shadow-2xl">
         {/* Header */}
         <div className="px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-start justify-between gap-4 no-print">
           <div className="min-w-0">
@@ -250,7 +250,7 @@ export function AssetDetailDrawer({
               onClick={() => setTab(id)}
               className={`py-3 text-xs font-semibold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${
                 tab === id
-                  ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                  ? 'border-blue-600 text-[#059669] dark:text-[#34D399]'
                   : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
               }`}
             >

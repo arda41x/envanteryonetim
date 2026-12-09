@@ -122,7 +122,7 @@ export function ProfileModal({
                 required
                 value={infoForm.full_name}
                 onChange={(e) => setInfoForm({ ...infoForm, full_name: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -132,7 +132,7 @@ export function ProfileModal({
               <input
                 value={infoForm.title}
                 onChange={(e) => setInfoForm({ ...infoForm, title: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -142,7 +142,7 @@ export function ProfileModal({
               <input
                 value={infoForm.company_name}
                 onChange={(e) => setInfoForm({ ...infoForm, company_name: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -174,7 +174,7 @@ export function ProfileModal({
                 required
                 value={passForm.current_password}
                 onChange={(e) => setPassForm({ ...passForm, current_password: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -187,7 +187,7 @@ export function ProfileModal({
                 required
                 value={passForm.new_password}
                 onChange={(e) => setPassForm({ ...passForm, new_password: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -200,7 +200,7 @@ export function ProfileModal({
                 required
                 value={passForm.confirm_password}
                 onChange={(e) => setPassForm({ ...passForm, confirm_password: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">

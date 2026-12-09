@@ -26,7 +26,7 @@ export function LogsPage({ logs }: { logs: ActivityLog[] }) {
         </p>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 overflow-hidden">
+      <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] overflow-hidden">
         <div className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
           {logs.map((log) => {
             const meta = ACTION_LABELS[log.action_type] ?? {

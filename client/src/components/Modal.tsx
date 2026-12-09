@@ -84,7 +84,7 @@ export function ConfirmModal({
             className={`p-2 rounded-xl shrink-0 ${
               danger
                 ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400'
-                : 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400'
+                : 'bg-blue-50 dark:bg-blue-950/50 text-[#059669] dark:text-[#34D399]'
             }`}
           >
             <AlertTriangle className="w-5 h-5" />

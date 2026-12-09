@@ -136,7 +136,7 @@ export function AuditsPage({
           {detail && (
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               Sayım Raporu
@@ -145,7 +145,7 @@ export function AuditsPage({
           {isAdmin && (
             <button
               onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-500 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-[#059669] hover:bg-zinc-800 dark:hover:bg-[#047857] cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               Yeni Sayım Başlat
@@ -165,8 +165,8 @@ export function AuditsPage({
               onClick={() => setActiveId(s.id)}
               className={`text-left p-4 rounded-2xl border transition cursor-pointer ${
                 active
-                  ? 'bg-white dark:bg-[#0D0E12] border-blue-500 ring-1 ring-blue-500/30'
-                  : 'bg-white dark:bg-zinc-900/60 border-zinc-200/90 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20'
+                  ? 'bg-white dark:bg-[#161C24] border-blue-500 ring-1 ring-blue-500/30'
+                  : 'bg-white dark:bg-[#161C24]/60 border-zinc-200/90 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -205,7 +205,7 @@ export function AuditsPage({
       {/* Active Audit Workspace */}
       {detail && (
         <div className="printable-area space-y-4">
-          <div className="bg-white dark:bg-[#0D0E12] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-5 space-y-4">
+          <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-5 space-y-4">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -296,8 +296,8 @@ export function AuditsPage({
                 onClick={() => setFilter(k)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   filter === k
-                    ? 'bg-zinc-950 dark:bg-blue-600 text-white'
-                    : 'bg-white dark:bg-zinc-900 text-zinc-500 border border-zinc-200 dark:border-zinc-800'
+                    ? 'bg-[#059669] text-white'
+                    : 'bg-white dark:bg-[#161C24] text-zinc-500 border border-zinc-200 dark:border-zinc-800'
                 }`}
               >
                 {lbl}
@@ -306,10 +306,10 @@ export function AuditsPage({
           </div>
 
           {/* Checklist Table */}
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 overflow-hidden">
+          <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
-                <thead className="bg-zinc-50/90 dark:bg-zinc-950/60 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+                <thead className="bg-zinc-50/90 dark:bg-[#0F1419]/60 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
                   <tr>
                     <th className="px-4 py-3">Demirbaş</th>
                     <th className="px-4 py-3">Konum / Zimmetli</th>
@@ -326,11 +326,17 @@ export function AuditsPage({
                           onClick={() => onOpenAsset(item.asset_id)}
                           className="flex items-center gap-3 text-left group cursor-pointer"
                         >
-                          <img
-                            src={item.asset_image || '/products/laptop.jpg'}
-                            alt={item.asset_name}
-                            className="w-9 h-9 rounded-lg object-cover border border-zinc-200 dark:border-zinc-800 shrink-0 bg-[#0B0C10]"
-                          />
+                          {item.asset_image && !item.asset_image.endsWith('.svg') ? (
+                            <img
+                              src={item.asset_image}
+                              alt={item.asset_name}
+                              className="w-9 h-9 rounded-lg object-cover border border-zinc-200 dark:border-white/10 shrink-0 bg-[#0B0C10]"
+                            />
+                          ) : (
+                            <div className="w-9 h-9 rounded-lg border border-blue-500/20 bg-blue-500/10 text-blue-400 flex items-center justify-center shrink-0">
+                              <QrCode className="w-4 h-4" />
+                            </div>
+                          )}
                           <div>
                             <div className="font-mono font-bold text-blue-500 group-hover:underline">
                               {item.asset_code}
@@ -410,7 +416,7 @@ export function AuditsPage({
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder="Örn: 2027 Q1 Ankara Şube Sayımı"
-              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
             />
           </div>
           <div>
@@ -420,7 +426,7 @@ export function AuditsPage({
             <select
               value={form.branch}
               onChange={(e) => setForm({ ...form, branch: e.target.value })}
-              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
             >
               <option value="all">Tüm Şubeler</option>
               {branches.map((b) => (
@@ -438,7 +444,7 @@ export function AuditsPage({
               rows={2}
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">

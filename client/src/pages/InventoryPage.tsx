@@ -180,7 +180,7 @@ export function InventoryPage({
         {isAdmin && (
           <button
             onClick={openCreate}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-700 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#059669] hover:bg-zinc-800 dark:hover:bg-blue-700 transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Yeni Stok Kartı
@@ -189,7 +189,7 @@ export function InventoryPage({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 py-14 text-center space-y-3">
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] py-14 text-center space-y-3">
           <Boxes className="w-8 h-8 text-zinc-400 mx-auto" />
           <div>
             <div className="text-sm font-bold text-zinc-900 dark:text-white">
@@ -209,10 +209,10 @@ export function InventoryPage({
           )}
         </div>
       ) : (
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 overflow-hidden">
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-zinc-50/90 dark:bg-zinc-950/60 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+              <thead className="bg-zinc-50/90 dark:bg-[#0F1419]/60 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3">SKU</th>
                   <th className="px-4 py-3">Malzeme</th>
@@ -365,7 +365,7 @@ export function InventoryPage({
                 required
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -376,7 +376,7 @@ export function InventoryPage({
                 list="inv-departments-list"
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
               <datalist id="inv-departments-list">
                 {departments.map((d) => (
@@ -397,7 +397,7 @@ export function InventoryPage({
                   ? 'Tedarik irsaliyesi / fatura no'
                   : 'Teslim edilen ekip veya kullanım amacı'
               }
-              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -443,7 +443,7 @@ export function InventoryPage({
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -454,7 +454,7 @@ export function InventoryPage({
                 value={form.sku}
                 onChange={(e) => setForm({ ...form, sku: e.target.value })}
                 placeholder="Otomatik SRF-XXX"
-                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -464,7 +464,7 @@ export function InventoryPage({
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               >
                 {Array.from(new Set([...invCategories, form.category].filter(Boolean))).map((c) => (
                   <option key={c} value={c}>
@@ -483,7 +483,7 @@ export function InventoryPage({
                   min="0"
                   value={form.quantity}
                   onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
                 />
               </div>
             )}
@@ -496,7 +496,7 @@ export function InventoryPage({
                 min="0"
                 value={form.min_quantity}
                 onChange={(e) => setForm({ ...form, min_quantity: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -506,7 +506,7 @@ export function InventoryPage({
               <input
                 value={form.unit}
                 onChange={(e) => setForm({ ...form, unit: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -518,7 +518,7 @@ export function InventoryPage({
                 min="0"
                 value={form.unit_price}
                 onChange={(e) => setForm({ ...form, unit_price: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -530,7 +530,7 @@ export function InventoryPage({
                 value={form.supplier}
                 onChange={(e) => setForm({ ...form, supplier: e.target.value })}
                 placeholder="Firma adı"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
               <datalist id="inv-suppliers-list">
                 {suppliers.map((s) => (
@@ -545,7 +545,7 @@ export function InventoryPage({
               <select
                 value={form.branch}
                 onChange={(e) => setForm({ ...form, branch: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               >
                 {Array.from(new Set([...branches, form.branch].filter(Boolean))).map((b) => (
                   <option key={b} value={b}>
@@ -562,7 +562,7 @@ export function InventoryPage({
                 required
                 value={form.location}
                 onChange={(e) => setForm({ ...form, location: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
           </div>
@@ -576,7 +576,7 @@ export function InventoryPage({
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 cursor-pointer"
+              className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-[#059669] cursor-pointer"
             >
               {editing ? 'Değişiklikleri Kaydet' : 'Stok Kartını Aç'}
             </button>
@@ -602,10 +602,10 @@ export function InventoryPage({
             if (e.target === e.currentTarget) setHistoryItem(null);
           }}
         >
-          <div className="w-full max-w-md bg-white dark:bg-zinc-950 border-l border-zinc-200 dark:border-zinc-800 h-full flex flex-col">
+          <div className="w-full max-w-md bg-white dark:bg-[#0F1419] border-l border-zinc-200 dark:border-zinc-800 h-full flex flex-col">
             <div className="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
               <div>
-                <div className="font-mono text-xs font-bold text-blue-600 dark:text-blue-400">
+                <div className="font-mono text-xs font-bold text-[#059669] dark:text-[#34D399]">
                   {historyItem.sku}
                 </div>
                 <h3 className="text-sm font-bold text-zinc-950 dark:text-zinc-50">

@@ -146,7 +146,7 @@ export function QrScannerModal({
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
               placeholder="Demirbaş kodu veya seri no girin (örn: DMB-2026-001)"
-              className="w-full pl-9 pr-3 py-2.5 text-xs font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+              className="w-full pl-9 pr-3 py-2.5 text-xs font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
             />
           </div>
           <button

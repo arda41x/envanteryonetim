@@ -92,7 +92,7 @@ export function LegalModal({ doc, onClose }: { doc: LegalDocType; onClose: () =>
           <div className="flex justify-end">
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-950 dark:bg-blue-600 text-white cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#059669] text-white cursor-pointer"
             >
               Anladım, Kapat
             </button>

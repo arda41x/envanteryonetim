@@ -252,23 +252,23 @@ export function AuthPage({
   }
 
   return (
-    <div className="min-h-screen bg-[#0B0D12] text-[#F3F4F6] grid grid-cols-1 lg:grid-cols-12">
-      {/* Left: Matte Obsidian Auth Form */}
-      <div className="lg:col-span-7 flex flex-col justify-between p-6 sm:p-10 bg-[#0E1017] border-r border-white/[0.07]">
+    <div className="min-h-screen bg-[#F4F6F9] text-slate-900 grid grid-cols-1 lg:grid-cols-12">
+      {/* Left: Crisp Pure White Enterprise Auth Form */}
+      <div className="lg:col-span-7 flex flex-col justify-between p-6 sm:p-10 bg-white border-r border-slate-200">
         <div className="flex items-center justify-between">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-xs font-medium text-zinc-400 hover:text-white transition cursor-pointer"
+            className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 hover:text-slate-900 transition cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Ana Sayfaya Dön
           </button>
 
           <button onClick={onBack} className="flex items-center gap-2 cursor-pointer">
-            <span className="w-7 h-7 rounded-lg bg-white text-[#0B0D12] flex items-center justify-center font-bold text-sm">
+            <span className="w-7 h-7 rounded-lg bg-[#059669] text-white flex items-center justify-center font-bold text-sm">
               V
             </span>
-            <span className="font-semibold text-sm text-white">VarlıkPro</span>
+            <span className="font-display font-extrabold text-base text-[#059669]">varlıkpro</span>
           </button>
         </div>
 
@@ -276,18 +276,18 @@ export function AuthPage({
           {challenge ? (
             <form onSubmit={handleVerifyOtp} className="space-y-5">
               <div className="space-y-2">
-                <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/[0.1] text-blue-400 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
                   {challenge.purpose === 'reset' ? (
                     <KeyRound className="w-5 h-5" />
                   ) : (
                     <MailCheck className="w-5 h-5" />
                   )}
                 </div>
-                <h2 className="text-2xl font-semibold text-white">
+                <h2 className="text-2xl font-bold text-slate-950">
                   {challenge.purpose === 'reset' ? 'Şifre Sıfırlama Kodu' : 'E-posta Doğrulama'}
                 </h2>
-                <p className="text-sm text-zinc-400">
-                  <strong className="text-white">{challenge.email}</strong> adresine gönderilen 6
+                <p className="text-sm text-slate-500">
+                  <strong className="text-slate-900">{challenge.email}</strong> adresine gönderilen 6
                   haneli doğrulama kodunu girin.
                 </p>
               </div>
@@ -305,14 +305,14 @@ export function AuthPage({
                     value={d}
                     onChange={(e) => handleDigitChange(i, e.target.value)}
                     onKeyDown={(e) => handleDigitKeyDown(i, e)}
-                    className="h-12 text-center font-mono text-lg font-semibold rounded-lg bg-[#151822] border border-white/[0.12] text-white focus:outline-none focus:border-blue-500"
+                    className="h-12 text-center font-mono text-lg font-bold rounded-lg bg-slate-50 border border-slate-300 text-slate-950 focus:outline-none focus:border-blue-600 focus:bg-white"
                   />
                 ))}
               </div>
 
               {challenge.purpose === 'reset' && (
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Yeni Şifre *
                   </label>
                   <input
@@ -322,18 +322,18 @@ export function AuthPage({
                     value={resetNewPassword}
                     onChange={(e) => setResetNewPassword(e.target.value)}
                     placeholder="En az 6 karakter"
-                    className="w-full h-10 px-3 text-sm rounded-lg bg-[#151822] border border-white/[0.12] text-white focus:outline-none focus:border-blue-500"
+                    className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 focus:outline-none focus:border-blue-600"
                   />
                 </div>
               )}
 
               {otpError && (
-                <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/25 text-xs text-rose-300">
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
                   {otpError}
                 </div>
               )}
 
-              <div className="flex items-center justify-between text-xs text-zinc-400">
+              <div className="flex items-center justify-between text-xs text-slate-500">
                 <span className="inline-flex items-center gap-1.5 font-mono">
                   <Clock className="w-3.5 h-3.5" />
                   Kalan süre: {formatCountdown(expiresLeft)}
@@ -342,7 +342,7 @@ export function AuthPage({
                   type="button"
                   disabled={resendCooldown > 0 || resending}
                   onClick={handleResend}
-                  className="inline-flex items-center gap-1 font-medium text-blue-400 hover:underline disabled:opacity-40 cursor-pointer"
+                  className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:underline disabled:opacity-40 cursor-pointer"
                 >
                   <RefreshCw className={`w-3 h-3 ${resending ? 'animate-spin' : ''}`} />
                   {resendCooldown > 0 ? `Tekrar gönder (${resendCooldown}s)` : 'Kodu tekrar gönder'}
@@ -352,7 +352,7 @@ export function AuthPage({
               <button
                 disabled={loading || expiresLeft <= 0}
                 type="submit"
-                className="w-full h-10 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-sm font-medium flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+                className="w-full h-10 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
               >
                 {loading
                   ? 'Doğrulanıyor...'
@@ -368,7 +368,7 @@ export function AuthPage({
                   setChallenge(null);
                   setOtpError('');
                 }}
-                className="w-full text-center text-xs text-zinc-400 hover:text-white cursor-pointer"
+                className="w-full text-center text-xs text-slate-500 hover:text-slate-900 cursor-pointer"
               >
                 ← Farklı e-posta ile dene
               </button>
@@ -376,14 +376,14 @@ export function AuthPage({
           ) : (
             <>
               {mode !== 'forgot' && (
-                <div className="grid grid-cols-2 p-1 rounded-lg bg-[#151822] border border-white/[0.08]">
+                <div className="grid grid-cols-2 p-1 rounded-lg bg-slate-100 border border-slate-200">
                   <button
                     type="button"
                     onClick={() => switchMode('login')}
                     className={`h-9 rounded-md text-xs font-semibold transition cursor-pointer ${
                       mode === 'login'
-                        ? 'bg-[#2563EB] text-white'
-                        : 'text-zinc-400 hover:text-white'
+                        ? 'bg-white text-slate-950 shadow-xs'
+                        : 'text-slate-500 hover:text-slate-900'
                     }`}
                   >
                     Giriş Yap
@@ -393,8 +393,8 @@ export function AuthPage({
                     onClick={() => switchMode('register')}
                     className={`h-9 rounded-md text-xs font-semibold transition cursor-pointer ${
                       mode === 'register'
-                        ? 'bg-[#2563EB] text-white'
-                        : 'text-zinc-400 hover:text-white'
+                        ? 'bg-white text-slate-950 shadow-xs'
+                        : 'text-slate-500 hover:text-slate-900'
                     }`}
                   >
                     Ücretsiz Kayıt Ol
@@ -405,13 +405,13 @@ export function AuthPage({
               {mode === 'forgot' ? (
                 <form onSubmit={handleForgot} className="space-y-4">
                   <div>
-                    <h2 className="text-2xl font-semibold text-white">Şifremi Unuttum</h2>
-                    <p className="text-sm text-zinc-400 mt-1">
+                    <h2 className="text-2xl font-bold text-slate-950">Şifremi Unuttum</h2>
+                    <p className="text-sm text-slate-500 mt-1">
                       Kayıtlı e-posta adresinizi girin, 6 haneli şifre sıfırlama kodu gönderelim.
                     </p>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Kayıtlı E-posta
                     </label>
                     <input
@@ -420,13 +420,13 @@ export function AuthPage({
                       value={forgotEmail}
                       onChange={(e) => setForgotEmail(e.target.value)}
                       placeholder="ad.soyad@sirketiniz.com"
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-[#151822] border border-white/[0.12] text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
+                      className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
                     />
                   </div>
                   <button
                     disabled={loading}
                     type="submit"
-                    className="w-full h-10 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-sm font-medium flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+                    className="w-full h-10 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
                   >
                     {loading ? 'Gönderiliyor...' : 'Sıfırlama Kodu Gönder'}
                     <ArrowRight className="w-4 h-4" />
@@ -434,7 +434,7 @@ export function AuthPage({
                   <button
                     type="button"
                     onClick={() => switchMode('login')}
-                    className="w-full text-center text-xs text-zinc-400 hover:text-white cursor-pointer"
+                    className="w-full text-center text-xs text-slate-500 hover:text-slate-900 cursor-pointer"
                   >
                     ← Giriş ekranına dön
                   </button>
@@ -442,32 +442,32 @@ export function AuthPage({
               ) : mode === 'login' ? (
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div>
-                    <h2 className="text-2xl font-semibold text-white">Hesabınıza giriş yapın</h2>
-                    <p className="text-sm text-zinc-400 mt-1">
+                    <h2 className="text-2xl font-bold text-slate-950">Hesabınıza giriş yapın</h2>
+                    <p className="text-sm text-slate-500 mt-1">
                       Şifre doğrulaması ardından e-postanıza tek kullanımlık kod gönderilir.
                     </p>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-300 mb-1">E-posta</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">E-posta</label>
                     <input
                       type="email"
                       required
                       value={loginForm.email}
                       onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
                       placeholder="ad.soyad@sirketiniz.com"
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-[#151822] border border-white/[0.12] text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
+                      className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
                     />
                   </div>
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-medium text-zinc-300">Şifre</label>
+                      <label className="block text-xs font-semibold text-slate-700">Şifre</label>
                       <button
                         type="button"
                         onClick={() => {
                           setForgotEmail(loginForm.email);
                           switchMode('forgot');
                         }}
-                        className="text-xs font-medium text-blue-400 hover:underline cursor-pointer"
+                        className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
                       >
                         Şifremi unuttum?
                       </button>
@@ -478,13 +478,13 @@ export function AuthPage({
                       value={loginForm.password}
                       onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
                       placeholder="••••••••"
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-[#151822] border border-white/[0.12] text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
+                      className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
                     />
                   </div>
                   <button
                     disabled={loading}
                     type="submit"
-                    className="w-full h-10 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-sm font-medium flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+                    className="w-full h-10 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
                   >
                     {loading ? 'Giriş yapılıyor...' : 'Giriş Yap'}
                     <ArrowRight className="w-4 h-4" />
@@ -493,17 +493,17 @@ export function AuthPage({
               ) : (
                 <form onSubmit={handleRegister} className="space-y-3.5">
                   <div>
-                    <h2 className="text-2xl font-semibold text-white">
+                    <h2 className="text-2xl font-bold text-slate-950">
                       {!hasUsers ? 'Kurucu Yönetici Hesabı Oluştur' : 'Yeni Hesap Oluştur'}
                     </h2>
-                    <p className="text-sm text-zinc-400 mt-1">
+                    <p className="text-sm text-slate-500 mt-1">
                       {!hasUsers
                         ? 'Sistemdeki ilk hesap olduğunuz için doğrulama sonrası otomatik Yönetici (Admin) yetkisi alırsınız.'
                         : 'E-posta kodu doğrulamasıyla hesabınızı oluşturun.'}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Ad Soyad *
                     </label>
                     <input
@@ -511,11 +511,11 @@ export function AuthPage({
                       value={regForm.full_name}
                       onChange={(e) => setRegForm({ ...regForm, full_name: e.target.value })}
                       placeholder="Örn: Ahmet Yılmaz"
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-[#151822] border border-white/[0.12] text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
+                      className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Şirket / Kurum Adı *
                     </label>
                     <input
@@ -523,11 +523,11 @@ export function AuthPage({
                       value={regForm.company_name}
                       onChange={(e) => setRegForm({ ...regForm, company_name: e.target.value })}
                       placeholder="Örn: Anadolu Lojistik A.Ş."
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-[#151822] border border-white/[0.12] text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
+                      className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       E-posta *
                     </label>
                     <input
@@ -536,11 +536,11 @@ export function AuthPage({
                       value={regForm.email}
                       onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
                       placeholder="ad.soyad@sirketiniz.com"
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-[#151822] border border-white/[0.12] text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
+                      className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-zinc-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Şifre *
                     </label>
                     <input
@@ -550,23 +550,23 @@ export function AuthPage({
                       value={regForm.password}
                       onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
                       placeholder="En az 6 karakter"
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-[#151822] border border-white/[0.12] text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
+                      className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
                     />
                   </div>
                   <button
                     disabled={loading}
                     type="submit"
-                    className="w-full h-10 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-sm font-medium flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+                    className="w-full h-10 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
                   >
                     {loading ? 'Hesap oluşturuluyor...' : 'Hesap Oluştur'}
                     <ArrowRight className="w-4 h-4" />
                   </button>
-                  <p className="text-[11px] text-center text-zinc-500 leading-relaxed">
+                  <p className="text-[11px] text-center text-slate-500 leading-relaxed">
                     Devam ederek{' '}
                     <button
                       type="button"
                       onClick={() => setLegalDoc('terms')}
-                      className="text-zinc-300 underline font-medium cursor-pointer"
+                      className="text-slate-800 underline font-semibold cursor-pointer"
                     >
                       Kullanım Koşulları
                     </button>{' '}
@@ -574,7 +574,7 @@ export function AuthPage({
                     <button
                       type="button"
                       onClick={() => setLegalDoc('kvkk')}
-                      className="text-zinc-300 underline font-medium cursor-pointer"
+                      className="text-slate-800 underline font-semibold cursor-pointer"
                     >
                       KVKK Aydınlatma Metni
                     </button>
@@ -584,12 +584,12 @@ export function AuthPage({
               )}
 
               {demoEnabled && (
-                <div className="pt-4 border-t border-white/[0.08] flex items-center justify-between text-xs">
-                  <span className="text-zinc-500">Kurulum yapmadan incelemek ister misiniz?</span>
+                <div className="pt-4 border-t border-slate-200 flex items-center justify-between text-xs">
+                  <span className="text-slate-500">Kurulum yapmadan incelemek ister misiniz?</span>
                   <button
                     disabled={loading}
                     onClick={() => quickDemo('admin')}
-                    className="font-semibold text-blue-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    className="font-semibold text-blue-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
                   >
                     Canlı Demo
                     <ArrowRight className="w-3 h-3" />
@@ -600,21 +600,21 @@ export function AuthPage({
           )}
         </div>
 
-        <div className="text-[11px] text-zinc-500 flex items-center justify-between">
+        <div className="text-[11px] text-slate-400 flex items-center justify-between">
           <span>© {new Date().getFullYear()} VarlıkPro</span>
           <span>6698 Sayılı KVKK Uyumlu</span>
         </div>
       </div>
 
-      {/* Right: Deep Slate Security Assurance Column */}
-      <div className="hidden lg:flex lg:col-span-5 bg-[#0B0D12] text-white p-12 flex-col justify-between">
-        <div className="inline-flex items-center gap-2 text-xs font-medium text-zinc-400">
-          <ShieldCheck className="w-4 h-4 text-blue-400" />
+      {/* Right: Deep Kolekto #0F1419 Security Assurance Column */}
+      <div className="hidden lg:flex lg:col-span-5 bg-[#0F1419] text-white p-12 flex-col justify-between">
+        <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-300">
+          <ShieldCheck className="w-4 h-4 text-[#059669]" />
           Kurumsal Güvenlik & Denetim Standardı
         </div>
 
         <div className="space-y-6">
-          <h3 className="text-3xl font-normal leading-tight text-white">
+          <h3 className="text-3xl font-bold leading-tight text-white">
             Envanterinizin tamamı her zaman güncel, izlenebilir ve denetime hazır.
           </h3>
 
@@ -635,19 +635,19 @@ export function AuthPage({
             ].map((item) => (
               <div
                 key={item.title}
-                className="p-4 rounded-xl bg-[#131620] border border-white/[0.08] flex items-start gap-3"
+                className="p-4 rounded-xl bg-slate-800/60 border border-slate-700/70 flex items-start gap-3"
               >
                 <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
                 <div>
-                  <div className="text-sm font-medium text-white">{item.title}</div>
-                  <div className="text-xs text-zinc-400 mt-0.5 leading-relaxed">{item.desc}</div>
+                  <div className="text-sm font-semibold text-white">{item.title}</div>
+                  <div className="text-xs text-slate-300 mt-0.5 leading-relaxed">{item.desc}</div>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="text-xs text-zinc-500">VarlıkPro Kurumsal Envanter Platformu</div>
+        <div className="text-xs text-slate-400">VarlıkPro Kurumsal Envanter Platformu</div>
       </div>
 
       <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />

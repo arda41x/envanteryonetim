@@ -146,7 +146,7 @@ export function CommandPalette({
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-blue-600 dark:text-blue-400">
+                          <span className="font-mono text-xs font-bold text-[#059669] dark:text-[#34D399]">
                             {a.code}
                           </span>
                           <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">

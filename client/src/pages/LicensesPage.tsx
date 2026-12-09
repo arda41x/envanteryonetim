@@ -95,7 +95,7 @@ export function LicensesPage({
         {isAdmin && (
           <button
             onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-500 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-[#059669] hover:bg-zinc-800 dark:hover:bg-[#047857] cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Yeni Lisans Ekle
@@ -105,13 +105,13 @@ export function LicensesPage({
 
       {/* KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-[#0D0E12] rounded-2xl p-4 border border-zinc-200/90 dark:border-white/[0.08]">
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl p-4 border border-zinc-200/90 dark:border-white/[0.08]">
           <div className="text-xs text-zinc-500">Yıllık Toplam Yazılım Maliyeti</div>
           <div className="text-2xl font-extrabold text-zinc-950 dark:text-white mt-1 tabular-nums">
             {formatTRY(totalAnnual)}
           </div>
         </div>
-        <div className="bg-white dark:bg-[#0D0E12] rounded-2xl p-4 border border-zinc-200/90 dark:border-white/[0.08]">
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl p-4 border border-zinc-200/90 dark:border-white/[0.08]">
           <div className="text-xs text-zinc-500">Toplam Koltuk Kullanımı</div>
           <div className="text-2xl font-extrabold text-blue-500 mt-1 tabular-nums">
             {usedSeats} / {totalSeats}
@@ -120,7 +120,7 @@ export function LicensesPage({
             </span>
           </div>
         </div>
-        <div className="bg-white dark:bg-[#0D0E12] rounded-2xl p-4 border border-zinc-200/90 dark:border-white/[0.08]">
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl p-4 border border-zinc-200/90 dark:border-white/[0.08]">
           <div className="text-xs text-zinc-500">Yenilemesi Yaklaşan (60 Gün)</div>
           <div className="text-2xl font-extrabold text-amber-500 mt-1 tabular-nums">
             {expiringSoon} Lisans
@@ -136,7 +136,7 @@ export function LicensesPage({
           return (
             <div
               key={lic.id}
-              className="bg-white dark:bg-[#0D0E12] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-5 flex flex-col justify-between gap-4"
+              className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-5 flex flex-col justify-between gap-4"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
@@ -250,7 +250,7 @@ export function LicensesPage({
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="Örn: GitHub Enterprise Cloud"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -262,7 +262,7 @@ export function LicensesPage({
                 value={form.vendor}
                 onChange={(e) => setForm({ ...form, vendor: e.target.value })}
                 placeholder="Microsoft, Adobe..."
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -272,7 +272,7 @@ export function LicensesPage({
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               >
                 <option>Verimlilik</option>
                 <option>Tasarım</option>
@@ -290,7 +290,7 @@ export function LicensesPage({
                 min="1"
                 value={form.seats_total}
                 onChange={(e) => setForm({ ...form, seats_total: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -302,7 +302,7 @@ export function LicensesPage({
                 min="0"
                 value={form.seats_used}
                 onChange={(e) => setForm({ ...form, seats_used: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -314,7 +314,7 @@ export function LicensesPage({
                 min="0"
                 value={form.annual_cost}
                 onChange={(e) => setForm({ ...form, annual_cost: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -326,7 +326,7 @@ export function LicensesPage({
                 required
                 value={form.renewal_date}
                 onChange={(e) => setForm({ ...form, renewal_date: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -336,7 +336,7 @@ export function LicensesPage({
               <input
                 value={form.license_key}
                 onChange={(e) => setForm({ ...form, license_key: e.target.value })}
-                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -346,7 +346,7 @@ export function LicensesPage({
               <input
                 value={form.owner_department}
                 onChange={(e) => setForm({ ...form, owner_department: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
           </div>

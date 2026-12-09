@@ -1,17 +1,26 @@
 import { useMemo, useState } from 'react';
 import {
   ArchiveX,
+  Armchair,
   ArrowUpDown,
+  Car,
   Download,
   Eye,
+  Laptop,
   LayoutGrid,
   List,
+  Monitor,
+  Package,
   Plus,
   QrCode,
+  RotateCcw,
   Search,
+  Server,
+  Smartphone,
   Trash2,
   Upload,
-  UserCheck
+  UserCheck,
+  Wrench
 } from 'lucide-react';
 import type { Asset, CompanySettings, Employee, Supplier } from '../types';
 import { api, formatTRY, getOrgLists } from '../api';
@@ -20,6 +29,60 @@ import { BulkQrPrintModal } from '../components/BulkQrPrintModal';
 import { ConfirmModal, Modal } from '../components/Modal';
 import { CsvImportModal } from '../components/CsvImportModal';
 import { useToast } from '../components/Toast';
+
+function AssetThumb({ asset, size = 'sm' }: { asset: Asset; size?: 'sm' | 'md' }) {
+  const url = asset.image_url || '';
+  const isRealPhoto = url && !url.endsWith('.svg');
+  const dim = size === 'md' ? 'w-11 h-11 rounded-xl' : 'w-9 h-9 rounded-lg';
+
+  if (isRealPhoto) {
+    return (
+      <img
+        src={url}
+        alt={asset.name}
+        className={`${dim} object-cover border border-zinc-200 dark:border-white/10 shrink-0 bg-zinc-950`}
+      />
+    );
+  }
+
+  const lower = `${asset.category} ${asset.name}`.toLowerCase();
+  let Icon = Package;
+  let tone = 'bg-blue-500/10 text-blue-500 border-blue-500/20';
+  if (lower.includes('araç') || lower.includes('megane') || lower.includes('clio')) {
+    Icon = Car;
+    tone = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+  } else if (lower.includes('monitör') || lower.includes('monitor') || lower.includes('ekran')) {
+    Icon = Monitor;
+    tone = 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20';
+  } else if (lower.includes('sunucu') || lower.includes('ups') || lower.includes('fortigate') || lower.includes('elektronik') || lower.includes('yazıcı') || lower.includes('projeksiyon')) {
+    Icon = Server;
+    tone = 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20';
+  } else if (lower.includes('mobil') || lower.includes('iphone') || lower.includes('ipad') || lower.includes('terminal')) {
+    Icon = Smartphone;
+    tone = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+  } else if (lower.includes('koltuk') || lower.includes('mobilya')) {
+    Icon = Armchair;
+    tone = 'bg-purple-500/10 text-purple-400 border-purple-500/20';
+  } else if (lower.includes('bilgisayar') || lower.includes('macbook') || lower.includes('thinkpad') || lower.includes('dell')) {
+    Icon = Laptop;
+    tone = 'bg-blue-500/10 text-blue-400 border-blue-500/20';
+  }
+
+  return (
+    <div className={`${dim} border flex items-center justify-center shrink-0 ${tone}`}>
+      <Icon className={size === 'md' ? 'w-5 h-5' : 'w-4 h-4'} />
+    </div>
+  );
+}
+
+function getWarrantyBadge(warrantyEnd?: string) {
+  if (!warrantyEnd) return { label: 'Belirtilmemiş', cls: 'text-zinc-500' };
+  const days = Math.ceil((new Date(warrantyEnd).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  if (Number.isNaN(days)) return { label: warrantyEnd, cls: 'text-zinc-400' };
+  if (days < 0) return { label: `Süresi Doldu (${warrantyEnd})`, cls: 'text-rose-400' };
+  if (days <= 30) return { label: `${days} gün kaldı`, cls: 'text-amber-400 font-semibold' };
+  return { label: warrantyEnd, cls: 'text-zinc-400' };
+}
 
 export function AssetsPage({
   assets,
@@ -42,7 +105,7 @@ export function AssetsPage({
 }) {
   const { notify } = useToast();
   const { branches: BRANCHES, categories: CATEGORIES } = getOrgLists(settings);
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [status, setStatus] = useState('all');
@@ -222,40 +285,77 @@ export function AssetsPage({
     }
   }
 
+  const scopedAssets = useMemo(
+    () => assets.filter((a) => selectedBranch === 'all' || a.branch === selectedBranch),
+    [assets, selectedBranch]
+  );
+
+  const summary = useMemo(() => {
+    let assigned = 0;
+    let available = 0;
+    let maintenance = 0;
+    let totalBook = 0;
+    for (const a of scopedAssets) {
+      if (a.status === 'assigned') assigned++;
+      else if (a.status === 'available') available++;
+      else if (a.status === 'maintenance' || a.status === 'lost') maintenance++;
+      totalBook += Number(a.depreciation?.bookValue ?? a.purchase_price ?? 0);
+    }
+    return { total: scopedAssets.length, assigned, available, maintenance, totalBook };
+  }, [scopedAssets]);
+
+  const hasActiveFilters =
+    Boolean(search.trim()) ||
+    category !== 'all' ||
+    status !== 'all' ||
+    assigneeFilter !== 'all' ||
+    warrantyFilter !== 'all';
+
+  function resetFilters() {
+    setSearch('');
+    setCategory('all');
+    setStatus('all');
+    setAssigneeFilter('all');
+    setWarrantyFilter('all');
+  }
+
   return (
     <div className="space-y-4">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-zinc-950 dark:text-zinc-50 tracking-tight">
             Demirbaş Kataloğu
           </h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Detay, amortisman, fotoğraf ve QR etiketi için herhangi bir varlığa tıklayın ({filtered.length} kayıt)
+            Seri no, zimmet, garanti ve amortisman kayıtlarını yönetin ({filtered.length} / {scopedAssets.length} varlık)
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
             <button
-              onClick={() => setViewMode('grid')}
-              title="Vitrin Görünümü"
-              className={`p-1.5 rounded-lg transition cursor-pointer ${
-                viewMode === 'grid'
-                  ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-xs'
-                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-            </button>
-            <button
               onClick={() => setViewMode('table')}
               title="Tablo Görünümü"
-              className={`p-1.5 rounded-lg transition cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
                 viewMode === 'table'
                   ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-xs'
                   : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
               }`}
             >
               <List className="w-3.5 h-3.5" />
+              Liste
+            </button>
+            <button
+              onClick={() => setViewMode('grid')}
+              title="Kompakt Kart Görünümü"
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-xs'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              Kart
             </button>
           </div>
           <button
@@ -267,7 +367,7 @@ export function AssetsPage({
             <QrCode className="w-3.5 h-3.5 text-blue-600 shrink-0" />
             {selectedIds.length > 0
               ? `QR Etiketleri (${selectedIds.length})`
-              : 'Tüm QR Etiketleri'}
+              : 'QR Baskı'}
           </button>
           <a
             href="/api/export/assets.csv"
@@ -282,13 +382,13 @@ export function AssetsPage({
               className="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-blue-500/50 transition cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-              CSV İçe Aktar
+              İçe Aktar
             </button>
           )}
           {isAdmin && (
             <button
               onClick={() => setAddOpen(true)}
-              className="whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-500 transition cursor-pointer"
+              className="whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-[#059669] hover:bg-zinc-800 dark:hover:bg-[#047857] transition cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               Yeni Demirbaş
@@ -297,22 +397,69 @@ export function AssetsPage({
         </div>
       </div>
 
+      {/* Quick KPI Filter Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          {
+            label: 'Toplam Varlık',
+            val: `${summary.total} Kayıt`,
+            sub: `Net Değer: ${formatTRY(summary.totalBook)}`,
+            filterStatus: 'all',
+            tone: 'border-zinc-200/90 dark:border-white/[0.08]'
+          },
+          {
+            label: 'Personelde Zimmetli',
+            val: `${summary.assigned} Adet`,
+            sub: 'Aktif kullanımda',
+            filterStatus: 'assigned',
+            tone: status === 'assigned' ? 'border-blue-500/60 bg-blue-500/5' : 'border-zinc-200/90 dark:border-white/[0.08]'
+          },
+          {
+            label: 'Depoda Müsait',
+            val: `${summary.available} Adet`,
+            sub: 'Zimmete hazır stok',
+            filterStatus: 'available',
+            tone: status === 'available' ? 'border-emerald-500/60 bg-emerald-500/5' : 'border-zinc-200/90 dark:border-white/[0.08]'
+          },
+          {
+            label: 'Serviste / İşlemde',
+            val: `${summary.maintenance} Adet`,
+            sub: 'Bakım veya inceleme',
+            filterStatus: 'maintenance',
+            tone: status === 'maintenance' ? 'border-amber-500/60 bg-amber-500/5' : 'border-zinc-200/90 dark:border-white/[0.08]'
+          }
+        ].map((card) => (
+          <button
+            key={card.label}
+            type="button"
+            onClick={() => setStatus(card.filterStatus === status ? 'all' : card.filterStatus)}
+            className={`text-left p-3.5 rounded-xl bg-white dark:bg-[#161C24] border hover:border-blue-500/40 transition cursor-pointer ${card.tone}`}
+          >
+            <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{card.label}</div>
+            <div className="text-lg font-extrabold text-zinc-950 dark:text-zinc-50 mt-0.5 tabular-nums">
+              {card.val}
+            </div>
+            <div className="text-[11px] text-zinc-400 mt-0.5 truncate">{card.sub}</div>
+          </button>
+        ))}
+      </div>
+
       {/* Filters */}
-      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 p-3.5 flex flex-col lg:flex-row gap-2.5 items-stretch lg:items-center">
+      <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-3 flex flex-col lg:flex-row gap-2.5 items-stretch lg:items-center">
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Kod, ürün, marka, seri no, fatura no veya personel ara..."
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-blue-500"
+            placeholder="Kod, ürün, marka, seri no, barkod, plaka veya personel ara..."
+            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-[#0F1419] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-blue-500"
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-700 dark:text-zinc-200"
+            className="px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0F1419] text-zinc-700 dark:text-zinc-200"
           >
             <option value="all">Tüm Kategoriler</option>
             {CATEGORIES.map((c) => (
@@ -324,7 +471,7 @@ export function AssetsPage({
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-700 dark:text-zinc-200"
+            className="px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0F1419] text-zinc-700 dark:text-zinc-200"
           >
             <option value="all">Tüm Durumlar</option>
             <option value="assigned">Zimmetli</option>
@@ -336,7 +483,7 @@ export function AssetsPage({
           <select
             value={assigneeFilter}
             onChange={(e) => setAssigneeFilter(e.target.value)}
-            className="px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-700 dark:text-zinc-200"
+            className="px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0F1419] text-zinc-700 dark:text-zinc-200"
           >
             <option value="all">Tüm Personeller</option>
             {employees.map((e) => (
@@ -350,12 +497,22 @@ export function AssetsPage({
             onChange={(e) =>
               setWarrantyFilter(e.target.value as 'all' | 'expiring30' | 'expired')
             }
-            className="px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-700 dark:text-zinc-200"
+            className="px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0F1419] text-zinc-700 dark:text-zinc-200"
           >
             <option value="all">Garanti: Tümü</option>
             <option value="expiring30">30 Gün İçinde Bitecek</option>
             <option value="expired">Garantisi Bitmiş</option>
           </select>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="px-2.5 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              Temizle
+            </button>
+          )}
         </div>
       </div>
 
@@ -381,72 +538,12 @@ export function AssetsPage({
         </div>
       )}
 
-      {/* GRID / VITRIN VIEW */}
-      {viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filtered.map((a) => (
-            <div
-              key={a.id}
-              onClick={() => onOpenAsset(a.id)}
-              className="group bg-white dark:bg-[#0D0E12] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] hover:border-blue-500/50 transition overflow-hidden cursor-pointer flex flex-col"
-            >
-              <div className="h-40 bg-[#0B0C10] relative overflow-hidden">
-                <img
-                  src={a.image_url || '/products/laptop.jpg'}
-                  alt={a.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                />
-                <div className="absolute top-3 left-3 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md border border-white/10 font-mono text-[10px] font-bold text-blue-400">
-                  {a.code}
-                </div>
-                <div className="absolute top-3 right-3">
-                  <AssetStatusBadge status={a.status} />
-                </div>
-              </div>
-              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                <div>
-                  <div className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400">
-                    {a.category} · {a.branch}
-                  </div>
-                  <h3 className="text-sm font-bold text-zinc-950 dark:text-white mt-0.5 line-clamp-1 group-hover:text-blue-500 transition">
-                    {a.name}
-                  </h3>
-                  <div className="text-[11px] text-zinc-500 font-mono mt-0.5 truncate">
-                    {a.brand} · SN: {a.serial_number}
-                  </div>
-                </div>
-                <div className="pt-3 border-t border-zinc-100 dark:border-white/[0.07] flex items-center justify-between gap-2 text-xs">
-                  <div className="min-w-0">
-                    {a.assigned_employee_name ? (
-                      <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400 truncate">
-                        <UserCheck className="w-3 h-3 shrink-0" />
-                        <span className="truncate">{a.assigned_employee_name}</span>
-                      </div>
-                    ) : (
-                      <span className="text-[11px] text-zinc-400 truncate block">{a.location}</span>
-                    )}
-                  </div>
-                  <div className="text-right shrink-0 tabular-nums">
-                    <div className="font-extrabold text-zinc-950 dark:text-zinc-100">
-                      {formatTRY(a.depreciation?.bookValue ?? a.purchase_price)}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-          {filtered.length === 0 && (
-            <div className="col-span-full py-12 text-center text-xs text-zinc-400">
-              Kriterlere uygun demirbaş kaydı bulunamadı.
-            </div>
-          )}
-        </div>
-      ) : (
-        /* TABLE VIEW */
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 overflow-hidden">
+      {/* TABLE VIEW (DEFAULT ENTERPRISE REGISTRY) OR COMPACT HORIZONTAL CARDS */}
+      {viewMode === 'table' ? (
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-zinc-50/90 dark:bg-zinc-950/60 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+              <thead className="bg-zinc-50/90 dark:bg-[#0F1419] border-b border-zinc-200 dark:border-white/[0.07] text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
                 <tr>
                   {isAdmin && (
                     <th className="px-3.5 py-3 w-9">
@@ -458,116 +555,201 @@ export function AssetsPage({
                       />
                     </th>
                   )}
-                  <th className="px-3.5 py-3">
+                  <th className="px-2.5 py-3">
                     <button
                       onClick={() => toggleSort('code')}
                       className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
                     >
-                      Varlık <ArrowUpDown className="w-3 h-3" />
+                      Demirbaş / Seri No <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th className="px-3.5 py-3">Şube / Zimmetli</th>
-                  <th className="px-3.5 py-3">Durum</th>
-                  <th className="px-3.5 py-3 text-right">
+                  <th className="px-2.5 py-3">Kategori & Şube</th>
+                  <th className="px-2.5 py-3 hidden lg:table-cell">Tedarikçi & Fatura</th>
+                  <th className="px-2.5 py-3">Zimmetli / Konum</th>
+                  <th className="px-2.5 py-3 hidden lg:table-cell">Garanti</th>
+                  <th className="px-2.5 py-3">Durum</th>
+                  <th className="px-2.5 py-3 text-right">
                     <button
                       onClick={() => toggleSort('purchase_price')}
                       className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
                     >
-                      Defter / Alım <ArrowUpDown className="w-3 h-3" />
+                      Net Değer <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th className="px-3.5 py-3 text-right">İşlem</th>
+                  <th className="px-2.5 py-3 text-right">İşlem</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-                {filtered.map((a) => (
-                  <tr
-                    key={a.id}
-                    onClick={() => onOpenAsset(a.id)}
-                    className="hover:bg-zinc-50/90 dark:hover:bg-zinc-800/40 transition cursor-pointer group"
-                  >
-                    {isAdmin && (
-                      <td className="px-3.5 py-3" onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.includes(a.id)}
-                          onChange={() => toggleSelect(a.id)}
-                          className="rounded border-zinc-300 dark:border-zinc-700 cursor-pointer"
-                        />
-                      </td>
-                    )}
-                    <td className="px-3.5 py-3 min-w-[240px]">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={a.image_url || '/products/laptop.jpg'}
-                          alt={a.name}
-                          className="w-10 h-10 rounded-lg object-cover border border-zinc-200 dark:border-zinc-800 shrink-0 bg-[#0B0C10]"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-blue-600 dark:text-blue-400">
-                              {a.code}
-                            </span>
-                            <span className="font-semibold text-zinc-950 dark:text-zinc-100 truncate">
-                              {a.name}
-                            </span>
-                          </div>
-                          <div className="text-[11px] text-zinc-500 font-mono">
-                            {a.brand} · {a.serial_number}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-3.5 py-3 min-w-[160px]">
-                      <div className="text-zinc-700 dark:text-zinc-300 font-medium">{a.branch}</div>
-                      {a.assigned_employee_name ? (
-                        <div className="inline-flex items-center gap-1 text-[11px] text-blue-600 dark:text-blue-400 font-medium mt-0.5">
-                          <UserCheck className="w-3 h-3" />
-                          {a.assigned_employee_name}
-                        </div>
-                      ) : (
-                        <div className="text-[11px] text-zinc-400 mt-0.5">{a.location}</div>
-                      )}
-                    </td>
-                    <td className="px-3.5 py-3 whitespace-nowrap">
-                      <AssetStatusBadge status={a.status} />
-                    </td>
-                    <td className="px-3.5 py-3 text-right whitespace-nowrap tabular-nums">
-                      <div className="font-bold text-zinc-900 dark:text-zinc-100">
-                        {formatTRY(a.depreciation?.bookValue ?? a.purchase_price)}
-                      </div>
-                      <div className="text-[10px] text-zinc-400">
-                        Alım: {formatTRY(a.purchase_price)}
-                      </div>
-                    </td>
-                    <td
-                      className="px-3.5 py-3 text-right whitespace-nowrap"
-                      onClick={(e) => e.stopPropagation()}
+              <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.05]">
+                {filtered.map((a) => {
+                  const warranty = getWarrantyBadge(a.warranty_end);
+                  return (
+                    <tr
+                      key={a.id}
+                      onClick={() => onOpenAsset(a.id)}
+                      className="hover:bg-zinc-50/90 dark:hover:bg-white/[0.025] transition cursor-pointer group"
                     >
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          onClick={() => onOpenAsset(a.id)}
-                          title="Detay & QR"
-                          className="p-1.5 rounded-lg text-zinc-400 hover:text-blue-500 hover:bg-blue-500/10 cursor-pointer"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-                        {isAdmin && (
-                          <button
-                            onClick={() => setDeleteTarget(a)}
-                            title="Sil"
-                            className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                      {isAdmin && (
+                        <td className="px-3.5 py-3" onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.includes(a.id)}
+                            onChange={() => toggleSelect(a.id)}
+                            className="rounded border-zinc-300 dark:border-zinc-700 cursor-pointer"
+                          />
+                        </td>
+                      )}
+                      <td className="px-2.5 py-3 min-w-[210px] max-w-[290px]">
+                        <div className="flex items-center gap-2.5">
+                          <AssetThumb asset={a} />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono text-[11px] font-bold text-[#059669] dark:text-[#34D399] shrink-0">
+                                {a.code}
+                              </span>
+                              <span className="font-semibold text-zinc-950 dark:text-zinc-100 truncate group-hover:text-blue-400 transition">
+                                {a.name}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-zinc-500 font-mono truncate mt-0.5">
+                              {a.brand} · SN: {a.serial_number}
+                              {a.tag_code ? ` · QR: ${a.tag_code}` : ''}
+                              {a.sim_or_plate ? ` · ${a.sim_or_plate}` : ''}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-2.5 py-3 whitespace-nowrap">
+                        <div className="text-zinc-800 dark:text-zinc-200 font-medium">{a.category}</div>
+                        <div className="text-[11px] text-zinc-500">{a.branch}</div>
+                      </td>
+                      <td className="px-2.5 py-3 whitespace-nowrap hidden lg:table-cell">
+                        <div className="text-zinc-800 dark:text-zinc-200 font-medium truncate max-w-[160px]">
+                          {a.supplier || 'Belirtilmedi'}
+                        </div>
+                        <div className="text-[11px] font-mono text-zinc-500">
+                          {a.invoice_no || '-'}
+                        </div>
+                      </td>
+                      <td className="px-2.5 py-3 min-w-[125px]">
+                        {a.assigned_employee_name ? (
+                          <div className="inline-flex items-center gap-1.5 text-xs text-[#059669] dark:text-[#34D399] font-semibold">
+                            <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                            <span>{a.assigned_employee_name}</span>
+                          </div>
+                        ) : (
+                          <div className="text-xs text-zinc-500 dark:text-zinc-400">{a.location}</div>
                         )}
-                      </div>
+                      </td>
+                      <td className="px-2.5 py-3 whitespace-nowrap text-[11px] hidden lg:table-cell">
+                        <span className={warranty.cls}>{warranty.label}</span>
+                      </td>
+                      <td className="px-2.5 py-3 whitespace-nowrap">
+                        <AssetStatusBadge status={a.status} />
+                      </td>
+                      <td className="px-2.5 py-3 text-right whitespace-nowrap tabular-nums">
+                        <div className="font-bold text-zinc-900 dark:text-zinc-100">
+                          {formatTRY(a.depreciation?.bookValue ?? a.purchase_price)}
+                        </div>
+                        <div className="text-[10px] text-zinc-500">
+                          Alım: {formatTRY(a.purchase_price)}
+                        </div>
+                      </td>
+                      <td
+                        className="px-2.5 py-3 text-right whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            onClick={() => onOpenAsset(a.id)}
+                            title="Detay & QR"
+                            className="p-1.5 rounded-lg text-zinc-400 hover:text-blue-500 hover:bg-blue-500/10 cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+                          {isAdmin && (
+                            <button
+                              onClick={() => setDeleteTarget(a)}
+                              title="Sil"
+                              className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={isAdmin ? 9 : 8} className="py-12 text-center text-xs text-zinc-500">
+                      Kriterlere uygun demirbaş kaydı bulunamadı.
                     </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </table>
           </div>
+        </div>
+      ) : (
+        /* COMPACT ENTERPRISE CARD VIEW (No giant stretched SVG banners) */
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+          {filtered.map((a) => {
+            const warranty = getWarrantyBadge(a.warranty_end);
+            return (
+              <div
+                key={a.id}
+                onClick={() => onOpenAsset(a.id)}
+                className="group bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] hover:border-blue-500/50 transition p-4 cursor-pointer flex flex-col justify-between gap-3.5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <AssetThumb asset={a} size="md" />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[11px] font-bold text-[#059669] dark:text-[#34D399]">
+                          {a.code}
+                        </span>
+                        <span className="text-[10px] text-zinc-500 truncate">{a.branch}</span>
+                      </div>
+                      <h3 className="text-sm font-bold text-zinc-950 dark:text-white mt-0.5 truncate group-hover:text-blue-400 transition">
+                        {a.name}
+                      </h3>
+                      <div className="text-[11px] text-zinc-500 font-mono truncate">
+                        {a.brand} · SN: {a.serial_number}
+                      </div>
+                    </div>
+                  </div>
+                  <AssetStatusBadge status={a.status} />
+                </div>
+
+                <div className="pt-3 border-t border-zinc-100 dark:border-white/[0.06] flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    {a.assigned_employee_name ? (
+                      <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#059669] dark:text-[#34D399] truncate">
+                        <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{a.assigned_employee_name}</span>
+                      </div>
+                    ) : (
+                      <span className="text-[11px] text-zinc-400 truncate block">{a.location}</span>
+                    )}
+                    <div className={`text-[10px] mt-0.5 ${warranty.cls}`}>Garanti: {warranty.label}</div>
+                  </div>
+                  <div className="text-right shrink-0 tabular-nums">
+                    <div className="font-extrabold text-zinc-950 dark:text-zinc-100">
+                      {formatTRY(a.depreciation?.bookValue ?? a.purchase_price)}
+                    </div>
+                    <div className="text-[10px] text-zinc-500">Alım: {formatTRY(a.purchase_price)}</div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          {filtered.length === 0 && (
+            <div className="col-span-full py-12 text-center text-xs text-zinc-400">
+              Kriterlere uygun demirbaş kaydı bulunamadı.
+            </div>
+          )}
         </div>
       )}
 
@@ -581,7 +763,7 @@ export function AssetsPage({
       >
         <form onSubmit={handleCreate} className="space-y-4">
           {/* Photo upload strip */}
-          <div className="flex items-center gap-4 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">
+          <div className="flex items-center gap-4 p-3.5 rounded-xl bg-zinc-50 dark:bg-[#0F1419] border border-zinc-200 dark:border-zinc-800">
             <img
               src={form.image_url || '/products/laptop.jpg'}
               alt="Önizleme"
@@ -617,7 +799,7 @@ export function AssetsPage({
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder='Örn: MacBook Pro 16" M4 Pro'
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -628,7 +810,7 @@ export function AssetsPage({
                 value={form.code}
                 onChange={(e) => setForm({ ...form, code: e.target.value })}
                 placeholder="Otomatik üretilir"
-                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -638,7 +820,7 @@ export function AssetsPage({
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -655,7 +837,7 @@ export function AssetsPage({
                 required
                 value={form.brand}
                 onChange={(e) => setForm({ ...form, brand: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -665,7 +847,7 @@ export function AssetsPage({
               <input
                 value={form.model}
                 onChange={(e) => setForm({ ...form, model: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -676,7 +858,7 @@ export function AssetsPage({
                 required
                 value={form.serial_number}
                 onChange={(e) => setForm({ ...form, serial_number: e.target.value })}
-                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -687,7 +869,7 @@ export function AssetsPage({
                 list="asset-suppliers-list"
                 value={form.supplier}
                 onChange={(e) => setForm({ ...form, supplier: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
               <datalist id="asset-suppliers-list">
                 {suppliers.map((s) => (
@@ -702,7 +884,7 @@ export function AssetsPage({
               <input
                 value={form.invoice_no}
                 onChange={(e) => setForm({ ...form, invoice_no: e.target.value })}
-                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -714,7 +896,7 @@ export function AssetsPage({
                 min="0"
                 value={form.purchase_price}
                 onChange={(e) => setForm({ ...form, purchase_price: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -724,7 +906,7 @@ export function AssetsPage({
               <select
                 value={form.branch}
                 onChange={(e) => setForm({ ...form, branch: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               >
                 {BRANCHES.map((b) => (
                   <option key={b} value={b}>
@@ -741,7 +923,7 @@ export function AssetsPage({
                 required
                 value={form.location}
                 onChange={(e) => setForm({ ...form, location: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -752,7 +934,7 @@ export function AssetsPage({
                 value={form.tag_code}
                 onChange={(e) => setForm({ ...form, tag_code: e.target.value })}
                 placeholder="Örn: NFC-88412"
-                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -763,7 +945,7 @@ export function AssetsPage({
                 value={form.sim_or_plate}
                 onChange={(e) => setForm({ ...form, sim_or_plate: e.target.value })}
                 placeholder="Örn: 0532 xxx xx xx veya 34 ABC 123"
-                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
           </div>
@@ -779,7 +961,7 @@ export function AssetsPage({
             <button
               disabled={saving}
               type="submit"
-              className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 cursor-pointer"
+              className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-[#059669] cursor-pointer"
             >
               {saving ? 'Kaydediliyor...' : 'Varlık Kartını Oluştur'}
             </button>

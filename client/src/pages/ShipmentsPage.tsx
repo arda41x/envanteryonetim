@@ -121,7 +121,7 @@ export function ShipmentsPage({
         {isAdmin && (
           <button
             onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-blue-600 hover:bg-zinc-800 dark:hover:bg-blue-500 transition cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-zinc-950 dark:bg-[#059669] hover:bg-zinc-800 dark:hover:bg-[#047857] transition cursor-pointer shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             Yeni Kargo / Sevkiyat
@@ -286,7 +286,7 @@ export function ShipmentsPage({
                 required
                 value={form.asset_id}
                 onChange={(e) => setForm({ ...form, asset_id: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               >
                 <option value="">Demirbaş seçiniz...</option>
                 {assets.map((a) => (
@@ -303,7 +303,7 @@ export function ShipmentsPage({
               <select
                 value={form.carrier}
                 onChange={(e) => setForm({ ...form, carrier: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               >
                 {CARRIERS.map((c) => (
                   <option key={c} value={c}>
@@ -320,7 +320,7 @@ export function ShipmentsPage({
                 value={form.tracking_no}
                 onChange={(e) => setForm({ ...form, tracking_no: e.target.value })}
                 placeholder="Örn: YK-94827163"
-                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -332,7 +332,7 @@ export function ShipmentsPage({
                 value={form.recipient_name}
                 onChange={(e) => setForm({ ...form, recipient_name: e.target.value })}
                 placeholder="Örn: Burak Aydın"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div>
@@ -342,7 +342,7 @@ export function ShipmentsPage({
               <select
                 value={form.destination_branch}
                 onChange={(e) => setForm({ ...form, destination_branch: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               >
                 {branches.map((b) => (
                   <option key={b} value={b}>
@@ -359,7 +359,7 @@ export function ShipmentsPage({
                 value={form.destination_address}
                 onChange={(e) => setForm({ ...form, destination_address: e.target.value })}
                 placeholder="Açık adres veya ofis kat/oda bilgisi"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
             <div className="col-span-2">
@@ -370,7 +370,7 @@ export function ShipmentsPage({
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 placeholder="Kutu içeriği, şarj cihazı vb."
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
           </div>
