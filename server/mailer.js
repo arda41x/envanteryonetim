@@ -104,4 +104,61 @@ async function sendOtpEmail({ to, code, purpose, fullName }) {
   );
 }
 
-module.exports = { sendOtpEmail, getMailMode };
+async function sendNotificationEmail({ to, subject, heading, bodyLines = [], fullName = '' }) {
+  try {
+    const cleanTo = String(to || '').trim();
+    if (!cleanTo || !cleanTo.includes('@') || cleanTo.endsWith('@varlikpro.com.tr')) {
+      return { delivered: false, skipped: true };
+    }
+    const mode = getMailMode();
+    if (mode !== 'smtp' && mode !== 'resend') {
+      return { delivered: false, skipped: true };
+    }
+
+    const html = `
+      <div style="font-family:Inter,Arial,sans-serif;background:#f4f4f5;padding:28px 16px;">
+        <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:14px;border:1px solid #e4e4e7;overflow:hidden;">
+          <div style="background:#0F1419;padding:18px 22px;color:#ffffff;">
+            <div style="font-size:15px;font-weight:700;">VarlıkPro Kurumsal Bildirim</div>
+          </div>
+          <div style="padding:22px;color:#18181b;font-size:13px;line-height:1.6;">
+            ${fullName ? `<p style="margin:0 0 10px;">Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>` : ''}
+            <div style="font-size:15px;font-weight:700;color:#059669;margin-bottom:10px;">${escapeHtml(heading)}</div>
+            ${bodyLines.map((l) => `<p style="margin:0 0 8px;color:#3f3f46;">${escapeHtml(l)}</p>`).join('')}
+            <hr style="border:none;border-top:1px solid #e4e4e7;margin:18px 0 12px;"/>
+            <p style="margin:0;color:#71717a;font-size:11px;">Bu e-posta VarlıkPro otomatik bildirim sistemi tarafından gönderilmiştir.</p>
+          </div>
+        </div>
+      </div>
+    `;
+
+    if (mode === 'smtp') {
+      const host = process.env.SMTP_HOST || 'smtp.gmail.com';
+      const port = Number(process.env.SMTP_PORT || 465);
+      const secure = process.env.SMTP_SECURE !== undefined ? String(process.env.SMTP_SECURE) === 'true' : port === 465;
+      const cleanPass = String(process.env.SMTP_PASS).replace(/\s+/g, '');
+      const from = process.env.MAIL_FROM || `VarlıkPro Bildirim <${process.env.SMTP_USER}>`;
+      const transporter = nodemailer.createTransport({
+        host,
+        port,
+        secure,
+        auth: { user: process.env.SMTP_USER.trim(), pass: cleanPass }
+      });
+      await transporter.sendMail({ from, to: cleanTo, subject, text: `${heading}\n${bodyLines.join('\n')}`, html });
+      return { delivered: true, mode: 'smtp' };
+    }
+
+    const from = process.env.MAIL_FROM || 'VarlıkPro <onboarding@resend.dev>';
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [cleanTo], subject, html })
+    });
+    return { delivered: true, mode: 'resend' };
+  } catch (err) {
+    console.warn('Bildirim e-postası gönderilemedi:', err?.message || err);
+    return { delivered: false, error: err?.message };
+  }
+}
+
+module.exports = { sendOtpEmail, sendNotificationEmail, getMailMode };

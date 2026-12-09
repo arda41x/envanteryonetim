@@ -51,6 +51,7 @@ import type {
 } from './types';
 import { LandingPage } from './pages/LandingPage';
 import { ModuleDetailPage } from './pages/ModuleDetailPage';
+import { PublicAssetPage } from './pages/PublicAssetPage';
 import { AuthPage } from './pages/AuthPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { Dashboard } from './pages/Dashboard';
@@ -99,6 +100,7 @@ const PATH_TO_TAB: Record<string, string> = Object.fromEntries(
 type RouteState =
   | { surface: 'landing' }
   | { surface: 'module'; slug: string }
+  | { surface: 'public_asset'; code: string }
   | { surface: 'auth'; mode: 'login' | 'register' | 'forgot' }
   | { surface: 'app'; tab: string }
   | { surface: '404'; path: string };
@@ -108,6 +110,9 @@ function parseLocation(pathname: string): RouteState {
   if (clean === '/') return { surface: 'landing' };
   if (clean.startsWith('/moduller/')) {
     return { surface: 'module', slug: clean.slice('/moduller/'.length) };
+  }
+  if (clean.startsWith('/varlik/')) {
+    return { surface: 'public_asset', code: decodeURIComponent(clean.slice('/varlik/'.length)) };
   }
   if (clean === '/giris') return { surface: 'auth', mode: 'login' };
   if (clean === '/kayit') return { surface: 'auth', mode: 'register' };
@@ -426,6 +431,21 @@ export default function App() {
           navigatePath(`/moduller/${slug}`);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
+        onGoHome={() => {
+          navigatePath('/');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onGoAuth={(mode) => navigatePath(mode === 'register' ? '/kayit' : '/giris')}
+        onEnterDemo={enterLiveDemo}
+      />
+    );
+  }
+
+  if (route.surface === 'public_asset') {
+    return (
+      <PublicAssetPage
+        code={route.code}
+        demoEnabled={publicConfig.demoEnabled}
         onGoHome={() => {
           navigatePath('/');
           window.scrollTo({ top: 0, behavior: 'smooth' });

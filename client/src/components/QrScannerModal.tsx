@@ -88,7 +88,9 @@ export function QrScannerModal({
       const parsed = JSON.parse(code);
       if (parsed?.code) code = String(parsed.code);
     } catch {
-      // plain code or serial
+      if (code.includes('/varlik/')) {
+        code = decodeURIComponent(code.split('/varlik/').pop()?.split(/[?#]/)[0] || code);
+      }
     }
     setLookingUp(true);
     try {

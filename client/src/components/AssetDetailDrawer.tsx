@@ -99,12 +99,7 @@ export function AssetDetailDrawer({
           location: res.location,
           note: ''
         });
-        const qrPayload = JSON.stringify({
-          code: res.code,
-          name: res.name,
-          serial: res.serial_number,
-          branch: res.branch
-        });
+        const qrPayload = `${window.location.origin}/varlik/${encodeURIComponent(res.code)}`;
         QRCode.toDataURL(qrPayload, { width: 220, margin: 1 }).then((url) => {
           if (!cancelled) setQrUrl(url);
         });

@@ -29,6 +29,7 @@ import {
 import { api } from '../api';
 import { useToast } from '../components/Toast';
 import { Navbar } from '../components/Navbar';
+import { useLang } from '../i18n';
 import { LegalModal, type LegalDocType } from '../components/LegalModal';
 
 type HeroTab = 'overview' | 'assets' | 'assignments' | 'inventory' | 'audits' | 'reports';
@@ -377,6 +378,8 @@ export function LandingPage({
   onEnterDemo: () => void;
   onOpenModule?: (slug: string) => void;
 }) {
+  const { lang } = useLang();
+  const isEn = lang === 'en';
   const { notify } = useToast();
   const [legalDoc, setLegalDoc] = useState<LegalDocType>(null);
   const [heroTab, setHeroTab] = useState<HeroTab>('overview');
@@ -437,14 +440,15 @@ export function LandingPage({
           {/* Left ~40% */}
           <div className="lg:col-span-5 space-y-5">
             <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669]">
-              KURUMSAL ENVANTER VE DEMİRBAŞ PLATFORMU
+              {isEn ? 'ENTERPRISE ASSET & INVENTORY PLATFORM' : 'KURUMSAL ENVANTER VE DEMİRBAŞ PLATFORMU'}
             </div>
             <h1 className="font-display text-4xl sm:text-[52px] font-normal tracking-tight leading-[1.06] text-zinc-950">
-              Şirket varlıklarınızı tek ekrandan yönetin.
+              {isEn ? 'Manage all company assets from one screen.' : 'Şirket varlıklarınızı tek ekrandan yönetin.'}
             </h1>
             <p className="text-sm sm:text-base text-zinc-600 leading-relaxed">
-              Demirbaş, zimmet tutanağı, QR fiziksel sayım, sarf stok ve VUK amortisman süreçleri
-              tek platformda.
+              {isEn
+                ? 'Fixed assets, custody receipts, QR physical audits, consumables, and depreciation tracking in one unified platform.'
+                : 'Demirbaş, zimmet tutanağı, QR fiziksel sayım, sarf stok ve VUK amortisman süreçleri tek platformda.'}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -454,27 +458,27 @@ export function LandingPage({
                 className="px-5 py-3 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition shadow-xs cursor-pointer"
               >
                 <Calendar className="w-4 h-4" />
-                <span>Demo Talep Edin</span>
+                <span>{isEn ? 'Request Demo' : 'Demo Talep Edin'}</span>
               </button>
               <button
                 type="button"
                 onClick={demoEnabled ? onEnterDemo : () => document.getElementById('modules')?.scrollIntoView({ behavior: 'smooth' })}
                 className="px-5 py-3 rounded-lg bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-300 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
               >
-                <span>{demoEnabled ? 'Canlı Sistemi Aç' : 'Modülleri İnceleyin'}</span>
+                <span>{demoEnabled ? (isEn ? 'Open Live System' : 'Canlı Sistemi Aç') : (isEn ? 'Explore Modules' : 'Modülleri İnceleyin')}</span>
                 <ArrowRight className="w-4 h-4 text-[#059669]" />
               </button>
             </div>
 
             <div className="pt-1 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-zinc-600">
               <span className="inline-flex items-center gap-1.5">
-                <Check className="w-4 h-4 text-[#059669]" /> 2FA e-posta doğrulamalı giriş
+                <Check className="w-4 h-4 text-[#059669]" /> {isEn ? '2FA email OTP sign-in' : '2FA e-posta doğrulamalı giriş'}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Check className="w-4 h-4 text-[#059669]" /> PDF zimmet & 24’lü QR baskı
+                <Check className="w-4 h-4 text-[#059669]" /> {isEn ? 'PDF custody & 24-up QR print' : 'PDF zimmet & 24’lü QR baskı'}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Check className="w-4 h-4 text-[#059669]" /> Kalıcı bulut veritabanı
+                <Check className="w-4 h-4 text-[#059669]" /> {isEn ? 'Persistent cloud database' : 'Kalıcı bulut veritabanı'}
               </span>
             </div>
           </div>
@@ -692,10 +696,12 @@ export function LandingPage({
         <div className="max-w-7xl mx-auto">
           <div className="max-w-3xl mb-10 space-y-2">
             <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#34D399]">
-              NE SUNUYORUZ
+              {isEn ? 'WHAT WE OFFER' : 'NE SUNUYORUZ'}
             </div>
             <h2 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-white">
-              Zamanınızı İş Takip Etmeye Değil, Katma Değerli Çıktılara Ayırın.
+              {isEn
+                ? 'Focus on high-value outcomes instead of manual tracking.'
+                : 'Zamanınızı İş Takip Etmeye Değil, Katma Değerli Çıktılara Ayırın.'}
             </h2>
           </div>
 
@@ -732,10 +738,12 @@ export function LandingPage({
         <div className="max-w-7xl mx-auto">
           <div className="max-w-3xl mb-10 space-y-2">
             <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669]">
-              MODÜLLER
+              {isEn ? 'MODULES' : 'MODÜLLER'}
             </div>
             <h2 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-zinc-950">
-              Tüm süreçlerinizi modüler bir yapıda tek platformda yönetin.
+              {isEn
+                ? 'Manage all processes in one modular platform.'
+                : 'Tüm süreçlerinizi modüler bir yapıda tek platformda yönetin.'}
             </h2>
           </div>
 

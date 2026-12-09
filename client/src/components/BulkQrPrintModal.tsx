@@ -25,12 +25,7 @@ export function BulkQrPrintModal({
 
     Promise.all(
       assets.map(async (a) => {
-        const payload = JSON.stringify({
-          code: a.code,
-          name: a.name,
-          serial: a.serial_number,
-          branch: a.branch
-        });
+        const payload = `${window.location.origin}/varlik/${encodeURIComponent(a.code)}`;
         const url = await QRCode.toDataURL(payload, { width: 120, margin: 1 });
         return [a.id, url] as const;
       })

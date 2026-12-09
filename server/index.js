@@ -14,7 +14,7 @@ const {
   verifyPassword,
   defaultImageForCategory
 } = require('./db');
-const { sendOtpEmail, getMailMode } = require('./mailer');
+const { sendOtpEmail, sendNotificationEmail, getMailMode } = require('./mailer');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -297,6 +297,29 @@ app.get('/api/public-config', async (req, res) => {
     companyName: s.company_name || 'VarlıkPro',
     companyLogoUrl: s.company_logo_url || '',
     hasUsers: userCount > 0
+  });
+});
+
+// Public QR asset lookup (safe non-sensitive fields only)
+app.get('/api/public/asset/:code', async (req, res) => {
+  const code = decodeURIComponent(String(req.params.code || '')).trim();
+  if (!code) return res.status(400).json({ error: 'Geçersiz demirbaş kodu.' });
+  const row = await db
+    .prepare(
+      `SELECT a.code, a.name, a.category, a.brand, a.model, a.serial_number, a.tag_code,
+              a.branch, a.location, a.status, a.warranty_end, e.full_name AS assigned_employee_name
+       FROM assets a
+       LEFT JOIN employees e ON e.id = a.assigned_employee_id
+       WHERE UPPER(a.code) = UPPER(?) OR UPPER(a.tag_code) = UPPER(?)
+       LIMIT 1`
+    )
+    .get(code, code);
+  if (!row) return res.status(404).json({ error: 'Bu QR koduna ait bir demirbaş bulunamadı.' });
+  const s = await getSettingsMap();
+  res.json({
+    ...row,
+    company_name: s.company_name || 'VarlıkPro Kurumsal A.Ş.',
+    company_logo_url: s.company_logo_url || ''
   });
 });
 
@@ -1207,6 +1230,17 @@ app.post('/api/assignments', requireAdmin, async (req, res) => {
 
   await db.prepare("UPDATE assets SET status = 'assigned', assigned_employee_id = ? WHERE id = ?").run(employee_id, asset_id);
   await logActivity('assign', asset.code, `${asset.name} -> ${employee.full_name} (${employee.department}) adına zimmetlendi`, await getActor(req), asset.id);
+  sendNotificationEmail({
+    to: employee.email,
+    fullName: employee.full_name,
+    subject: `VarlıkPro · Yeni Zimmet Bildirimi (${asset.code})`,
+    heading: `Size yeni bir demirbaş zimmetlendi: ${asset.name}`,
+    bodyLines: [
+      `Demirbaş Kodu: ${asset.code} · Seri No: ${asset.serial_number}`,
+      `Şube / Departman: ${asset.branch} · ${employee.department}`,
+      `Teslim Tarihi: ${date}`
+    ]
+  });
   res.status(201).json({ id: info.lastInsertRowid });
 });
 
@@ -1707,6 +1741,16 @@ app.post('/api/requests/:id/decide', requireAdmin, async (req, res) => {
 
   const verb = status === 'approved' ? 'onaylandı' : 'reddedildi';
   await logActivity('request', `TLP-${id}`, `${existing.title} (${existing.requester_name}) talebi ${verb}`, await getActor(req), existing.asset_id || null);
+  sendNotificationEmail({
+    to: existing.requester_email,
+    fullName: existing.requester_name,
+    subject: `VarlıkPro · Talebiniz ${status === 'approved' ? 'Onaylandı' : 'Reddedildi'} (TLP-${id})`,
+    heading: `"${existing.title}" talebiniz ${verb}`,
+    bodyLines: [
+      `Departman: ${existing.department} · Miktar: ${existing.quantity}`,
+      manager_note ? `Yönetici Notu: ${manager_note}` : 'Panelden talep detaylarını inceleyebilirsiniz.'
+    ]
+  });
   res.json(await db.prepare('SELECT * FROM requests WHERE id = ?').get(id));
 });
 
