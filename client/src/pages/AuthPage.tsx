@@ -265,7 +265,7 @@ export function AuthPage({
           </button>
 
           <button onClick={onBack} className="flex items-center gap-2 cursor-pointer">
-            <span className="w-7 h-7 rounded-lg bg-[#059669] text-white flex items-center justify-center font-bold text-sm">
+            <span className="w-7 h-7 rounded-lg bg-white text-zinc-950 border border-zinc-200 flex items-center justify-center font-extrabold text-sm shadow-xs">
               V
             </span>
             <span className="font-display font-extrabold text-base text-[#059669]">varlıkpro</span>

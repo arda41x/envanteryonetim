@@ -277,6 +277,15 @@ export default function App() {
     }
   }, [darkMode]);
 
+  useEffect(() => {
+    const onThemeSync = (e: Event) => {
+      const next = Boolean((e as CustomEvent<boolean>).detail);
+      setDarkMode(next);
+    };
+    window.addEventListener('vp-theme-change', onThemeSync);
+    return () => window.removeEventListener('vp-theme-change', onThemeSync);
+  }, []);
+
   // Restore saved session on load/refresh
   useEffect(() => {
     if (!getAuthToken()) {
@@ -536,7 +545,7 @@ export default function App() {
           }}
           className="flex items-center gap-2.5 text-left cursor-pointer"
         >
-          <span className="w-8 h-8 rounded-lg bg-blue-600 text-white font-display font-bold text-sm flex items-center justify-center">
+          <span className="w-8 h-8 rounded-lg bg-white text-zinc-950 border border-zinc-200 font-display font-extrabold text-sm flex items-center justify-center shadow-xs">
             V
           </span>
           <div>
@@ -591,17 +600,17 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F9] dark:bg-[#0F1419] flex">
-      {/* Left Slim Dark Icon Rail (Exact Match to Kolekto Hero App Showcase) */}
-      <aside className="hidden lg:flex w-[64px] shrink-0 sticky top-0 h-screen bg-[#0A0E12] border-r border-white/10 flex-col items-center justify-between py-3.5 no-print z-40">
+      {/* Left Slim Icon Rail (Light Mode + Kolekto Dark) */}
+      <aside className="hidden lg:flex w-[64px] shrink-0 sticky top-0 h-screen bg-white dark:bg-[#0A0E12] border-r border-zinc-200 dark:border-white/10 flex-col items-center justify-between py-3.5 no-print z-40">
         <div className="flex flex-col items-center gap-3 w-full px-2">
           <button
             onClick={() => navigatePath('/')}
             title="Ana Sayfaya Dön"
-            className="w-9 h-9 rounded-lg bg-[#059669] hover:bg-[#047857] text-white font-display font-extrabold text-sm flex items-center justify-center shadow-xs transition cursor-pointer"
+            className="w-9 h-9 rounded-lg bg-white hover:bg-zinc-100 text-zinc-950 border border-zinc-200 font-display font-extrabold text-sm flex items-center justify-center shadow-xs transition cursor-pointer"
           >
             V
           </button>
-          <div className="w-6 border-t border-white/10 my-0.5" />
+          <div className="w-6 border-t border-zinc-200 dark:border-white/10 my-0.5" />
           <nav className="flex flex-col items-center gap-1.5 w-full">
             {visiblePillars.map((pillar) => {
               const PIcon = pillar.icon;
@@ -615,8 +624,8 @@ export default function App() {
                   onClick={() => navigateTab(pillar.items[0].id)}
                   className={`relative w-10 h-10 rounded-xl flex items-center justify-center border transition cursor-pointer ${
                     isActivePillar
-                      ? 'bg-[#059669]/25 text-[#34D399] border-[#059669]/40'
-                      : 'border-transparent text-zinc-400 hover:text-white hover:bg-white/[0.06]'
+                      ? 'bg-[#ECFDF5] dark:bg-[#059669]/25 text-[#059669] dark:text-[#34D399] border-emerald-200 dark:border-[#059669]/40'
+                      : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06]'
                   }`}
                 >
                   <PIcon className="w-4 h-4" />
@@ -633,7 +642,7 @@ export default function App() {
           type="button"
           onClick={() => setProfileOpen(true)}
           title={`${user.full_name} · Profil`}
-          className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200 text-xs font-bold flex items-center justify-center transition cursor-pointer"
+          className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-white/10 hover:bg-zinc-200 dark:hover:bg-white/20 text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center justify-center transition cursor-pointer"
         >
           {userInitials}
         </button>
@@ -657,23 +666,23 @@ export default function App() {
 
       {/* Right Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* TIER 1: Unified Kolekto #0F1419 Top Bar */}
-        <header className="bg-[#0F1419] text-white border-b border-white/10 sticky top-0 z-30 no-print">
+        {/* TIER 1: Unified Kolekto Top Bar (Light + Dark) */}
+        <header className="bg-white/95 dark:bg-[#0F1419] text-zinc-900 dark:text-white border-b border-zinc-200 dark:border-white/10 sticky top-0 z-30 no-print">
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 onClick={() => setMobileMenu(true)}
-                className="lg:hidden p-1.5 rounded-lg text-zinc-300 hover:bg-white/10 cursor-pointer"
+                className="lg:hidden p-1.5 rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10 cursor-pointer"
                 aria-label="Menü"
               >
                 <Menu className="w-5 h-5" />
               </button>
 
               <div className="flex items-center gap-2.5 shrink-0">
-                <span className="font-display font-bold text-sm text-white whitespace-nowrap">
+                <span className="font-display font-bold text-sm text-zinc-950 dark:text-white whitespace-nowrap">
                   {activePillar.label}
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold shrink-0">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-[#059669] dark:text-emerald-300 font-semibold shrink-0">
                   Canlı
                 </span>
               </div>
@@ -692,7 +701,7 @@ export default function App() {
                       className={`px-2.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
                         isActivePillar
                           ? 'bg-[#059669] text-white shadow-xs'
-                          : 'text-zinc-300 hover:text-white hover:bg-white/10'
+                          : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10'
                       }`}
                     >
                     <PIcon className="w-3.5 h-3.5 shrink-0" />
@@ -718,13 +727,13 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setBranchMenuOpen((v) => !v)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-slate-200 whitespace-nowrap transition cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/80 hover:bg-zinc-100 dark:hover:bg-slate-800 text-zinc-700 dark:text-slate-200 whitespace-nowrap transition cursor-pointer"
               >
-                <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <Building2 className="w-3.5 h-3.5 text-zinc-500 dark:text-slate-400 shrink-0" />
                 <span className="text-xs font-medium">
                   {selectedBranch === 'all' ? `Tüm Şubeler (${orgBranches.length})` : selectedBranch}
                 </span>
-                <ChevronsUpDown className="w-3 h-3 text-slate-400 shrink-0" />
+                <ChevronsUpDown className="w-3 h-3 text-zinc-400 dark:text-slate-400 shrink-0" />
               </button>
 
               {branchMenuOpen && (
@@ -786,30 +795,30 @@ export default function App() {
 
             <button
               onClick={() => setQrOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:border-blue-500/60 text-xs font-medium text-slate-200 whitespace-nowrap transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/80 hover:border-[#059669]/60 text-xs font-medium text-zinc-700 dark:text-slate-200 whitespace-nowrap transition cursor-pointer"
             >
-              <QrCode className="w-3.5 h-3.5 text-[#34D399]" />
+              <QrCode className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
               <span className="hidden xl:inline">QR Tara</span>
             </button>
 
             <button
               onClick={() => setCmdOpen(true)}
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/80 text-xs text-slate-300 hover:border-slate-500 whitespace-nowrap transition cursor-pointer"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/80 text-xs text-zinc-600 dark:text-slate-300 hover:border-zinc-300 dark:hover:border-slate-500 whitespace-nowrap transition cursor-pointer"
             >
               <Search className="w-3.5 h-3.5" />
               <span className="hidden 2xl:inline">Hızlı ara...</span>
-              <kbd className="text-[10px] font-mono text-slate-400">Ctrl K</kbd>
+              <kbd className="text-[10px] font-mono text-zinc-400 dark:text-slate-400">Ctrl K</kbd>
             </button>
 
             <div className="relative" ref={notifRef}>
               <button
                 onClick={() => setNotifOpen((v) => !v)}
                 aria-label="Bildirimler"
-                className="relative p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+                className="relative p-2 rounded-lg text-zinc-600 dark:text-slate-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <Bell className="w-4 h-4" />
                 {notifications.length > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#0F172A]" />
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#0F172A]" />
                 )}
               </button>
 
@@ -861,7 +870,7 @@ export default function App() {
             <button
               onClick={() => setDarkMode((d) => !d)}
               aria-label="Tema Değiştir"
-              className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              className="p-2 rounded-lg text-zinc-600 dark:text-slate-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-slate-800 transition cursor-pointer"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -870,7 +879,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setUserMenuOpen((v) => !v)}
-                className="flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-800 transition cursor-pointer"
+                className="flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-lg border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/80 hover:bg-zinc-100 dark:hover:bg-slate-800 transition cursor-pointer"
                 title="Hesap Menüsü"
               >
                 <span className="w-6 h-6 rounded-md bg-[#059669] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
@@ -986,6 +995,7 @@ export default function App() {
                 data={dashboard}
                 selectedBranch={selectedBranch}
                 employeeCount={employees.length}
+                assets={assets}
                 assignments={assignments}
                 requests={requests}
                 shipments={shipments}
@@ -993,6 +1003,8 @@ export default function App() {
                 isAdmin={isAdmin}
                 onNavigate={navigateTab}
                 onOpenAsset={setDetailAssetId}
+                onOpenQr={() => setQrOpen(true)}
+                onOpenCmd={() => setCmdOpen(true)}
               />
             )}
             {activeTab === 'assets' && (
@@ -1099,7 +1111,7 @@ export default function App() {
             )}
           </div>
         </main>
-        <footer className="border-t border-white/10 bg-[#0F1419] text-zinc-300 px-4 sm:px-6 py-3 text-[11px] no-print">
+        <footer className="border-t border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0F1419] text-zinc-500 dark:text-zinc-300 px-4 sm:px-6 py-3 text-[11px] no-print">
           <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
             <span>
               varlıkpro · {assets.length} Demirbaş · {employees.length} Personel · {shipments.filter((s) => s.status === 'in_transit').length} Yoldaki Kargo
@@ -1108,14 +1120,14 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigatePath('/')}
-                className="text-zinc-400 hover:text-white font-medium cursor-pointer"
+                className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white font-medium cursor-pointer"
               >
                 Ana Sayfa
               </button>
               <button
                 type="button"
                 onClick={() => navigatePath('/moduller/envanter-yonetimi')}
-                className="text-zinc-400 hover:text-white font-medium cursor-pointer"
+                className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white font-medium cursor-pointer"
               >
                 Modül Rehberi
               </button>
@@ -1123,7 +1135,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => navigateTab('settings')}
-                  className="text-[#34D399] hover:underline font-semibold cursor-pointer"
+                  className="text-[#059669] dark:text-[#34D399] hover:underline font-semibold cursor-pointer"
                 >
                   Sistem Ayarları & JSON Yedek
                 </button>

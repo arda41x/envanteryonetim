@@ -284,7 +284,7 @@ app.post('/api/auth/resend-otp', async (req, res) => {
 });
 
 async function isDemoEnabled() {
-  if (process.env.DISABLE_DEMO === 'true') return false;
+  if (process.env.DISABLE_DEMO === 'true' || process.env.RENDER === 'true') return false;
   const s = await getSettingsMap();
   return s.demo_enabled !== 'false';
 }

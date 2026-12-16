@@ -425,27 +425,24 @@ export function LandingPage({
   const activeFaqGroup = FAQ_GROUPS.find((g) => g.id === faqGroupId) || FAQ_GROUPS[0];
 
   return (
-    <div className="min-h-screen bg-white text-zinc-900">
+    <div className="min-h-screen bg-white dark:bg-[#0F1419] text-zinc-900 dark:text-zinc-100">
       <Navbar demoEnabled={demoEnabled} onGoAuth={onGoAuth} onEnterDemo={onEnterDemo} />
 
       {/* 1. KOLEKTO PASTEL HERO (40% Left Copy + 60% Rich Dark App Showcase + Reference Logos) */}
       <section
         id="hero"
-        className="pt-12 pb-10 px-5 sm:px-8 border-b border-zinc-200/80"
-        style={{
-          background: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 52%, #F0F9FF 100%)'
-        }}
+        className="pt-12 pb-10 px-5 sm:px-8 border-b border-zinc-200/80 dark:border-white/10 bg-gradient-to-br from-[#ECFDF5] via-white to-[#F0F9FF] dark:from-[#0F1419] dark:via-[#0F1419] dark:to-[#131C22]"
       >
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left ~40% */}
           <div className="lg:col-span-5 space-y-5">
-            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669]">
+            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669] dark:text-[#34D399]">
               {isEn ? 'ENTERPRISE ASSET & INVENTORY PLATFORM' : 'KURUMSAL ENVANTER VE DEMİRBAŞ PLATFORMU'}
             </div>
-            <h1 className="font-display text-4xl sm:text-[52px] font-normal tracking-tight leading-[1.06] text-zinc-950">
+            <h1 className="font-display text-4xl sm:text-[52px] font-normal tracking-tight leading-[1.06] text-zinc-950 dark:text-white">
               {isEn ? 'Manage all company assets from one screen.' : 'Şirket varlıklarınızı tek ekrandan yönetin.'}
             </h1>
-            <p className="text-sm sm:text-base text-zinc-600 leading-relaxed">
+            <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-300 leading-relaxed">
               {isEn
                 ? 'Fixed assets, custody receipts, QR physical audits, consumables, and depreciation tracking in one unified platform.'
                 : 'Demirbaş, zimmet tutanağı, QR fiziksel sayım, sarf stok ve VUK amortisman süreçleri tek platformda.'}
@@ -463,14 +460,14 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={demoEnabled ? onEnterDemo : () => document.getElementById('modules')?.scrollIntoView({ behavior: 'smooth' })}
-                className="px-5 py-3 rounded-lg bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-300 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
+                className="px-5 py-3 rounded-lg bg-white dark:bg-white/[0.06] hover:bg-zinc-50 dark:hover:bg-white/[0.12] text-zinc-900 dark:text-white border border-zinc-300 dark:border-white/15 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
               >
                 <span>{demoEnabled ? (isEn ? 'Open Live System' : 'Canlı Sistemi Aç') : (isEn ? 'Explore Modules' : 'Modülleri İnceleyin')}</span>
-                <ArrowRight className="w-4 h-4 text-[#059669]" />
+                <ArrowRight className="w-4 h-4 text-[#059669] dark:text-[#34D399]" />
               </button>
             </div>
 
-            <div className="pt-1 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-zinc-600">
+            <div className="pt-1 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
               <span className="inline-flex items-center gap-1.5">
                 <Check className="w-4 h-4 text-[#059669]" /> {isEn ? '2FA email OTP sign-in' : '2FA e-posta doğrulamalı giriş'}
               </span>
@@ -530,7 +527,7 @@ export function LandingPage({
               {/* Mini Dark Icon Rail */}
               <div className="w-11 bg-[#0A0E12] border-r border-white/10 py-3 flex flex-col items-center justify-between shrink-0">
                 <div className="space-y-2.5 flex flex-col items-center">
-                  <span className="w-6 h-6 rounded-md bg-[#059669] text-white font-bold text-[11px] flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-md bg-white text-zinc-950 font-extrabold text-[11px] flex items-center justify-center shadow-xs">
                     V
                   </span>
                   {[LayoutDashboard, Package, FileCheck2, Boxes, QrCode, Calculator, Wrench].map((Icon, idx) => (
@@ -734,13 +731,13 @@ export function LandingPage({
       </section>
 
       {/* 3. MODÜLLER — WHITE SECTION WITH BLUSH #ECFDF5 2-COL CARDS + ARROW-UP-RIGHT */}
-      <section id="modules" className="py-16 sm:py-20 px-5 sm:px-8 bg-white">
+      <section id="modules" className="py-16 sm:py-20 px-5 sm:px-8 bg-white dark:bg-[#0F1419]">
         <div className="max-w-7xl mx-auto">
           <div className="max-w-3xl mb-10 space-y-2">
-            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669]">
+            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669] dark:text-[#34D399]">
               {isEn ? 'MODULES' : 'MODÜLLER'}
             </div>
-            <h2 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-zinc-950">
+            <h2 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-zinc-950 dark:text-white">
               {isEn
                 ? 'Manage all processes in one modular platform.'
                 : 'Tüm süreçlerinizi modüler bir yapıda tek platformda yönetin.'}
@@ -759,13 +756,13 @@ export function LandingPage({
                     className={`w-full px-4 py-3.5 rounded-xl border text-left flex items-center justify-between transition cursor-pointer ${
                       active
                         ? 'bg-[#059669] text-white border-[#059669] shadow-sm'
-                        : 'bg-zinc-50 text-zinc-800 border-zinc-200 hover:bg-[#ECFDF5]'
+                        : 'bg-zinc-50 dark:bg-[#161C24] text-zinc-800 dark:text-zinc-200 border-zinc-200 dark:border-white/10 hover:bg-[#ECFDF5] dark:hover:bg-white/[0.06]'
                     }`}
                   >
                     <span className="text-sm font-semibold">{g.label}</span>
                     <span
                       className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
-                        active ? 'bg-white/20 text-white' : 'bg-white text-zinc-600 border border-zinc-200'
+                        active ? 'bg-white/20 text-white' : 'bg-white dark:bg-white/10 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-white/10'
                       }`}
                     >
                       {g.count}
@@ -775,8 +772,8 @@ export function LandingPage({
               })}
             </div>
 
-            <div className="lg:col-span-8 rounded-2xl bg-[#ECFDF5] border border-emerald-200/70 p-6 sm:p-8 space-y-5">
-              <h3 className="font-display text-xl sm:text-2xl font-semibold text-zinc-950">
+            <div className="lg:col-span-8 rounded-2xl bg-[#ECFDF5] dark:bg-[#161C24] border border-emerald-200/70 dark:border-white/10 p-6 sm:p-8 space-y-5">
+              <h3 className="font-display text-xl sm:text-2xl font-semibold text-zinc-950 dark:text-white">
                 {activeGroup.heading}
               </h3>
 
@@ -791,16 +788,16 @@ export function LandingPage({
                         if (onOpenModule) onOpenModule(item.slug);
                         else if (demoEnabled) onEnterDemo();
                       }}
-                      className="text-left p-5 rounded-xl bg-white border border-emerald-200/80 hover:border-[#059669] transition space-y-2.5 cursor-pointer group relative"
+                      className="text-left p-5 rounded-xl bg-white dark:bg-[#0F1419] border border-emerald-200/80 dark:border-white/10 hover:border-[#059669] transition space-y-2.5 cursor-pointer group relative"
                     >
-                      <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-[#059669] absolute top-4 right-4 transition" />
-                      <div className="w-9 h-9 rounded-lg bg-[#ECFDF5] text-[#059669] flex items-center justify-center">
+                      <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-[#059669] dark:group-hover:text-[#34D399] absolute top-4 right-4 transition" />
+                      <div className="w-9 h-9 rounded-lg bg-[#ECFDF5] dark:bg-[#059669]/20 text-[#059669] dark:text-[#34D399] flex items-center justify-center">
                         <Icon className="w-4 h-4" />
                       </div>
-                      <div className="text-sm font-semibold text-zinc-950 group-hover:text-[#059669] pr-5">
+                      <div className="text-sm font-semibold text-zinc-950 dark:text-white group-hover:text-[#059669] dark:group-hover:text-[#34D399] pr-5">
                         {item.title}
                       </div>
-                      <p className="text-xs text-zinc-600 leading-relaxed">{item.desc}</p>
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">{item.desc}</p>
                     </button>
                   );
                 })}
@@ -872,16 +869,16 @@ export function LandingPage({
       </section>
 
       {/* 5. BİZE ULAŞIN — WHITE SECTION */}
-      <section id="contact" className="py-16 sm:py-20 px-5 sm:px-8 bg-white">
+      <section id="contact" className="py-16 sm:py-20 px-5 sm:px-8 bg-white dark:bg-[#0F1419]">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-5 space-y-3">
-            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669]">
+            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669] dark:text-[#34D399]">
               BİZE ULAŞIN
             </div>
-            <h2 className="font-display text-2xl sm:text-4xl font-semibold text-zinc-950">
+            <h2 className="font-display text-2xl sm:text-4xl font-semibold text-zinc-950 dark:text-white">
               Şirketinizin dijital dönüşüm yolculuğuna birlikte başlayalım.
             </h2>
-            <p className="text-sm text-zinc-600 leading-relaxed">
+            <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
               Çok şubeli yapı, mevcut envanter listesinin aktarımı veya kurumsal sunum için
               formu doldurun.
             </p>
@@ -890,7 +887,7 @@ export function LandingPage({
           <div className="lg:col-span-7">
             <form
               onSubmit={handleContact}
-              className="rounded-2xl bg-[#ECFDF5] border border-emerald-200/70 p-6 sm:p-8 space-y-4"
+              className="rounded-2xl bg-[#ECFDF5] dark:bg-[#161C24] border border-emerald-200/70 dark:border-white/10 p-6 sm:p-8 space-y-4"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <input
@@ -898,14 +895,14 @@ export function LandingPage({
                   value={contact.full_name}
                   onChange={(e) => setContact({ ...contact, full_name: e.target.value })}
                   placeholder="Adınız Soyadınız *"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-zinc-300 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#059669]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#0F1419] border border-zinc-300 dark:border-white/15 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#059669]"
                 />
                 <input
                   required
                   value={contact.company}
                   onChange={(e) => setContact({ ...contact, company: e.target.value })}
                   placeholder="Şirket Adı *"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-zinc-300 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#059669]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#0F1419] border border-zinc-300 dark:border-white/15 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#059669]"
                 />
               </div>
               <input
@@ -914,16 +911,16 @@ export function LandingPage({
                 value={contact.email}
                 onChange={(e) => setContact({ ...contact, email: e.target.value })}
                 placeholder="Kurumsal E-Posta *"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-zinc-300 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#059669]"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#0F1419] border border-zinc-300 dark:border-white/15 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#059669]"
               />
               <textarea
                 rows={3}
                 value={contact.message}
                 onChange={(e) => setContact({ ...contact, message: e.target.value })}
                 placeholder="Kaç demirbaş ve şube yönetiyorsunuz?"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-white border border-zinc-300 text-xs text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#059669]"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#0F1419] border border-zinc-300 dark:border-white/15 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#059669]"
               />
-              <label className="flex items-center gap-2 text-[11px] text-zinc-600 cursor-pointer">
+              <label className="flex items-center gap-2 text-[11px] text-zinc-600 dark:text-zinc-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={kvkkAccepted}
@@ -934,7 +931,7 @@ export function LandingPage({
                   <button
                     type="button"
                     onClick={() => setLegalDoc('kvkk')}
-                    className="underline font-semibold text-zinc-800 cursor-pointer"
+                    className="underline font-semibold text-zinc-800 dark:text-white cursor-pointer"
                   >
                     KVKK Aydınlatma Metni
                   </button>{' '}
@@ -959,7 +956,7 @@ export function LandingPage({
         <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-12 gap-8">
           <div className="col-span-2 md:col-span-4 space-y-3">
             <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-lg bg-[#059669] text-white font-display font-extrabold text-xs flex items-center justify-center">
+              <span className="w-7 h-7 rounded-lg bg-white text-zinc-950 font-display font-extrabold text-xs flex items-center justify-center shadow-xs">
                 V
               </span>
               <span className="font-display font-extrabold text-lg text-white">varlıkpro</span>
