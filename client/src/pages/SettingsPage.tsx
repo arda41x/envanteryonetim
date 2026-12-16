@@ -24,7 +24,7 @@ import {
   X
 } from 'lucide-react';
 import type { CompanySettings, SystemStatus } from '../types';
-import { useLang } from '../i18n';
+import { SUPPORTED_LANGS, useLang, type Lang } from '../i18n';
 import {
   api,
   DEFAULT_BRANCHES,
@@ -135,7 +135,7 @@ export function SettingsPage({
   onRestored: () => Promise<void>;
 }) {
   const { notify } = useToast();
-  const { lang, setLang } = useLang();
+  const { lang, setLang, t, currentLangOption } = useLang();
   const [prefs, setPrefs] = useState<{
     warrantyAlerts: boolean;
     lowStockAlerts: boolean;
@@ -410,25 +410,29 @@ export function SettingsPage({
 
         <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/80 dark:border-white/10">
           <div>
-            <div className="text-xs font-bold text-zinc-950 dark:text-white">Arayüz Dili</div>
+            <div className="text-xs font-bold text-zinc-950 dark:text-white">{t.uiLanguage}</div>
             <div className="text-[11px] text-zinc-500 mt-0.5">
-              {lang === 'tr' ? 'Türkçe (TR)' : 'English (EN)'}
+              {currentLangOption.flag} {currentLangOption.nativeName} ({currentLangOption.label})
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setLang(lang === 'tr' ? 'en' : 'tr')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#0F1419] border border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-100 hover:border-[#059669] cursor-pointer"
+          <select
+            value={lang}
+            onChange={(e) => setLang(e.target.value as Lang)}
+            aria-label={t.uiLanguage}
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#0F1419] border border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-100 hover:border-[#059669] cursor-pointer outline-none"
           >
-            <Globe className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
-            <span>{lang.toUpperCase()}</span>
-          </button>
+            {SUPPORTED_LANGS.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.flag} {opt.nativeName} ({opt.label})
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/80 dark:border-white/10">
           <div>
-            <div className="text-xs font-bold text-zinc-950 dark:text-white">Profil & Güvenlik</div>
-            <div className="text-[11px] text-zinc-500 mt-0.5">Ad soyad ve şifre güncelleme</div>
+            <div className="text-xs font-bold text-zinc-950 dark:text-white">{t.profileSecurity}</div>
+            <div className="text-[11px] text-zinc-500 mt-0.5">{t.profileSecurityDesc}</div>
           </div>
           {onOpenProfile && (
             <button
@@ -437,7 +441,7 @@ export function SettingsPage({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#059669] hover:bg-[#047857] text-white cursor-pointer"
             >
               <UserCog className="w-3.5 h-3.5" />
-              <span>Düzenle</span>
+              <span>{t.edit}</span>
             </button>
           )}
         </div>

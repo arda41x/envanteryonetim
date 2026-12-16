@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Calendar, Globe, LayoutDashboard, LogIn, Menu, Moon, Play, Sun, X } from 'lucide-react';
-import { useLang } from '../i18n';
+import { SUPPORTED_LANGS, useLang, type Lang } from '../i18n';
 import type { AuthUser } from '../types';
 
 export function Navbar({
@@ -18,7 +18,7 @@ export function Navbar({
   onEnterDemo: () => void;
   onGoHome?: () => void;
 }) {
-  const { lang, setLang } = useLang();
+  const { lang, setLang, t, currentLangOption } = useLang();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -45,8 +45,6 @@ export function Navbar({
       return next;
     });
   }
-
-  const isEn = lang === 'en';
 
   function goSection(hash: string) {
     setMobileOpen(false);
@@ -83,16 +81,16 @@ export function Navbar({
 
         <nav className="hidden lg:flex items-center gap-7 text-[13px] font-medium text-zinc-700 dark:text-zinc-300">
           <button type="button" onClick={() => goSection('platform')} className="hover:text-[#059669] dark:hover:text-[#34D399] transition cursor-pointer">
-            {isEn ? 'What We Offer' : 'Ne Sunuyoruz'}
+            {t.navOffer}
           </button>
           <button type="button" onClick={() => goSection('modules')} className="hover:text-[#059669] dark:hover:text-[#34D399] transition cursor-pointer">
-            {isEn ? 'Modules' : 'Modüller'}
+            {t.navModules}
           </button>
           <button type="button" onClick={() => goSection('faq')} className="hover:text-[#059669] dark:hover:text-[#34D399] transition cursor-pointer">
-            {isEn ? 'FAQ' : 'SSS'}
+            {t.navFaq}
           </button>
           <button type="button" onClick={() => goSection('contact')} className="hover:text-[#059669] dark:hover:text-[#34D399] transition cursor-pointer">
-            {isEn ? 'Contact' : 'İletişim'}
+            {t.navContact}
           </button>
         </nav>
 
@@ -104,7 +102,7 @@ export function Navbar({
               className="px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-[#059669]/40 bg-[#ECFDF5] dark:bg-[#059669]/15 hover:bg-[#D1FAE5] dark:hover:bg-[#059669]/25 text-[#065F46] dark:text-[#34D399] text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
             >
               <Play className="w-3 h-3 fill-current" />
-              <span>{isEn ? 'Live Demo' : 'Canlı Demo'}</span>
+              <span>{t.liveDemo}</span>
             </button>
           )}
           {loggedInUser && onGoPanel ? (
@@ -114,7 +112,7 @@ export function Navbar({
               className="px-4 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-xs cursor-pointer"
             >
               <LayoutDashboard className="w-3.5 h-3.5" />
-              <span>{isEn ? 'Open Panel' : `Panele Dön (${loggedInUser.full_name.split(' ')[0]})`}</span>
+              <span>{`${t.openPanel} (${loggedInUser.full_name.split(' ')[0]})`}</span>
             </button>
           ) : (
             <button
@@ -123,7 +121,7 @@ export function Navbar({
               className="px-3.5 py-2 rounded-lg border border-zinc-300 dark:border-white/15 bg-white dark:bg-white/[0.06] hover:bg-zinc-50 dark:hover:bg-white/[0.12] text-zinc-800 dark:text-zinc-100 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
             >
               <LogIn className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-              <span>{isEn ? 'Sign In' : 'Kullanıcı Girişi'}</span>
+              <span>{t.signIn}</span>
             </button>
           )}
           <button
@@ -132,7 +130,7 @@ export function Navbar({
             className="px-4 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-xs cursor-pointer"
           >
             <Calendar className="w-3.5 h-3.5" />
-            <span>{isEn ? 'Request Demo' : 'Demo Talep Edin'}</span>
+            <span>{t.requestDemo}</span>
           </button>
 
           {/* Theme Toggle */}
@@ -146,43 +144,41 @@ export function Navbar({
             {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-zinc-600" />}
           </button>
 
-          {/* TR / EN Language Switcher */}
+          {/* Multi-Language Switcher */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setLangOpen((v) => !v)}
-              className="px-2.5 py-2 rounded-lg border border-zinc-200 dark:border-white/15 bg-white dark:bg-white/[0.06] hover:bg-zinc-50 dark:hover:bg-white/[0.12] text-zinc-700 dark:text-zinc-200 text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer"
+              className="px-2.5 py-2 rounded-lg border border-zinc-200 dark:border-white/15 bg-white dark:bg-white/[0.06] hover:bg-zinc-50 dark:hover:bg-white/[0.12] text-zinc-700 dark:text-zinc-200 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
               aria-label="Dil Seçimi"
             >
               <Globe className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+              <span>{currentLangOption.flag}</span>
               <span>{lang.toUpperCase()}</span>
             </button>
             {langOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-32 rounded-xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/15 shadow-lg p-1 z-50">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLang('tr');
-                    setLangOpen(false);
-                  }}
-                  className={`w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                    lang === 'tr' ? 'bg-[#ECFDF5] text-[#059669] font-semibold' : 'text-zinc-700 hover:bg-zinc-50'
-                  }`}
-                >
-                  Türkçe (TR)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLang('en');
-                    setLangOpen(false);
-                  }}
-                  className={`w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
-                    lang === 'en' ? 'bg-[#ECFDF5] text-[#059669] font-semibold' : 'text-zinc-700 hover:bg-zinc-50'
-                  }`}
-                >
-                  English (EN)
-                </button>
+              <div className="absolute right-0 top-full mt-1.5 w-72 max-h-80 overflow-y-auto rounded-xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/15 shadow-xl p-1.5 z-50 grid grid-cols-2 gap-1">
+                {SUPPORTED_LANGS.map((opt) => (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    onClick={() => {
+                      setLang(opt.code);
+                      setLangOpen(false);
+                    }}
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer flex items-center justify-between gap-1.5 transition ${
+                      lang === opt.code
+                        ? 'bg-[#ECFDF5] dark:bg-[#059669]/20 text-[#059669] dark:text-[#34D399] font-semibold'
+                        : 'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <span className="truncate inline-flex items-center gap-1.5">
+                      <span>{opt.flag}</span>
+                      <span className="truncate">{opt.nativeName}</span>
+                    </span>
+                    <span className="text-[10px] opacity-60 shrink-0">{opt.label}</span>
+                  </button>
+                ))}
               </div>
             )}
           </div>
@@ -200,18 +196,18 @@ export function Navbar({
 
       {mobileOpen && (
         <div className="sm:hidden border-t border-zinc-200 bg-white px-5 py-4 space-y-3">
-          <div className="flex flex-col gap-2 text-xs font-semibold text-zinc-700">
+          <div className="flex flex-col gap-2 text-xs font-semibold text-zinc-700 dark:text-zinc-200">
             <button type="button" onClick={() => goSection('platform')} className="py-1.5 text-left">
-              {isEn ? 'What We Offer' : 'Ne Sunuyoruz'}
+              {t.navOffer}
             </button>
             <button type="button" onClick={() => goSection('modules')} className="py-1.5 text-left">
-              {isEn ? 'Modules' : 'Modüller'}
+              {t.navModules}
             </button>
             <button type="button" onClick={() => goSection('faq')} className="py-1.5 text-left">
-              {isEn ? 'FAQ' : 'SSS'}
+              {t.navFaq}
             </button>
             <button type="button" onClick={() => goSection('contact')} className="py-1.5 text-left">
-              {isEn ? 'Contact' : 'İletişim'}
+              {t.navContact}
             </button>
           </div>
           <div className="flex gap-2">
@@ -221,15 +217,20 @@ export function Navbar({
               className="flex-1 py-1.5 rounded-lg text-xs font-semibold border border-zinc-200 dark:border-white/15 text-zinc-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5"
             >
               {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
-              <span>{isDark ? 'Beyaz Tema' : 'Koyu Tema'}</span>
+              <span>{isDark ? t.lightTheme : t.darkTheme}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setLang(lang === 'tr' ? 'en' : 'tr')}
-              className="flex-1 py-1.5 rounded-lg text-xs font-semibold border border-zinc-200 dark:border-white/15 text-zinc-700 dark:text-zinc-200"
+            <select
+              value={lang}
+              onChange={(e) => setLang(e.target.value as Lang)}
+              aria-label="Dil Seçimi"
+              className="flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold border border-zinc-200 dark:border-white/15 bg-white dark:bg-[#161C24] text-zinc-700 dark:text-zinc-200"
             >
-              {lang === 'tr' ? 'EN' : 'TR'}
-            </button>
+              {SUPPORTED_LANGS.map((opt) => (
+                <option key={opt.code} value={opt.code}>
+                  {opt.flag} {opt.nativeName} ({opt.label})
+                </option>
+              ))}
+            </select>
           </div>
           <div className="pt-3 border-t border-zinc-200 flex flex-col gap-2">
             {demoEnabled && (
@@ -241,7 +242,7 @@ export function Navbar({
                 }}
                 className="w-full py-2.5 rounded-lg bg-[#ECFDF5] text-[#065F46] text-xs font-semibold"
               >
-                {isEn ? 'Live Demo' : 'Canlı Demo'}
+                {t.liveDemo}
               </button>
             )}
             {loggedInUser && onGoPanel ? (
@@ -253,7 +254,7 @@ export function Navbar({
                 }}
                 className="w-full py-2.5 rounded-lg bg-[#059669] text-white text-xs font-semibold"
               >
-                {isEn ? 'Open Panel' : `Panele Dön (${loggedInUser.full_name.split(' ')[0]})`}
+                {`${t.openPanel} (${loggedInUser.full_name.split(' ')[0]})`}
               </button>
             ) : (
               <button
@@ -264,7 +265,7 @@ export function Navbar({
                 }}
                 className="w-full py-2.5 rounded-lg border border-zinc-300 text-xs font-semibold text-zinc-800"
               >
-                {isEn ? 'Sign In' : 'Kullanıcı Girişi'}
+                {t.signIn}
               </button>
             )}
             <button
@@ -272,7 +273,7 @@ export function Navbar({
               onClick={() => goSection('contact')}
               className="w-full py-2.5 rounded-lg bg-[#059669] text-white text-xs font-semibold"
             >
-              {isEn ? 'Request Demo' : 'Demo Talep Edin'}
+              {t.requestDemo}
             </button>
           </div>
         </div>

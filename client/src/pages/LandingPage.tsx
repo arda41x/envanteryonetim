@@ -384,8 +384,7 @@ export function LandingPage({
   onEnterDemo: () => void;
   onOpenModule?: (slug: string) => void;
 }) {
-  const { lang } = useLang();
-  const isEn = lang === 'en';
+  const { t } = useLang();
   const { notify } = useToast();
   const [legalDoc, setLegalDoc] = useState<LegalDocType>(null);
   const [heroTab, setHeroTab] = useState<HeroTab>('overview');
@@ -449,15 +448,13 @@ export function LandingPage({
           {/* Left ~40% */}
           <div className="lg:col-span-5 space-y-5">
             <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669] dark:text-[#34D399]">
-              {isEn ? 'ENTERPRISE ASSET & INVENTORY PLATFORM' : 'KURUMSAL ENVANTER VE DEMİRBAŞ PLATFORMU'}
+              {t.heroBadge}
             </div>
             <h1 className="font-display text-4xl sm:text-[52px] font-normal tracking-tight leading-[1.06] text-zinc-950 dark:text-white">
-              {isEn ? 'Manage all company assets from one screen.' : 'Şirket varlıklarınızı tek ekrandan yönetin.'}
+              {t.heroTitle}
             </h1>
             <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-300 leading-relaxed">
-              {isEn
-                ? 'Fixed assets, custody receipts, QR physical audits, consumables, and depreciation tracking in one unified platform.'
-                : 'Demirbaş, zimmet tutanağı, QR fiziksel sayım, sarf stok ve VUK amortisman süreçleri tek platformda.'}
+              {t.heroSubtitle}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -467,7 +464,7 @@ export function LandingPage({
                 className="px-5 py-3 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition shadow-xs cursor-pointer"
               >
                 <Calendar className="w-4 h-4" />
-                <span>{isEn ? 'Request Demo' : 'Demo Talep Edin'}</span>
+                <span>{t.requestDemo}</span>
               </button>
               <button
                 type="button"
@@ -482,16 +479,10 @@ export function LandingPage({
               >
                 <span>
                   {loggedInUser && onGoPanel
-                    ? isEn
-                      ? 'Back to Panel'
-                      : 'Panele Dön'
+                    ? t.backToPanel
                     : demoEnabled
-                      ? isEn
-                        ? 'Open Live System'
-                        : 'Canlı Sistemi Aç'
-                      : isEn
-                        ? 'Explore Modules'
-                        : 'Modülleri İnceleyin'}
+                      ? t.openLiveSystem
+                      : t.exploreModules}
                 </span>
                 <ArrowRight className="w-4 h-4 text-[#059669] dark:text-[#34D399]" />
               </button>
@@ -499,13 +490,13 @@ export function LandingPage({
 
             <div className="pt-1 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
               <span className="inline-flex items-center gap-1.5">
-                <Check className="w-4 h-4 text-[#059669]" /> {isEn ? '2FA email OTP sign-in' : '2FA e-posta doğrulamalı giriş'}
+                <Check className="w-4 h-4 text-[#059669]" /> {t.featOtp}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Check className="w-4 h-4 text-[#059669]" /> {isEn ? 'PDF custody & 24-up QR print' : 'PDF zimmet & 24’lü QR baskı'}
+                <Check className="w-4 h-4 text-[#059669]" /> {t.featQr}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Check className="w-4 h-4 text-[#059669]" /> {isEn ? 'Persistent cloud database' : 'Kalıcı bulut veritabanı'}
+                <Check className="w-4 h-4 text-[#059669]" /> {t.featCloud}
               </span>
             </div>
           </div>
@@ -723,12 +714,10 @@ export function LandingPage({
         <div className="max-w-7xl mx-auto">
           <div className="max-w-3xl mb-10 space-y-2">
             <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669] dark:text-[#34D399]">
-              {isEn ? 'WHAT WE OFFER' : 'NE SUNUYORUZ'}
+              {t.offerEyebrow}
             </div>
             <h2 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-              {isEn
-                ? 'Focus on high-value outcomes instead of manual tracking.'
-                : 'Zamanınızı İş Takip Etmeye Değil, Katma Değerli Çıktılara Ayırın.'}
+              {t.offerTitle}
             </h2>
           </div>
 
@@ -765,12 +754,10 @@ export function LandingPage({
         <div className="max-w-7xl mx-auto">
           <div className="max-w-3xl mb-10 space-y-2">
             <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669] dark:text-[#34D399]">
-              {isEn ? 'MODULES' : 'MODÜLLER'}
+              {t.modulesEyebrow}
             </div>
             <h2 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-              {isEn
-                ? 'Manage all processes in one modular platform.'
-                : 'Tüm süreçlerinizi modüler bir yapıda tek platformda yönetin.'}
+              {t.modulesTitle}
             </h2>
           </div>
 
