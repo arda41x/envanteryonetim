@@ -1199,6 +1199,8 @@ export default function App() {
                 settings={settings}
                 isAdmin={isAdmin}
                 darkMode={darkMode}
+                currentPlan={user.plan}
+                onPlanUpdated={(updatedUser) => setUser(updatedUser)}
                 onToggleTheme={() => setDarkMode((d) => !d)}
                 onOpenProfile={() => setProfileOpen(true)}
                 onLogout={handleLogout}

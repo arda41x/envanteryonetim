@@ -7,6 +7,7 @@ export interface AuthUser {
   role: 'admin' | 'staff';
   company_name: string;
   title: string;
+  plan?: 'starter' | 'pro' | 'enterprise';
 }
 
 export interface OtpChallengeResponse {
@@ -42,6 +43,7 @@ export interface UserAccount {
   role: 'admin' | 'staff';
   company_name: string;
   title: string;
+  plan?: 'starter' | 'pro' | 'enterprise';
   created_at: string;
 }
 

@@ -62,6 +62,7 @@ export const api = {
     password: string;
     company_name: string;
     title?: string;
+    plan?: 'starter' | 'pro' | 'enterprise';
   }) => request<OtpChallengeResponse>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
 
   login: (body: { email: string; password: string }) =>
@@ -105,6 +106,12 @@ export const api = {
     request<{ user: AuthUser }>('/api/auth/profile', {
       method: 'PUT',
       body: JSON.stringify(body)
+    }),
+
+  updatePlan: (plan: 'starter' | 'pro' | 'enterprise') =>
+    request<{ user: AuthUser }>('/api/auth/plan', {
+      method: 'PUT',
+      body: JSON.stringify({ plan })
     }),
 
   changePassword: (body: { current_password: string; new_password: string }) =>

@@ -4,6 +4,8 @@ import {
   AlertTriangle,
   Bell,
   Building2,
+  Check,
+  CreditCard,
   Database,
   Download,
   Globe,
@@ -17,14 +19,16 @@ import {
   RotateCcw,
   Save,
   ShieldCheck,
+  Sparkles,
   Sun,
   Trash2,
   Upload,
   UserCog,
   X
 } from 'lucide-react';
-import type { CompanySettings, SystemStatus } from '../types';
+import type { AuthUser, CompanySettings, SystemStatus } from '../types';
 import { SUPPORTED_LANGS, useLang, type Lang } from '../i18n';
+import { PLAN_TIERS, getPlanTier, type PlanId } from '../plans';
 import {
   api,
   DEFAULT_BRANCHES,
@@ -119,6 +123,8 @@ export function SettingsPage({
   settings,
   isAdmin = true,
   darkMode = true,
+  currentPlan = 'pro',
+  onPlanUpdated,
   onToggleTheme,
   onOpenProfile,
   onLogout,
@@ -128,6 +134,8 @@ export function SettingsPage({
   settings: CompanySettings | null;
   isAdmin?: boolean;
   darkMode?: boolean;
+  currentPlan?: PlanId;
+  onPlanUpdated?: (u: AuthUser) => void;
   onToggleTheme?: () => void;
   onOpenProfile?: () => void;
   onLogout?: () => void;
@@ -136,6 +144,23 @@ export function SettingsPage({
 }) {
   const { notify } = useToast();
   const { lang, setLang, t, currentLangOption } = useLang();
+  const [planBusy, setPlanBusy] = useState(false);
+  const activeTier = getPlanTier(currentPlan);
+
+  async function handleSelectPlan(nextPlan: PlanId) {
+    if (nextPlan === activeTier.id || planBusy) return;
+    setPlanBusy(true);
+    try {
+      const res = await api.updatePlan(nextPlan);
+      onPlanUpdated?.(res.user);
+      const nextTier = getPlanTier(nextPlan);
+      notify('success', 'Paket güncellendi', `${nextTier.name} (₺${nextTier.monthlyPrice.toLocaleString('tr-TR')}/ay) aktif edildi.`);
+    } catch (err) {
+      notify('error', 'Paket güncellenemedi', err instanceof Error ? err.message : undefined);
+    } finally {
+      setPlanBusy(false);
+    }
+  }
   const [prefs, setPrefs] = useState<{
     warrantyAlerts: boolean;
     lowStockAlerts: boolean;
@@ -575,6 +600,88 @@ export function SettingsPage({
               </button>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* Subscription / Package Tiers */}
+      <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-white/[0.07]">
+          <div className="flex items-center gap-2">
+            <CreditCard className="w-4 h-4 text-[#059669] dark:text-[#34D399]" />
+            <div>
+              <div className="text-xs font-bold text-zinc-950 dark:text-white">
+                Paket & Abonelik Planı
+              </div>
+              <div className="text-[11px] text-zinc-500">
+                Aktif paketiniz: <span className="font-semibold text-[#059669] dark:text-[#34D399]">{activeTier.name} (₺{activeTier.monthlyPrice.toLocaleString('tr-TR')}/ay)</span>
+              </div>
+            </div>
+          </div>
+          <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-[#059669] dark:text-[#34D399] border border-emerald-500/20">
+            {activeTier.maxAssets ? `Maks. ${activeTier.maxAssets} Demirbaş` : 'Sınırsız Demirbaş'} · {activeTier.maxUsers ? `Maks. ${activeTier.maxUsers} Kullanıcı` : 'Sınırsız Kullanıcı'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {PLAN_TIERS.map((tier) => {
+            const isCurrent = tier.id === activeTier.id;
+            return (
+              <div
+                key={tier.id}
+                className={`rounded-xl p-4 border flex flex-col justify-between gap-3 transition ${
+                  isCurrent
+                    ? 'border-[#059669] bg-emerald-50/40 dark:bg-[#059669]/10'
+                    : 'border-zinc-200/90 dark:border-white/10 bg-zinc-50/70 dark:bg-white/[0.02]'
+                }`}
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-zinc-950 dark:text-white">{tier.name}</span>
+                    {tier.badge && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#059669]/15 text-[#059669] dark:text-[#34D399] inline-flex items-center gap-1">
+                        {tier.id === 'enterprise' && <Sparkles className="w-2.5 h-2.5" />}
+                        {tier.badge}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-zinc-500">{tier.subtitle}</div>
+                  <div className="pt-1">
+                    <span className="text-xl font-extrabold text-zinc-950 dark:text-white">
+                      ₺{tier.monthlyPrice.toLocaleString('tr-TR')}
+                    </span>
+                    <span className="text-xs text-zinc-500"> / ay</span>
+                  </div>
+                  <div className="space-y-1 pt-2 border-t border-zinc-200/70 dark:border-white/[0.07]">
+                    {tier.features.map((f) => (
+                      <div key={f} className="text-[11px] text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+                        <Check className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                        <span>{f}</span>
+                      </div>
+                    ))}
+                    {tier.missingFeatures.map((m) => (
+                      <div key={m} className="text-[11px] text-zinc-400 dark:text-zinc-500 flex items-center gap-1.5 line-through">
+                        <X className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                        <span>{m}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isCurrent || planBusy}
+                  onClick={() => handleSelectPlan(tier.id)}
+                  className={`w-full py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    isCurrent
+                      ? 'bg-[#059669] text-white cursor-default'
+                      : 'bg-white dark:bg-[#0F1419] border border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-100 hover:border-[#059669] hover:text-[#059669]'
+                  }`}
+                >
+                  {isCurrent ? 'Aktif Paketiniz' : 'Bu Pakete Geç'}
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
 

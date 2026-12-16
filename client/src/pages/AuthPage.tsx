@@ -2,15 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   CheckCircle2,
   Clock,
   KeyRound,
   MailCheck,
   RefreshCw,
-  ShieldCheck
+  ShieldCheck,
+  Sparkles,
+  X
 } from 'lucide-react';
 import { api, setAuthToken } from '../api';
 import type { AuthUser, OtpChallengeResponse } from '../types';
+import { PLAN_TIERS, getPlanTier, type PlanId } from '../plans';
 import { LegalModal, type LegalDocType } from '../components/LegalModal';
 import { useToast } from '../components/Toast';
 
@@ -49,6 +53,8 @@ export function AuthPage({
     email: '',
     password: ''
   });
+  const [selectedPlan, setSelectedPlan] = useState<PlanId>('pro');
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
 
   useEffect(() => {
     setMode(initialMode);
@@ -105,7 +111,7 @@ export function AuthPage({
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await api.register(regForm);
+      const res = await api.register({ ...regForm, plan: selectedPlan });
       startChallenge(res);
       notify('info', 'Doğrulama kodu gönderildi', `${res.email} adresini onaylayarak hesabınızı açın.`);
     } catch (err) {
@@ -553,12 +559,62 @@ export function AuthPage({
                       className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
                     />
                   </div>
+
+                  {/* Compact Mobile-only Package Selector + Desktop Selected Pill */}
+                  <div className="lg:hidden pt-1 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold text-slate-800">Paket Seçimi *</label>
+                      <button
+                        type="button"
+                        onClick={() => setBillingCycle((c) => (c === 'monthly' ? 'yearly' : 'monthly'))}
+                        className="text-[11px] font-semibold text-[#059669] cursor-pointer"
+                      >
+                        {billingCycle === 'yearly' ? 'Yıllık (-%20)' : 'Aylık'}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {PLAN_TIERS.map((tier) => {
+                        const active = selectedPlan === tier.id;
+                        const price = billingCycle === 'yearly' ? tier.yearlyMonthlyPrice : tier.monthlyPrice;
+                        return (
+                          <button
+                            key={tier.id}
+                            type="button"
+                            onClick={() => setSelectedPlan(tier.id)}
+                            className={`p-2 rounded-lg border text-left transition cursor-pointer ${
+                              active ? 'border-[#059669] bg-emerald-50/70' : 'border-slate-200 bg-white'
+                            }`}
+                          >
+                            <div className="text-[11px] font-bold text-slate-950 truncate">{tier.name}</div>
+                            <div className="text-xs font-extrabold text-[#059669]">₺{price.toLocaleString('tr-TR')}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="hidden lg:flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-50/80 border border-emerald-200 text-xs">
+                    <span className="text-slate-600">Seçili Paket:</span>
+                    <span className="font-bold text-[#047857]">
+                      {getPlanTier(selectedPlan).name} · ₺
+                      {(billingCycle === 'yearly'
+                        ? getPlanTier(selectedPlan).yearlyMonthlyPrice
+                        : getPlanTier(selectedPlan).monthlyPrice
+                      ).toLocaleString('tr-TR')}/ay
+                    </span>
+                  </div>
+
                   <button
                     disabled={loading}
                     type="submit"
                     className="w-full h-10 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
                   >
-                    {loading ? 'Hesap oluşturuluyor...' : 'Hesap Oluştur'}
+                    {loading
+                      ? 'Hesap oluşturuluyor...'
+                      : `Hesap Oluştur · ${getPlanTier(selectedPlan).name} (₺${(billingCycle === 'yearly'
+                          ? getPlanTier(selectedPlan).yearlyMonthlyPrice
+                          : getPlanTier(selectedPlan).monthlyPrice
+                        ).toLocaleString('tr-TR')}/ay)`}
                     <ArrowRight className="w-4 h-4" />
                   </button>
                   <p className="text-[11px] text-center text-slate-500 leading-relaxed">
@@ -606,48 +662,150 @@ export function AuthPage({
         </div>
       </div>
 
-      {/* Right: Deep Kolekto #0F1419 Security Assurance Column */}
-      <div className="hidden lg:flex lg:col-span-5 bg-[#0F1419] text-white p-12 flex-col justify-between">
-        <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-300">
-          <ShieldCheck className="w-4 h-4 text-[#059669]" />
-          Kurumsal Güvenlik & Denetim Standardı
-        </div>
-
-        <div className="space-y-6">
-          <h3 className="text-3xl font-bold leading-tight text-white">
-            Envanterinizin tamamı her zaman güncel, izlenebilir ve denetime hazır.
-          </h3>
-
-          <div className="space-y-3.5">
-            {[
-              {
-                title: 'İki Aşamalı E-Posta Doğrulama (OTP)',
-                desc: 'Her oturum açma ve yeni hesap kaydı 6 haneli tek kullanımlık e-posta kodu ile doğrulanır.'
-              },
-              {
-                title: 'Tam Zaman Damgalı Denetim İzi',
-                desc: 'Demirbaş ekleme, zimmet onayı, işten çıkış iadesi ve kargo sevkiyatları anlık kaydedilir.'
-              },
-              {
-                title: 'Rol Bazlı Yetki Kontrolü',
-                desc: 'Yönetici ve Personel yetkileri ayrıdır; ekip kullanıcıları yönetim panelinden kontrol edilir.'
-              }
-            ].map((item) => (
-              <div
-                key={item.title}
-                className="p-4 rounded-xl bg-slate-800/60 border border-slate-700/70 flex items-start gap-3"
-              >
-                <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-sm font-semibold text-white">{item.title}</div>
-                  <div className="text-xs text-slate-300 mt-0.5 leading-relaxed">{item.desc}</div>
-                </div>
+      {/* Right: Deep Kolekto #0F1419 Column (3-Tier Package Picker on Register, Security Assurance otherwise) */}
+      <div className="hidden lg:flex lg:col-span-5 bg-[#0F1419] text-white p-8 xl:p-10 flex-col justify-between">
+        {mode === 'register' && !challenge ? (
+          <>
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-300">
+                <Sparkles className="w-4 h-4 text-[#34D399]" />
+                Şirketinize Uygun Paketi Seçin
               </div>
-            ))}
-          </div>
-        </div>
+              <div className="inline-flex items-center rounded-lg bg-white/[0.06] p-0.5 border border-white/10 text-[11px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setBillingCycle('monthly')}
+                  className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                    billingCycle === 'monthly'
+                      ? 'bg-[#059669] text-white'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  Aylık
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillingCycle('yearly')}
+                  className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                    billingCycle === 'yearly'
+                      ? 'bg-[#059669] text-white'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  Yıllık (-%20)
+                </button>
+              </div>
+            </div>
 
-        <div className="text-xs text-slate-400">VarlıkPro Kurumsal Envanter Platformu</div>
+            <div className="space-y-3 my-auto py-4">
+              {PLAN_TIERS.map((tier) => {
+                const active = selectedPlan === tier.id;
+                const price = billingCycle === 'yearly' ? tier.yearlyMonthlyPrice : tier.monthlyPrice;
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    onClick={() => setSelectedPlan(tier.id)}
+                    className={`w-full text-left rounded-xl p-4 border transition cursor-pointer ${
+                      active
+                        ? 'border-[#34D399] bg-[#059669]/15 ring-2 ring-[#34D399]/25'
+                        : 'border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.05]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                            active
+                              ? 'border-[#34D399] bg-[#059669] text-white'
+                              : 'border-zinc-500 bg-transparent'
+                          }`}
+                        >
+                          {active && <Check className="w-2.5 h-2.5" />}
+                        </span>
+                        <span className="text-sm font-bold text-white">{tier.name}</span>
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/10 text-zinc-300">
+                          {tier.tierLabel}
+                        </span>
+                        {tier.badge && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#059669]/25 text-[#34D399]">
+                            {tier.badge}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="text-base font-extrabold text-white">
+                          ₺{price.toLocaleString('tr-TR')}
+                        </span>
+                        <span className="text-[10px] text-zinc-400">/ay</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 pl-6">
+                      {tier.features.map((f) => (
+                        <div key={f} className="text-[11px] text-zinc-200 flex items-center gap-1.5">
+                          <Check className="w-3 h-3 text-[#34D399] shrink-0" />
+                          <span className="truncate">{f}</span>
+                        </div>
+                      ))}
+                      {tier.missingFeatures.map((m) => (
+                        <div key={m} className="text-[11px] text-zinc-500 flex items-center gap-1.5 line-through">
+                          <X className="w-3 h-3 text-zinc-600 shrink-0" />
+                          <span className="truncate">{m}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="text-xs text-slate-400">VarlıkPro Kurumsal Envanter Platformu · İstediğiniz an paket değiştirebilirsiniz.</div>
+          </>
+        ) : (
+          <>
+            <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-300">
+              <ShieldCheck className="w-4 h-4 text-[#059669]" />
+              Kurumsal Güvenlik & Denetim Standardı
+            </div>
+
+            <div className="space-y-6">
+              <h3 className="text-3xl font-bold leading-tight text-white">
+                Envanterinizin tamamı her zaman güncel, izlenebilir ve denetime hazır.
+              </h3>
+
+              <div className="space-y-3.5">
+                {[
+                  {
+                    title: 'İki Aşamalı E-Posta Doğrulama (OTP)',
+                    desc: 'Her oturum açma ve yeni hesap kaydı 6 haneli tek kullanımlık e-posta kodu ile doğrulanır.'
+                  },
+                  {
+                    title: 'Tam Zaman Damgalı Denetim İzi',
+                    desc: 'Demirbaş ekleme, zimmet onayı, işten çıkış iadesi ve kargo sevkiyatları anlık kaydedilir.'
+                  },
+                  {
+                    title: 'Rol Bazlı Yetki Kontrolü',
+                    desc: 'Yönetici ve Personel yetkileri ayrıdır; ekip kullanıcıları yönetim panelinden kontrol edilir.'
+                  }
+                ].map((item) => (
+                  <div
+                    key={item.title}
+                    className="p-4 rounded-xl bg-slate-800/60 border border-slate-700/70 flex items-start gap-3"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+                    <div>
+                      <div className="text-sm font-semibold text-white">{item.title}</div>
+                      <div className="text-xs text-slate-300 mt-0.5 leading-relaxed">{item.desc}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="text-xs text-slate-400">VarlıkPro Kurumsal Envanter Platformu</div>
+          </>
+        )}
       </div>
 
       <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />

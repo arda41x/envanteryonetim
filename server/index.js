@@ -30,13 +30,29 @@ app.get('/api/health', async (req, res) => {
   res.json({ ok: true, service: 'varlikpro', node: process.version });
 });
 
+const PLAN_LIMITS = {
+  starter: { name: 'Başlangıç', price: 490, maxAssets: 25, maxUsers: 2 },
+  pro: { name: 'Profesyonel', price: 1490, maxAssets: 250, maxUsers: 15 },
+  enterprise: { name: 'Kurumsal', price: 3990, maxAssets: null, maxUsers: null },
+};
+
+function normalizePlan(p) {
+  return p === 'starter' || p === 'pro' || p === 'enterprise' ? p : 'pro';
+}
+
+async function getActivePlan(user) {
+  if (user?.plan && PLAN_LIMITS[user.plan]) return user.plan;
+  const settings = await getSettingsMap();
+  return normalizePlan(settings.org_plan);
+}
+
 async function getSessionUser(req) {
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   if (!token) return null;
   return await db
     .prepare(
-      `SELECT u.id, u.full_name, u.email, u.role, u.company_name, u.title
+      `SELECT u.id, u.full_name, u.email, u.role, u.company_name, u.title, COALESCE(u.plan, 'pro') AS plan
        FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE s.token = ?`
     )
@@ -80,7 +96,7 @@ function generateOtpCode() {
 // ---- AUTHENTICATION (WITH 6-DIGIT EMAIL OTP) ----
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const { full_name, email, password, company_name, title } = req.body;
+    const { full_name, email, password, company_name, title, plan } = req.body;
     if (!full_name || !email || !password || password.length < 6) {
       return res.status(400).json({ error: 'Ad soyad, geçerli e-posta ve en az 6 karakterli şifre zorunludur.' });
     }
@@ -95,6 +111,7 @@ app.post('/api/auth/register', async (req, res) => {
     const code = generateOtpCode();
     const now = Date.now();
     const expiresAt = now + 5 * 60 * 1000;
+    const chosenPlan = normalizePlan(plan);
 
     const payload = {
       full_name: full_name.trim(),
@@ -102,7 +119,8 @@ app.post('/api/auth/register', async (req, res) => {
       password_hash: hashPassword(password),
       role: 'staff',
       company_name: company,
-      title: (title || 'Personel').trim()
+      title: (title || 'Personel').trim(),
+      plan: chosenPlan
     };
 
     await db.prepare(
@@ -212,18 +230,22 @@ app.post('/api/auth/verify-otp', async (req, res) => {
     }
     const existingUsersCount = (await db.prepare('SELECT COUNT(*) AS c FROM users').get()).c;
     const assignedRole = existingUsersCount === 0 ? 'admin' : 'staff';
+    const userPlan = normalizePlan(payload.plan);
     const info = await db
-      .prepare('INSERT INTO users (full_name, email, password_hash, role, company_name, title) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(payload.full_name, payload.email, payload.password_hash, assignedRole, payload.company_name, payload.title);
+      .prepare('INSERT INTO users (full_name, email, password_hash, role, company_name, title, plan) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(payload.full_name, payload.email, payload.password_hash, assignedRole, payload.company_name, payload.title, userPlan);
     userId = Number(info.lastInsertRowid);
-    if (existingUsersCount === 0 && payload.company_name) {
-      await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('company_name', ?)").run(payload.company_name);
+    if (existingUsersCount === 0) {
+      if (payload.company_name) {
+        await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('company_name', ?)").run(payload.company_name);
+      }
       await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_name', ?)").run(payload.full_name);
+      await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('org_plan', ?)").run(userPlan);
     }
     await logActivity(
       'auth',
       payload.full_name,
-      `${payload.full_name} e-posta doğrulamasıyla ${assignedRole === 'admin' ? 'Kurucu Yönetici' : 'personel'} hesabı oluşturdu`,
+      `${payload.full_name} e-posta doğrulamasıyla ${assignedRole === 'admin' ? 'Kurucu Yönetici' : 'personel'} hesabı oluşturdu (${PLAN_LIMITS[userPlan].name} Paketi)`,
       payload.full_name
     );
   } else {
@@ -233,7 +255,7 @@ app.post('/api/auth/verify-otp', async (req, res) => {
   await db.prepare('UPDATE otp_codes SET used = 1 WHERE id = ?').run(record.id);
   const token = crypto.randomBytes(32).toString('hex');
   await db.prepare('INSERT INTO sessions (token, user_id) VALUES (?, ?)').run(token, userId);
-  const user = await db.prepare('SELECT id, full_name, email, role, company_name, title FROM users WHERE id = ?').get(userId);
+  const user = await db.prepare("SELECT id, full_name, email, role, company_name, title, COALESCE(plan, 'pro') AS plan FROM users WHERE id = ?").get(userId);
   res.json({ token, user });
 });
 
@@ -328,7 +350,7 @@ app.post('/api/auth/demo', async (req, res) => {
   }
   const role = req.body?.role === 'staff' ? 'staff' : 'admin';
   const row = await db
-    .prepare('SELECT id, full_name, email, role, company_name, title FROM users WHERE role = ? ORDER BY id ASC LIMIT 1')
+    .prepare("SELECT id, full_name, email, role, company_name, title, COALESCE(plan, 'enterprise') AS plan FROM users WHERE role = ? ORDER BY id ASC LIMIT 1")
     .get(role);
   if (!row) return res.status(404).json({ error: 'Demo hesabı bulunamadı.' });
   const token = crypto.randomBytes(32).toString('hex');
@@ -452,6 +474,16 @@ app.get('/api/users', requireAdmin, async (req, res) => {
 });
 
 app.post('/api/users', requireAdmin, async (req, res) => {
+  const activePlan = await getActivePlan(req.user);
+  const limits = PLAN_LIMITS[activePlan];
+  if (limits.maxUsers !== null) {
+    const userCount = (await db.prepare('SELECT COUNT(*) AS c FROM users').get()).c;
+    if (userCount >= limits.maxUsers) {
+      return res.status(403).json({
+        error: `${limits.name} paketiniz en fazla ${limits.maxUsers} kullanıcı destekler. Ayarlar > Paket & Abonelik bölümünden paketinizi yükseltebilirsiniz.`
+      });
+    }
+  }
   const { full_name, email, password, role, title, company_name } = req.body;
   if (!full_name || !email || !password || String(password).length < 6) {
     return res.status(400).json({ error: 'Ad soyad, e-posta ve en az 6 karakterli şifre zorunludur.' });
@@ -509,6 +541,19 @@ app.get('/api/auth/me', async (req, res) => {
   const user = await getSessionUser(req);
   if (!user) return res.status(401).json({ error: 'Oturum bulunamadı.' });
   res.json({ user });
+});
+
+app.put('/api/auth/plan', async (req, res) => {
+  const user = await getSessionUser(req);
+  if (!user) return res.status(401).json({ error: 'Oturum bulunamadı.' });
+  const nextPlan = normalizePlan(req.body?.plan);
+  await db.prepare('UPDATE users SET plan = ? WHERE id = ?').run(nextPlan, user.id);
+  if (user.role === 'admin') {
+    await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('org_plan', ?)").run(nextPlan);
+  }
+  await logActivity('auth', user.full_name, `${user.full_name} abonelik paketini ${PLAN_LIMITS[nextPlan].name} (₺${PLAN_LIMITS[nextPlan].price}/ay) olarak güncelledi`, user.full_name);
+  const updated = await db.prepare("SELECT id, full_name, email, role, company_name, title, COALESCE(plan, 'pro') AS plan FROM users WHERE id = ?").get(user.id);
+  res.json({ user: updated });
 });
 
 app.post('/api/auth/logout', async (req, res) => {
@@ -1072,6 +1117,16 @@ app.get('/api/assets/:id', async (req, res) => {
 
 app.post('/api/assets', requireAdmin, async (req, res) => {
   try {
+    const activePlan = await getActivePlan(req.user);
+    const limits = PLAN_LIMITS[activePlan];
+    if (limits.maxAssets !== null) {
+      const assetCount = (await db.prepare('SELECT COUNT(*) AS c FROM assets').get()).c;
+      if (assetCount >= limits.maxAssets) {
+        return res.status(403).json({
+          error: `${limits.name} paketiniz en fazla ${limits.maxAssets} demirbaş destekler. Ayarlar > Paket & Abonelik bölümünden paketinizi yükseltebilirsiniz.`
+        });
+      }
+    }
     const {
       code, name, category, brand, model, serial_number, image_url,
       purchase_date, purchase_price, useful_life_years, warranty_end,

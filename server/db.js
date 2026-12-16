@@ -71,6 +71,7 @@ async function initSchema() {
     role TEXT NOT NULL DEFAULT 'admin',
     company_name TEXT NOT NULL DEFAULT 'VarlıkPro Kurumsal A.Ş.',
     title TEXT DEFAULT 'Varlık Yöneticisi',
+    plan TEXT NOT NULL DEFAULT 'pro',
     created_at TEXT DEFAULT (datetime('now', 'localtime'))
   );
 
@@ -570,6 +571,10 @@ async function runMigrations() {
     }
     if (!assignCols.includes('signature_data')) {
       await db.exec("ALTER TABLE assignments ADD COLUMN signature_data TEXT DEFAULT ''");
+    }
+    const userCols = (await db.prepare('PRAGMA table_info(users)').all()).map((c) => c.name);
+    if (!userCols.includes('plan')) {
+      await db.exec("ALTER TABLE users ADD COLUMN plan TEXT NOT NULL DEFAULT 'pro'");
     }
     await db.prepare("UPDATE settings SET value = 'VarlıkPro Kurumsal A.Ş.' WHERE key = 'company_name' AND value LIKE '%Kuzey Teknoloji%'").run();
     await db.prepare("UPDATE users SET company_name = 'VarlıkPro Kurumsal A.Ş.' WHERE company_name LIKE '%Kuzey Teknoloji%'").run();
