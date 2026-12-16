@@ -35,6 +35,14 @@
   }
 }
 
+.animate-marquee {
+  animation: marquee 26s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
 @keyframes scanLaser {
   0%, 100% {
     transform: translateY(0px);

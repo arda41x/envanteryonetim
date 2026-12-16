@@ -703,9 +703,9 @@ export function LandingPage({
             WebkitMaskImage: 'linear-gradient(to right, transparent, black 10%, black 90%, transparent)'
           }}
         >
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 px-2 text-center text-[11px] sm:text-xs font-bold tracking-wider text-zinc-400">
-            {REFERENCE_COMPANIES.map((c) => (
-              <span key={c} className="truncate opacity-80">
+          <div className="flex w-max items-center gap-10 sm:gap-16 px-4 text-xs sm:text-sm font-bold tracking-wider text-zinc-400 animate-marquee">
+            {[...REFERENCE_COMPANIES, ...REFERENCE_COMPANIES].map((c, idx) => (
+              <span key={`${c}-${idx}`} className="whitespace-nowrap opacity-80 hover:opacity-100 transition-opacity">
                 {c}
               </span>
             ))}
