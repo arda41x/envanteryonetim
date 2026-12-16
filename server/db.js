@@ -715,6 +715,17 @@ async function purgeAllDemoDataOnce() {
   await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('demo_cleared', 'true')").run();
 }
 
+async function resetPrePhoneUsersOnce() {
+  const row = await db.prepare("SELECT value FROM settings WHERE key = 'users_reset_phone_v1'").get();
+  if (row?.value === 'true') return;
+  await db.exec(`
+    DELETE FROM sessions;
+    DELETE FROM otp_codes;
+    DELETE FROM users;
+  `);
+  await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('users_reset_phone_v1', 'true')").run();
+}
+
 async function initDb() {
   if (!initPromise) {
     initPromise = (async () => {
@@ -722,6 +733,7 @@ async function initDb() {
       await runMigrations();
       await ensureDefaultSettings();
       await purgeAllDemoDataOnce();
+      await resetPrePhoneUsersOnce();
       console.log(`Veritabanı hazır (${isCloudDb ? 'Turso Cloud SQLite' : `Yerel SQLite: ${dbPath}`})`);
     })();
   }

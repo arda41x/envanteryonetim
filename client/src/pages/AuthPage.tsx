@@ -46,7 +46,7 @@ export function AuthPage({
   const [loading, setLoading] = useState(false);
   const [legalDoc, setLegalDoc] = useState<LegalDocType>(null);
 
-  const [loginForm, setLoginForm] = useState({ email: '', phone: '', password: '' });
+  const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [forgotEmail, setForgotEmail] = useState('');
   const [resetNewPassword, setResetNewPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -163,7 +163,7 @@ export function AuthPage({
           new_password: resetNewPassword
         });
         notify('success', 'Şifreniz yenilendi', 'Yeni şifrenizle giriş yapabilirsiniz.');
-        setLoginForm({ email: challenge.email, phone: '', password: '' });
+        setLoginForm({ email: challenge.email, password: '' });
         switchMode('login');
         return;
       }
@@ -467,28 +467,18 @@ export function AuthPage({
                       Şifre doğrulaması ardından e-postanıza tek kullanımlık kod gönderilir.
                     </p>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">E-posta *</label>
-                      <input
-                        type="email"
-                        required
-                        value={loginForm.email}
-                        onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
-                        placeholder="ad.soyad@sirketiniz.com"
-                        className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">Telefon Numarası</label>
-                      <input
-                        type="tel"
-                        value={loginForm.phone}
-                        onChange={(e) => setLoginForm({ ...loginForm, phone: e.target.value })}
-                        placeholder="05XX XXX XX XX"
-                        className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      E-posta veya Telefon Numarası *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={loginForm.email}
+                      onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
+                      placeholder="ad.soyad@sirketiniz.com veya 05XX XXX XX XX"
+                      className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
+                    />
                   </div>
                   <div>
                     <div className="flex items-center justify-between mb-1">
