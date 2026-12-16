@@ -104,7 +104,11 @@ async function sendOtpEmail({ to, code, purpose, fullName }) {
   }
 
   if (mode === 'resend') {
-    const from = process.env.MAIL_FROM || 'VarlıkPro <onboarding@resend.dev>';
+    const configured = String(process.env.MAIL_FROM || '').trim();
+    const from =
+      !configured || /@(gmail|googlemail|hotmail|outlook|live|yahoo)\./i.test(configured)
+        ? 'VarlıkPro <onboarding@resend.dev>'
+        : configured;
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -165,7 +169,11 @@ async function sendNotificationEmail({ to, subject, heading, bodyLines = [], ful
       return { delivered: true, mode: 'smtp' };
     }
 
-    const from = process.env.MAIL_FROM || 'VarlıkPro <onboarding@resend.dev>';
+    const configured = String(process.env.MAIL_FROM || '').trim();
+    const from =
+      !configured || /@(gmail|googlemail|hotmail|outlook|live|yahoo)\./i.test(configured)
+        ? 'VarlıkPro <onboarding@resend.dev>'
+        : configured;
     await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
