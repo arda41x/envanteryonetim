@@ -1,8 +1,8 @@
 const nodemailer = require('nodemailer');
 
 function getMailMode() {
-  if (process.env.SMTP_USER && process.env.SMTP_PASS) return 'smtp';
   if (process.env.RESEND_API_KEY) return 'resend';
+  if (process.env.SMTP_USER && process.env.SMTP_PASS) return 'smtp';
   return 'unconfigured';
 }
 

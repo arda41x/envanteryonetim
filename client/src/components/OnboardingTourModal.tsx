@@ -315,9 +315,20 @@ export function OnboardingTourModal({
           </div>
 
           <div className="px-4 py-2.5 border-t border-zinc-100 dark:border-white/10 bg-zinc-50/70 dark:bg-white/[0.02] flex items-center justify-between gap-2">
-            <span className="text-[11px] font-mono text-zinc-400">
-              {Math.round(((safeIdx + 1) / visibleSteps.length) * 100)}%
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-mono text-zinc-400">
+                {Math.round(((safeIdx + 1) / visibleSteps.length) * 100)}%
+              </span>
+              {!isLast && (
+                <button
+                  type="button"
+                  onClick={() => onClose(true)}
+                  className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white px-2 py-1 rounded-lg hover:bg-zinc-200/60 dark:hover:bg-white/10 transition cursor-pointer"
+                >
+                  Geç
+                </button>
+              )}
+            </div>
 
             <div className="flex items-center gap-1.5">
               {!isFirst && (
