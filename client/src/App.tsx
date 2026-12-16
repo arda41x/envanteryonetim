@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bell,
+  BookOpen,
   Boxes,
   Building2,
   Calculator,
@@ -77,6 +78,7 @@ import { AssetDetailDrawer } from './components/AssetDetailDrawer';
 import { QrScannerModal } from './components/QrScannerModal';
 import { ProfileModal } from './components/ProfileModal';
 import { SmartAssistantModal } from './components/SmartAssistantModal';
+import { OnboardingTourModal } from './components/OnboardingTourModal';
 import { useToast } from './components/Toast';
 
 const TAB_TO_PATH: Record<string, string> = {
@@ -226,6 +228,13 @@ export default function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('vp_tour_done') !== '1';
+    } catch {
+      return false;
+    }
+  });
   const [qrOpen, setQrOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -614,6 +623,7 @@ export default function App() {
           <div className="flex items-center justify-between gap-2 shrink-0 mb-2 h-10">
             <button
               type="button"
+              data-tour="home-logo"
               onClick={() => navigatePath('/')}
               title="Ana Sayfaya Dön"
               className="flex items-center gap-2.5 text-left cursor-pointer min-w-0 group"
@@ -632,6 +642,7 @@ export default function App() {
             </button>
             <button
               type="button"
+              data-tour="home-logo"
               onClick={() => navigatePath('/')}
               title="Ana Sayfaya Dön"
               className="p-1.5 rounded-lg text-zinc-400 hover:text-[#059669] dark:hover:text-[#34D399] hover:bg-zinc-100 dark:hover:bg-white/[0.06] shrink-0 cursor-pointer transition"
@@ -663,6 +674,7 @@ export default function App() {
                     <button
                       key={item.id}
                       type="button"
+                      data-tour={`nav-${item.id}`}
                       onClick={() => navigateTab(item.id)}
                       className={`relative w-full h-9 px-2.5 rounded-xl flex items-center justify-between gap-2.5 border transition cursor-pointer whitespace-nowrap ${
                         isActive
@@ -766,7 +778,7 @@ export default function App() {
 
           <div className="flex items-center gap-2 shrink-0">
             {/* Sleek Branch Switcher Pill */}
-            <div className="relative hidden md:block" ref={branchRef}>
+            <div className="relative hidden md:block" ref={branchRef} data-tour="branch-switcher">
               <button
                 type="button"
                 onClick={() => setBranchMenuOpen((v) => !v)}
@@ -836,6 +848,16 @@ export default function App() {
               )}
             </div>
 
+            <div className="flex items-center gap-2 shrink-0" data-tour="topbar-tools">
+              <button
+                onClick={() => setTourOpen(true)}
+              title="Panel Kullanım Kılavuzu"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/80 hover:border-[#059669]/60 text-xs font-medium text-zinc-700 dark:text-slate-200 whitespace-nowrap shrink-0 transition cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+              <span className="hidden xl:inline">Kılavuz</span>
+            </button>
+
             <button
               onClick={() => setAssistantOpen(true)}
               title="Akıllı Envanter Asistanı"
@@ -862,6 +884,7 @@ export default function App() {
               <Search className="w-3.5 h-3.5 shrink-0" />
               <kbd className="text-[10px] font-mono text-zinc-400 dark:text-slate-400">Ctrl K</kbd>
             </button>
+            </div>
 
             <div className="relative" ref={notifRef}>
               <button
@@ -1231,6 +1254,21 @@ export default function App() {
         maintenance={maintenance}
         licenses={licenses}
         onOpenAsset={setDetailAssetId}
+        onNavigate={navigateTab}
+      />
+
+      <OnboardingTourModal
+        open={tourOpen}
+        onClose={(dontShowAgain) => {
+          setTourOpen(false);
+          if (dontShowAgain) {
+            try {
+              localStorage.setItem('vp_tour_done', '1');
+            } catch {
+              // ignore
+            }
+          }
+        }}
         onNavigate={navigateTab}
       />
 
