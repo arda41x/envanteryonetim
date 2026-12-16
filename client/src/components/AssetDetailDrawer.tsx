@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatMoneyInput, parseMoneyInput } from '../utils/formatInputs';
 import QRCode from 'qrcode';
 import {
   ArrowLeftRight,
@@ -88,7 +89,7 @@ export function AssetDetailDrawer({
           supplier: res.supplier || '',
           invoice_no: res.invoice_no || '',
           warranty_end: res.warranty_end || '',
-          purchase_price: String(res.purchase_price || 0),
+          purchase_price: formatMoneyInput(res.purchase_price || 0),
           useful_life_years: String(res.useful_life_years || 4),
           tag_code: res.tag_code || '',
           sim_or_plate: res.sim_or_plate || '',
@@ -122,7 +123,7 @@ export function AssetDetailDrawer({
     try {
       await api.updateAsset(detail.id, {
         ...editForm,
-        purchase_price: Number(editForm.purchase_price) || 0,
+        purchase_price: parseMoneyInput(editForm.purchase_price),
         useful_life_years: Number(editForm.useful_life_years) || 4
       });
       const fresh = await api.getAssetDetail(detail.id);
@@ -331,9 +332,10 @@ export function AssetDetailDrawer({
                       Alım Tutarı (₺)
                     </label>
                     <input
-                      type="number"
+                      type="text"
+                      inputMode="numeric"
                       value={editForm.purchase_price}
-                      onChange={(e) => setEditForm({ ...editForm, purchase_price: e.target.value })}
+                      onChange={(e) => setEditForm({ ...editForm, purchase_price: formatMoneyInput(e.target.value) })}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900"
                     />
                   </div>

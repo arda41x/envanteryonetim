@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Globe, Mail, MapPin, Package, Pencil, Phone, Plus, Store, Trash2, User } from 'lucide-react';
 import { api, formatTRY } from '../api';
+import { formatPhoneInput } from '../utils/formatInputs';
 import type { Supplier } from '../types';
 import { ConfirmModal, Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
@@ -276,8 +277,10 @@ export function SuppliersPage({
                 Telefon
               </label>
               <input
+                type="tel"
+                placeholder="555 555 55 55"
                 value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                onChange={(e) => setForm({ ...form, phone: formatPhoneInput(e.target.value) })}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>

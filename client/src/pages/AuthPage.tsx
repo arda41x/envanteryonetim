@@ -15,6 +15,7 @@ import {
   X
 } from 'lucide-react';
 import { api, setAuthToken } from '../api';
+import { formatPhoneInput } from '../utils/formatInputs';
 import type { AuthUser, OtpChallengeResponse } from '../types';
 import { PLAN_TIERS, getPlanTier, type PlanId } from '../plans';
 import { LegalModal, type LegalDocType } from '../components/LegalModal';
@@ -580,8 +581,8 @@ export function AuthPage({
                         type="tel"
                         required
                         value={regForm.phone}
-                        onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
-                        placeholder="05XX XXX XX XX"
+                        onChange={(e) => setRegForm({ ...regForm, phone: formatPhoneInput(e.target.value) })}
+                        placeholder="0555 555 55 55"
                         className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
                       />
                     </div>

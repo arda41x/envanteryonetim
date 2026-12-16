@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatPhoneInput } from '../utils/formatInputs';
 import {
   Building2,
   ClipboardCheck,
@@ -397,8 +398,10 @@ export function EmployeesPage({
                 Telefon
               </label>
               <input
+                type="tel"
+                placeholder="555 555 55 55"
                 value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                onChange={(e) => setForm({ ...form, phone: formatPhoneInput(e.target.value) })}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>

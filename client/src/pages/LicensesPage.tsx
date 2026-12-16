@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Calendar, KeyRound, Minus, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 import { api, formatTRY } from '../api';
+import { formatMoneyInput, parseMoneyInput } from '../utils/formatInputs';
 import type { SoftwareLicense } from '../types';
 import { ConfirmModal, Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
@@ -43,7 +44,7 @@ export function LicensesPage({
         ...form,
         seats_total: Number(form.seats_total) || 1,
         seats_used: Number(form.seats_used) || 0,
-        annual_cost: Number(form.annual_cost) || 0
+        annual_cost: parseMoneyInput(form.annual_cost)
       });
       setOpen(false);
       setForm({
@@ -310,10 +311,11 @@ export function LicensesPage({
                 Yıllık Maliyet (₺)
               </label>
               <input
-                type="number"
-                min="0"
+                type="text"
+                inputMode="numeric"
+                placeholder="Örn: 24.000"
                 value={form.annual_cost}
-                onChange={(e) => setForm({ ...form, annual_cost: e.target.value })}
+                onChange={(e) => setForm({ ...form, annual_cost: formatMoneyInput(e.target.value) })}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>

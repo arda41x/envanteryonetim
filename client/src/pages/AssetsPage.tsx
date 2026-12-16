@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { formatMoneyInput, parseMoneyInput } from '../utils/formatInputs';
 import {
   ArchiveX,
   Armchair,
@@ -218,7 +219,7 @@ export function AssetsPage({
     try {
       const created = await api.createAsset({
         ...form,
-        purchase_price: Number(form.purchase_price) || 0,
+        purchase_price: parseMoneyInput(form.purchase_price),
         useful_life_years: Number(form.useful_life_years) || 4
       });
       setAddOpen(false);
@@ -892,10 +893,11 @@ export function AssetsPage({
                 Alım Tutarı (₺)
               </label>
               <input
-                type="number"
-                min="0"
+                type="text"
+                inputMode="numeric"
+                placeholder="Örn: 45.000"
                 value={form.purchase_price}
-                onChange={(e) => setForm({ ...form, purchase_price: e.target.value })}
+                onChange={(e) => setForm({ ...form, purchase_price: formatMoneyInput(e.target.value) })}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
               />
             </div>
