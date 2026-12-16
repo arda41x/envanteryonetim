@@ -148,6 +148,7 @@ export interface Assignment {
   confirmation_status?: 'pending' | 'confirmed';
   confirmed_at?: string | null;
   confirmed_by?: string;
+  signature_data?: string;
   condition_on_assign: string;
   condition_on_return: string | null;
   notes: string;

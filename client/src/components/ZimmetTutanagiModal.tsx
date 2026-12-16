@@ -147,8 +147,24 @@ export function ZimmetTutanagiModal({
               <div>
                 <div className="font-bold text-zinc-900">Teslim Alan Personel</div>
                 <div className="text-zinc-500 mt-0.5">{assignment.employee_name}</div>
-                <div className="border-b border-zinc-400 mt-10 mx-6" />
-                <div className="text-[10px] text-zinc-400 mt-1">İmza / Tarih</div>
+                {assignment.signature_data ? (
+                  <div className="mt-2 flex flex-col items-center">
+                    <img
+                      src={assignment.signature_data}
+                      alt="Dijital İmza"
+                      className="h-12 max-w-[160px] object-contain"
+                    />
+                    <div className="border-b border-zinc-400 w-40 mt-1" />
+                    <div className="text-[10px] text-emerald-700 font-semibold mt-1">
+                      Dijital İmzalı · {assignment.confirmed_at || assignment.assigned_date}
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="border-b border-zinc-400 mt-10 mx-6" />
+                    <div className="text-[10px] text-zinc-400 mt-1">İmza / Tarih</div>
+                  </>
+                )}
               </div>
             </div>
           </div>

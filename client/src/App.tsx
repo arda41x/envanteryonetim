@@ -4,6 +4,7 @@ import {
   Boxes,
   Building2,
   Calculator,
+  Calendar,
   Check,
   ChevronDown,
   ChevronRight,
@@ -23,6 +24,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Sparkles,
   Store,
   Sun,
   Truck,
@@ -66,6 +68,7 @@ import { LicensesPage } from './pages/LicensesPage';
 import { SuppliersPage } from './pages/SuppliersPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { ShipmentsPage } from './pages/ShipmentsPage';
+import { CalendarPage } from './pages/CalendarPage';
 import { LogsPage } from './pages/LogsPage';
 import { UsersPage } from './pages/UsersPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -73,6 +76,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { AssetDetailDrawer } from './components/AssetDetailDrawer';
 import { QrScannerModal } from './components/QrScannerModal';
 import { ProfileModal } from './components/ProfileModal';
+import { SmartAssistantModal } from './components/SmartAssistantModal';
 import { useToast } from './components/Toast';
 
 const TAB_TO_PATH: Record<string, string> = {
@@ -85,6 +89,7 @@ const TAB_TO_PATH: Record<string, string> = {
   shipments: '/panel/kargo',
   requests: '/panel/talepler',
   maintenance: '/panel/bakim',
+  calendar: '/panel/takvim',
   suppliers: '/panel/tedarikciler',
   employees: '/panel/personel',
   reports: '/panel/raporlar',
@@ -161,7 +166,8 @@ const NAV_PILLARS: NavPillar[] = [
       { id: 'audits', label: 'Fiziksel Sayım', icon: ClipboardList },
       { id: 'shipments', label: 'Dağıtım & Kargo', icon: Truck },
       { id: 'requests', label: 'Talepler & Onay', icon: Inbox },
-      { id: 'maintenance', label: 'Bakım & Servis', icon: Wrench }
+      { id: 'maintenance', label: 'Bakım & Servis', icon: Wrench },
+      { id: 'calendar', label: 'Operasyon Takvimi', icon: Calendar }
     ]
   },
   {
@@ -181,7 +187,7 @@ const NAV_PILLARS: NavPillar[] = [
     items: [
       { id: 'logs', label: 'Denetim Kaydı', icon: History },
       { id: 'users', label: 'Kullanıcılar', icon: UserCog, adminOnly: true },
-      { id: 'settings', label: 'Kurum Ayarları', icon: Settings, adminOnly: true }
+      { id: 'settings', label: 'Ayarlar', icon: Settings }
     ]
   }
 ];
@@ -219,6 +225,7 @@ export default function App() {
   const [selectedBranch, setSelectedBranch] = useState('all');
   const [mobileMenu, setMobileMenu] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -600,159 +607,114 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F9] dark:bg-[#0F1419] flex">
-      {/* Left Slim Icon Rail (Light Mode + Kolekto Dark with Rich Interactive Hover Flyouts) */}
-      <aside className="hidden lg:flex w-[64px] shrink-0 sticky top-0 h-screen bg-white dark:bg-[#0A0E12] border-r border-zinc-200 dark:border-white/10 flex-col items-center justify-between py-3.5 no-print z-40">
-        <div className="flex flex-col items-center gap-3 w-full px-2">
-          <div className="relative group">
+      {/* Left Always-Open Categorized Sidebar */}
+      <aside className="hidden lg:flex w-64 shrink-0 sticky top-0 h-screen bg-white dark:bg-[#0A0E12] border-r border-zinc-200 dark:border-white/10 flex-col justify-between py-3 no-print z-40">
+        <div className="flex flex-col w-full px-3 min-h-0 flex-1">
+          {/* Top Brand */}
+          <div className="flex items-center justify-between gap-2 shrink-0 mb-2 h-10">
             <button
+              type="button"
               onClick={() => navigatePath('/')}
-              aria-label="Ana Sayfaya Dön"
-              className="w-9 h-9 rounded-lg bg-white hover:bg-zinc-100 text-zinc-950 border border-zinc-200 font-display font-extrabold text-sm flex items-center justify-center shadow-xs transition cursor-pointer"
+              title="Ana Sayfaya Dön"
+              className="flex items-center gap-2.5 text-left cursor-pointer min-w-0 group"
             >
-              V
-            </button>
-            <div className="hidden group-hover:block absolute left-full top-0 pl-2.5 z-50">
-              <div className="w-52 rounded-xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/15 shadow-2xl p-2.5 space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-lg bg-white text-zinc-950 border border-zinc-200 font-display font-extrabold text-xs flex items-center justify-center shrink-0">
-                    V
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-zinc-950 dark:text-white leading-none">
-                      varlıkpro
-                    </div>
-                    <div className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
-                      {user.company_name || settings?.company_name || 'Kurumsal Portal'}
-                    </div>
-                  </div>
+              <span className="w-9 h-9 rounded-lg bg-white hover:bg-zinc-100 text-zinc-950 border border-zinc-200 font-display font-extrabold text-sm flex items-center justify-center shadow-xs shrink-0 transition">
+                V
+              </span>
+              <div className="min-w-0 whitespace-nowrap">
+                <div className="font-display font-bold text-sm text-zinc-950 dark:text-white leading-none group-hover:text-[#059669] dark:group-hover:text-[#34D399] transition">
+                  varlıkpro
                 </div>
-                <button
-                  type="button"
-                  onClick={() => navigatePath('/')}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#ECFDF5] dark:bg-[#059669]/20 hover:bg-[#D1FAE5] dark:hover:bg-[#059669]/30 text-[#059669] dark:text-[#34D399] text-[11px] font-semibold flex items-center justify-between transition cursor-pointer"
-                >
-                  <span>Ana Sayfaya Dön</span>
-                  <Globe className="w-3.5 h-3.5" />
-                </button>
+                <div className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 truncate max-w-[130px]">
+                  {user.company_name || settings?.company_name || 'Kurumsal Portal'}
+                </div>
               </div>
-            </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigatePath('/')}
+              title="Ana Sayfaya Dön"
+              className="p-1.5 rounded-lg text-zinc-400 hover:text-[#059669] dark:hover:text-[#34D399] hover:bg-zinc-100 dark:hover:bg-white/[0.06] shrink-0 cursor-pointer transition"
+            >
+              <Globe className="w-4 h-4" />
+            </button>
           </div>
-          <div className="w-6 border-t border-zinc-200 dark:border-white/10 my-0.5" />
-          <nav className="flex flex-col items-center gap-1.5 w-full">
-            {visiblePillars.map((pillar) => {
-              const PIcon = pillar.icon;
-              const isActivePillar = activePillar.id === pillar.id;
-              const alerts = getPillarAlertCount(pillar.id);
-              return (
-                <div key={pillar.id} className="relative group">
-                  <button
-                    type="button"
-                    aria-label={pillar.label}
-                    onClick={() => navigateTab(pillar.items[0].id)}
-                    className={`relative w-10 h-10 rounded-xl flex items-center justify-center border transition cursor-pointer ${
-                      isActivePillar
-                        ? 'bg-[#ECFDF5] dark:bg-[#059669]/25 text-[#059669] dark:text-[#34D399] border-emerald-200 dark:border-[#059669]/40'
-                        : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06]'
-                    }`}
-                  >
-                    <PIcon className="w-4 h-4" />
-                    {alerts > 0 && (
-                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#059669]" />
-                    )}
-                  </button>
 
-                  {/* Rich Interactive Flyout Card */}
-                  <div className="hidden group-hover:block absolute left-full top-0 pl-2.5 z-50">
-                    <div className="w-56 rounded-xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/15 shadow-2xl overflow-hidden">
-                      <div className="px-3 py-2.5 border-b border-zinc-100 dark:border-white/10 flex items-center justify-between gap-2 bg-zinc-50/80 dark:bg-white/[0.03]">
-                        <div className="flex items-center gap-2">
-                          <PIcon className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
-                          <span className="text-xs font-bold text-zinc-950 dark:text-white">
-                            {pillar.label}
-                          </span>
-                        </div>
-                        {alerts > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500/15 text-rose-500 dark:text-rose-400">
-                            {alerts} uyarı
-                          </span>
-                        )}
-                      </div>
-                      <div className="p-1.5 space-y-0.5">
-                        {pillar.items.map((item) => {
-                          const ItemIcon = item.icon;
-                          const isItemActive = activeTab === item.id;
-                          const badge = getItemBadge(item.id);
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => navigateTab(item.id)}
-                              className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs transition cursor-pointer ${
-                                isItemActive
-                                  ? 'bg-[#ECFDF5] dark:bg-[#059669]/20 text-[#059669] dark:text-[#34D399] font-semibold'
-                                  : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/[0.06] hover:text-zinc-950 dark:hover:text-white'
-                              }`}
-                            >
-                              <span className="flex items-center gap-2 truncate">
-                                <ItemIcon className="w-3.5 h-3.5 shrink-0" />
-                                <span className="truncate">{item.label}</span>
-                              </span>
-                              {badge ? (
-                                <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono ${badge.tone}`}>
-                                  {badge.count}
-                                </span>
-                              ) : isItemActive ? (
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#059669] shrink-0" />
-                              ) : null}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+          <nav className="flex-1 w-full overflow-y-auto overflow-x-hidden flex flex-col justify-evenly gap-1 py-0.5 pr-0.5">
+            {visiblePillars.map((pillar, pIdx) => (
+              <div key={pillar.id} className="w-full flex flex-col gap-0.5">
+                {pIdx > 0 && <div className="w-full border-t border-zinc-200 dark:border-white/10 my-1" />}
+                <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 select-none text-left px-2.5 whitespace-nowrap">
+                  {pillar.id === 'overview'
+                    ? 'GENEL'
+                    : pillar.id === 'inventory_hub'
+                      ? 'ENVANTER'
+                      : pillar.id === 'operations'
+                        ? 'OPERASYON'
+                        : pillar.id === 'organization'
+                          ? 'EKİP'
+                          : 'YÖNETİM'}
+                </span>
+                {pillar.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  const badge = getItemBadge(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => navigateTab(item.id)}
+                      className={`relative w-full h-9 px-2.5 rounded-xl flex items-center justify-between gap-2.5 border transition cursor-pointer whitespace-nowrap ${
+                        isActive
+                          ? 'bg-[#ECFDF5] dark:bg-[#059669]/25 text-[#059669] dark:text-[#34D399] border-emerald-200 dark:border-[#059669]/40 font-semibold shadow-xs'
+                          : 'border-transparent text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-3 min-w-0">
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span className="text-xs truncate">{item.label}</span>
+                      </span>
+                      {badge && (
+                        <span className={`inline-flex px-1.5 py-0.2 rounded text-[10px] font-mono shrink-0 ${badge.tone}`}>
+                          {badge.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
         </div>
 
-        <div className="relative group">
+        {/* Bottom User Profile & Logout */}
+        <div className="shrink-0 pt-2.5 px-3 border-t border-zinc-200 dark:border-white/10 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setProfileOpen(true)}
-            aria-label={`${user.full_name} · Profil`}
-            className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-white/10 hover:bg-zinc-200 dark:hover:bg-white/20 text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center justify-center transition cursor-pointer"
+            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
           >
-            {userInitials}
-          </button>
-          <div className="hidden group-hover:block absolute left-full bottom-0 pl-2.5 z-50">
-            <div className="w-56 rounded-xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/15 shadow-2xl p-2 space-y-1.5">
-              <div className="px-2 py-1.5 border-b border-zinc-100 dark:border-white/10">
-                <div className="text-xs font-bold text-zinc-950 dark:text-white truncate">
-                  {user.full_name}
-                </div>
-                <div className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">
-                  {user.email} · {isAdmin ? 'Yönetici' : 'Personel'}
-                </div>
+            <span className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-white/10 group-hover:bg-zinc-200 dark:group-hover:bg-white/20 text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center justify-center shrink-0 transition">
+              {userInitials}
+            </span>
+            <div className="min-w-0 whitespace-nowrap">
+              <div className="text-xs font-semibold text-zinc-900 dark:text-white truncate max-w-[125px] group-hover:text-[#059669] dark:group-hover:text-[#34D399] transition">
+                {user.full_name}
               </div>
-              <button
-                type="button"
-                onClick={() => setProfileOpen(true)}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer"
-              >
-                <UserCog className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
-                <span>Profil & Şifre</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 flex items-center gap-2 cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Çıkış Yap</span>
-              </button>
+              <div className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">
+                {isAdmin ? 'Yönetici' : 'Personel'}
+              </div>
             </div>
-          </div>
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Çıkış Yap"
+            aria-label="Çıkış Yap"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer shrink-0 transition"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
       </aside>
 
@@ -786,47 +748,20 @@ export default function App() {
                 <Menu className="w-5 h-5" />
               </button>
 
-              <div className="flex items-center gap-2.5 shrink-0">
-                <span className="font-display font-bold text-sm text-zinc-950 dark:text-white whitespace-nowrap">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 hidden sm:inline">
                   {activePillar.label}
+                </span>
+                {activePillar.items.length > 1 && (
+                  <span className="text-zinc-300 dark:text-zinc-600 hidden sm:inline">/</span>
+                )}
+                <span className="font-display font-bold text-sm text-zinc-950 dark:text-white truncate">
+                  {activePillar.items.find((i) => i.id === activeTab)?.label || activePillar.label}
                 </span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-[#059669] dark:text-emerald-300 font-semibold shrink-0">
                   Canlı
                 </span>
               </div>
-
-              {/* Primary Module Tabs (Wide-screen quick-switch alongside left rail) */}
-              <nav className="hidden 2xl:flex items-center gap-0.5 ml-3 shrink-0">
-                {visiblePillars.map((pillar) => {
-                  const PIcon = pillar.icon;
-                  const isActivePillar = activePillar.id === pillar.id;
-                  const alerts = getPillarAlertCount(pillar.id);
-                  return (
-                    <button
-                      key={pillar.id}
-                      type="button"
-                      onClick={() => navigateTab(pillar.items[0].id)}
-                      className={`px-2.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
-                        isActivePillar
-                          ? 'bg-[#059669] text-white shadow-xs'
-                          : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10'
-                      }`}
-                    >
-                    <PIcon className="w-3.5 h-3.5 shrink-0" />
-                    <span>{pillar.label}</span>
-                    {alerts > 0 && (
-                      <span
-                        className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                          isActivePillar ? 'bg-white/20 text-white' : 'bg-rose-500/20 text-rose-300'
-                        }`}
-                      >
-                        {alerts}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -902,19 +837,29 @@ export default function App() {
             </div>
 
             <button
-              onClick={() => setQrOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/80 hover:border-[#059669]/60 text-xs font-medium text-zinc-700 dark:text-slate-200 whitespace-nowrap transition cursor-pointer"
+              onClick={() => setAssistantOpen(true)}
+              title="Akıllı Envanter Asistanı"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 dark:border-[#059669]/40 bg-[#ECFDF5] dark:bg-[#059669]/15 hover:bg-[#D1FAE5] dark:hover:bg-[#059669]/25 text-xs font-semibold text-[#059669] dark:text-[#34D399] whitespace-nowrap shrink-0 transition cursor-pointer"
             >
-              <QrCode className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden xl:inline">Asistan</span>
+            </button>
+
+            <button
+              onClick={() => setQrOpen(true)}
+              title="QR Kod Tara"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/80 hover:border-[#059669]/60 text-xs font-medium text-zinc-700 dark:text-slate-200 whitespace-nowrap shrink-0 transition cursor-pointer"
+            >
+              <QrCode className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
               <span className="hidden xl:inline">QR Tara</span>
             </button>
 
             <button
               onClick={() => setCmdOpen(true)}
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/80 text-xs text-zinc-600 dark:text-slate-300 hover:border-zinc-300 dark:hover:border-slate-500 whitespace-nowrap transition cursor-pointer"
+              title="Hızlı Ara (Ctrl K)"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/80 text-xs text-zinc-600 dark:text-slate-300 hover:border-zinc-300 dark:hover:border-slate-500 whitespace-nowrap shrink-0 transition cursor-pointer"
             >
-              <Search className="w-3.5 h-3.5" />
-              <span className="hidden 2xl:inline">Hızlı ara...</span>
+              <Search className="w-3.5 h-3.5 shrink-0" />
               <kbd className="text-[10px] font-mono text-zinc-400 dark:text-slate-400">Ctrl K</kbd>
             </button>
 
@@ -1045,9 +990,9 @@ export default function App() {
         </div>
       </header>
 
-      {/* TIER 2: Secondary Horizontal Module Sub-Navigation */}
+      {/* Mobile-only Horizontal Sub-Navigation (Desktop uses Always-Open Left Sidebar) */}
       {activePillar.items.length > 1 && (
-        <div className="bg-white dark:bg-[#131820] border-b border-slate-200/90 dark:border-white/[0.07] no-print">
+        <div className="lg:hidden bg-white dark:bg-[#131820] border-b border-slate-200/90 dark:border-white/[0.07] no-print">
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto">
             {activePillar.items.map((item) => {
               const Icon = item.icon;
@@ -1155,6 +1100,17 @@ export default function App() {
                 onOpenAsset={setDetailAssetId}
               />
             )}
+            {activeTab === 'calendar' && (
+              <CalendarPage
+                assets={assets}
+                licenses={licenses}
+                maintenance={maintenance}
+                assignments={assignments}
+                selectedBranch={selectedBranch}
+                onOpenAsset={setDetailAssetId}
+                onNavigate={navigateTab}
+              />
+            )}
             {activeTab === 'employees' && (
               <EmployeesPage
                 employees={employees}
@@ -1203,9 +1159,14 @@ export default function App() {
             {activeTab === 'reports' && <ReportsPage onOpenAsset={setDetailAssetId} />}
             {activeTab === 'logs' && <LogsPage logs={logs} />}
             {activeTab === 'users' && isAdmin && <UsersPage currentUser={user} />}
-            {activeTab === 'settings' && isAdmin && (
+            {activeTab === 'settings' && (
               <SettingsPage
                 settings={settings}
+                isAdmin={isAdmin}
+                darkMode={darkMode}
+                onToggleTheme={() => setDarkMode((d) => !d)}
+                onOpenProfile={() => setProfileOpen(true)}
+                onLogout={handleLogout}
                 onSaved={(s) => {
                   setSettings(s);
                   loadPublicConfig();
@@ -1260,6 +1221,17 @@ export default function App() {
         onClose={() => setCmdOpen(false)}
         onNavigate={navigateTab}
         onOpenAsset={setDetailAssetId}
+      />
+
+      <SmartAssistantModal
+        open={assistantOpen}
+        onClose={() => setAssistantOpen(false)}
+        assets={assets}
+        inventory={inventory}
+        maintenance={maintenance}
+        licenses={licenses}
+        onOpenAsset={setDetailAssetId}
+        onNavigate={navigateTab}
       />
 
       <QrScannerModal

@@ -500,7 +500,7 @@ async function ensureDefaultSettings() {
   await ins.run('admin_name', 'Sistem Yöneticisi');
   await ins.run('admin_role', 'BT & Varlık Yönetimi Direktörü');
   await ins.run('company_logo_url', '');
-  await ins.run('demo_enabled', process.env.DISABLE_DEMO === 'true' ? 'false' : 'true');
+  await ins.run('demo_enabled', 'false');
   await ins.run('branches_json', JSON.stringify(['İstanbul Merkez', 'Ankara Şube', 'İzmir Depo']));
   await ins.run(
     'departments_json',
@@ -567,6 +567,9 @@ async function runMigrations() {
       await db.exec('ALTER TABLE assignments ADD COLUMN confirmed_at TEXT');
       await db.exec("ALTER TABLE assignments ADD COLUMN confirmed_by TEXT DEFAULT ''");
       await db.exec("UPDATE assignments SET confirmation_status = 'confirmed', confirmed_at = assigned_date || ' 10:15:00', confirmed_by = 'Personel Onayı' WHERE status = 'returned' OR id <= (SELECT COALESCE(MAX(id), 0) - 2 FROM assignments)");
+    }
+    if (!assignCols.includes('signature_data')) {
+      await db.exec("ALTER TABLE assignments ADD COLUMN signature_data TEXT DEFAULT ''");
     }
     await db.prepare("UPDATE settings SET value = 'VarlıkPro Kurumsal A.Ş.' WHERE key = 'company_name' AND value LIKE '%Kuzey Teknoloji%'").run();
     await db.prepare("UPDATE users SET company_name = 'VarlıkPro Kurumsal A.Ş.' WHERE company_name LIKE '%Kuzey Teknoloji%'").run();
@@ -677,16 +680,39 @@ async function seedV4Modules() {
 }
 
 let initPromise = null;
+async function purgeAllDemoDataOnce() {
+  const row = await db.prepare("SELECT value FROM settings WHERE key = 'demo_cleared'").get();
+  if (row?.value === 'true') return;
+  await db.exec(`
+    DELETE FROM audit_items;
+    DELETE FROM audit_sessions;
+    DELETE FROM shipments;
+    DELETE FROM assignments;
+    DELETE FROM maintenance_records;
+    DELETE FROM stock_movements;
+    DELETE FROM inventory_items;
+    DELETE FROM assets;
+    DELETE FROM employees;
+    DELETE FROM requests;
+    DELETE FROM software_licenses;
+    DELETE FROM suppliers;
+    DELETE FROM activity_logs;
+    DELETE FROM sessions WHERE user_id IN (
+      SELECT id FROM users WHERE email LIKE '%@varlikpro.com.tr' OR email LIKE '%@kuzeytek.com.tr'
+    );
+    DELETE FROM users WHERE email LIKE '%@varlikpro.com.tr' OR email LIKE '%@kuzeytek.com.tr';
+  `);
+  await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('demo_enabled', 'false')").run();
+  await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('demo_cleared', 'true')").run();
+}
+
 async function initDb() {
   if (!initPromise) {
     initPromise = (async () => {
       await initSchema();
       await runMigrations();
       await ensureDefaultSettings();
-      if (!(await isDemoSeedDisabled())) {
-        await seedIfEmpty();
-        await seedV4Modules();
-      }
+      await purgeAllDemoDataOnce();
       console.log(`Veritabanı hazır (${isCloudDb ? 'Turso Cloud SQLite' : `Yerel SQLite: ${dbPath}`})`);
     })();
   }

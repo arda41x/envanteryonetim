@@ -284,9 +284,7 @@ app.post('/api/auth/resend-otp', async (req, res) => {
 });
 
 async function isDemoEnabled() {
-  if (process.env.DISABLE_DEMO === 'true' || process.env.RENDER === 'true') return false;
-  const s = await getSettingsMap();
-  return s.demo_enabled !== 'false';
+  return false;
 }
 
 app.get('/api/public-config', async (req, res) => {
@@ -1280,10 +1278,13 @@ app.post('/api/assignments/:id/confirm', async (req, res) => {
   if (assignment.status !== 'active') return res.status(400).json({ error: 'Sadece aktif zimmetler onaylanabilir.' });
 
   const actor = await getActor(req);
+  const rawSig = typeof req.body?.signature_data === 'string' ? req.body.signature_data.trim() : '';
+  const signatureData =
+    rawSig.startsWith('data:image/png;base64,') && rawSig.length <= 250000 ? rawSig : '';
   await db.prepare(
-    "UPDATE assignments SET confirmation_status = 'confirmed', confirmed_at = datetime('now', 'localtime'), confirmed_by = ? WHERE id = ?"
-  ).run(actor, id);
-  await logActivity('assign', assignment.asset_code, `${assignment.asset_name} zimmet teslimi ${actor} tarafından onaylandı`, actor, assignment.asset_id);
+    "UPDATE assignments SET confirmation_status = 'confirmed', confirmed_at = datetime('now', 'localtime'), confirmed_by = ?, signature_data = COALESCE(NULLIF(?, ''), signature_data) WHERE id = ?"
+  ).run(actor, signatureData, id);
+  await logActivity('assign', assignment.asset_code, `${assignment.asset_name} zimmet teslimi ${actor} tarafından${signatureData ? ' dijital imzayla' : ''} onaylandı`, actor, assignment.asset_id);
   res.json({ ok: true });
 });
 

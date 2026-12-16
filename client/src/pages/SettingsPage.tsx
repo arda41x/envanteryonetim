@@ -2,21 +2,29 @@ import { useEffect, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  Bell,
   Building2,
   Database,
   Download,
+  Globe,
   HardDrive,
   ImagePlus,
   Layers,
+  LogOut,
+  Moon,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   ShieldCheck,
+  Sun,
   Trash2,
   Upload,
+  UserCog,
   X
 } from 'lucide-react';
 import type { CompanySettings, SystemStatus } from '../types';
+import { useLang } from '../i18n';
 import {
   api,
   DEFAULT_BRANCHES,
@@ -109,14 +117,68 @@ function TagListEditor({
 
 export function SettingsPage({
   settings,
+  isAdmin = true,
+  darkMode = true,
+  onToggleTheme,
+  onOpenProfile,
+  onLogout,
   onSaved,
   onRestored
 }: {
   settings: CompanySettings | null;
+  isAdmin?: boolean;
+  darkMode?: boolean;
+  onToggleTheme?: () => void;
+  onOpenProfile?: () => void;
+  onLogout?: () => void;
   onSaved: (s: CompanySettings) => void;
   onRestored: () => Promise<void>;
 }) {
   const { notify } = useToast();
+  const { lang, setLang } = useLang();
+  const [prefs, setPrefs] = useState<{
+    warrantyAlerts: boolean;
+    lowStockAlerts: boolean;
+    emailNotifs: boolean;
+    compactTables: boolean;
+  }>(() => {
+    try {
+      const raw = localStorage.getItem('vp_prefs');
+      if (raw) return JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+    return {
+      warrantyAlerts: true,
+      lowStockAlerts: true,
+      emailNotifs: true,
+      compactTables: false
+    };
+  });
+
+  function togglePref(key: keyof typeof prefs, label: string) {
+    setPrefs((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem('vp_prefs', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      notify('success', 'Tercih güncellendi', `${label}: ${next[key] ? 'Açık' : 'Kapalı'}`);
+      return next;
+    });
+  }
+
+  function resetLocalPrefs() {
+    const def = { warrantyAlerts: true, lowStockAlerts: true, emailNotifs: true, compactTables: false };
+    setPrefs(def);
+    try {
+      localStorage.setItem('vp_prefs', JSON.stringify(def));
+    } catch {
+      // ignore
+    }
+    notify('info', 'Tercihler sıfırlandı', 'Varsayılan bildirim ve görünüm ayarları geri yüklendi.');
+  }
   const [saving, setSaving] = useState(false);
   const [savingOrg, setSavingOrg] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -316,13 +378,203 @@ export function SettingsPage({
     <div className="space-y-6 max-w-5xl">
       <div>
         <h2 className="text-lg font-bold text-zinc-950 dark:text-white tracking-tight">
-          Kurum Ayarları, Organizasyon & Sistem Yönetimi
+          {isAdmin ? 'Ayarlar, Kurum & Sistem Yönetimi' : 'Hesap & Görünüm Ayarları'}
         </h2>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Şirket bilgileri, şube/departman/kategori tanımları, gerçek kullanım (demo temizleme) ve yedekleme
+          {isAdmin
+            ? 'Görünüm, dil, şirket bilgileri, şube/departman/kategori tanımları ve yedekleme'
+            : 'Tema, dil tercihleri ve profil & şifre ayarlarınızı yönetin'}
         </p>
       </div>
 
+      {/* Personal Preferences Card (Visible to All Users) */}
+      <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/80 dark:border-white/10">
+          <div>
+            <div className="text-xs font-bold text-zinc-950 dark:text-white">Görünüm Teması</div>
+            <div className="text-[11px] text-zinc-500 mt-0.5">
+              {darkMode ? 'Koyu Antrasit Mod' : 'Beyaz (Açık) Mod'}
+            </div>
+          </div>
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#0F1419] border border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-100 hover:border-[#059669] cursor-pointer"
+            >
+              {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
+              <span>{darkMode ? 'Beyaz' : 'Koyu'}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/80 dark:border-white/10">
+          <div>
+            <div className="text-xs font-bold text-zinc-950 dark:text-white">Arayüz Dili</div>
+            <div className="text-[11px] text-zinc-500 mt-0.5">
+              {lang === 'tr' ? 'Türkçe (TR)' : 'English (EN)'}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setLang(lang === 'tr' ? 'en' : 'tr')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#0F1419] border border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-100 hover:border-[#059669] cursor-pointer"
+          >
+            <Globe className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
+            <span>{lang.toUpperCase()}</span>
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/80 dark:border-white/10">
+          <div>
+            <div className="text-xs font-bold text-zinc-950 dark:text-white">Profil & Güvenlik</div>
+            <div className="text-[11px] text-zinc-500 mt-0.5">Ad soyad ve şifre güncelleme</div>
+          </div>
+          {onOpenProfile && (
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#059669] hover:bg-[#047857] text-white cursor-pointer"
+            >
+              <UserCog className="w-3.5 h-3.5" />
+              <span>Düzenle</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Notifications & Session Preferences (Visible to All Users) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-5 space-y-3.5">
+          <div className="flex items-center gap-2 pb-2.5 border-b border-zinc-100 dark:border-white/[0.07]">
+            <Bell className="w-4 h-4 text-[#059669] dark:text-[#34D399]" />
+            <div>
+              <div className="text-xs font-bold text-zinc-950 dark:text-white">
+                Bildirim & Çalışma Tercihleri
+              </div>
+              <div className="text-[11px] text-zinc-500">
+                Uyarı kapsamı ve arayüz davranışını kişiselleştirin
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {(
+              [
+                {
+                  key: 'warrantyAlerts',
+                  title: 'Garanti Bitiş Uyarıları',
+                  desc: 'Süresi yaklaşan cihazlar için panel uyarısı göster'
+                },
+                {
+                  key: 'lowStockAlerts',
+                  title: 'Kritik Sarf Stok Uyarıları',
+                  desc: 'Minimum seviyenin altına düşen stokları vurgula'
+                },
+                {
+                  key: 'emailNotifs',
+                  title: 'E-Posta Bildirimleri',
+                  desc: 'Zimmet ve talep onaylarında e-posta bilgilendirmesi'
+                },
+                {
+                  key: 'compactTables',
+                  title: 'Kompakt Tablo Modu',
+                  desc: 'Listelerde daha sıkı satır aralığı kullan'
+                }
+              ] as const
+            ).map((item) => {
+              const enabled = prefs[item.key];
+              return (
+                <div
+                  key={item.key}
+                  className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/70 dark:border-white/10"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                      {item.title}
+                    </div>
+                    <div className="text-[11px] text-zinc-500 truncate">{item.desc}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => togglePref(item.key, item.title)}
+                    className={`w-10 h-5 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer ${
+                      enabled ? 'bg-[#059669]' : 'bg-zinc-300 dark:bg-zinc-700'
+                    }`}
+                    aria-label={item.title}
+                  >
+                    <span
+                      className={`block w-4 h-4 rounded-full bg-white shadow-xs transition-transform ${
+                        enabled ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 pb-2.5 border-b border-zinc-100 dark:border-white/[0.07]">
+              <ShieldCheck className="w-4 h-4 text-[#059669] dark:text-[#34D399]" />
+              <div>
+                <div className="text-xs font-bold text-zinc-950 dark:text-white">
+                  Oturum & Güvenlik Kontrolleri
+                </div>
+                <div className="text-[11px] text-zinc-500">
+                  2FA e-posta doğrulamalı kurumsal oturum yönetimi
+                </div>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/70 dark:border-white/10 space-y-1.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-500">Yetki Düzeyi</span>
+                <span className="font-semibold text-[#059669] dark:text-[#34D399]">
+                  {isAdmin ? 'Kurum Yöneticisi (Admin)' : 'Standart Personel'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-500">Giriş Güvenliği</span>
+                <span className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
+                  2FA E-Posta OTP Aktif
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-500">Aktif Tema / Dil</span>
+                <span className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
+                  {darkMode ? 'Koyu' : 'Beyaz'} · {lang.toUpperCase()}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={resetLocalPrefs}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/10 text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-white/10 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Tercihleri Sıfırla
+            </button>
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/25 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Çıkış Yap
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {isAdmin && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: Company Identity + Organization Lists */}
         <div className="lg:col-span-7 space-y-5">
@@ -696,6 +948,7 @@ export function SettingsPage({
           </div>
         </div>
       </div>
+      )}
 
       <ConfirmModal
         open={clearConfirmOpen}

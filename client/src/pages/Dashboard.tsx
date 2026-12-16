@@ -84,7 +84,7 @@ export function Dashboard({
   onOpenCmd?: () => void;
 }) {
   const [feedTab, setFeedTab] = useState<FeedTab>('pending');
-  const [copiedQrCode, setCopiedQrCode] = useState(false);
+  const [tableSearch, setTableSearch] = useState('');
 
   if (!data) {
     return (
@@ -197,12 +197,16 @@ export function Dashboard({
     weekday: 'long'
   }).format(new Date());
 
-  const totalDepreciation = Math.max(0, totals.totalPurchaseValue - totals.totalBookValue);
-  const depreciationRatio =
-    totals.totalPurchaseValue > 0
-      ? Math.min(100, Math.round((totalDepreciation / totals.totalPurchaseValue) * 100))
-      : 0;
-  const estimatedMonthlyDep = Math.round(totals.totalPurchaseValue / 60);
+  const filteredRecentAssets = tableSearch.trim()
+    ? scopedAssets
+        .filter((a) =>
+          [a.code, a.name, a.brand, a.category, a.assigned_employee_name || a.location]
+            .join(' ')
+            .toLowerCase()
+            .includes(tableSearch.trim().toLowerCase())
+        )
+        .slice(0, 6)
+    : recentAssets;
 
   const assigneeMap = new Map<string, { name: string; dept: string; count: number }>();
   for (const asg of assignments) {
@@ -219,11 +223,6 @@ export function Dashboard({
   const topAssignees = Array.from(assigneeMap.values())
     .sort((a, b) => b.count - a.count)
     .slice(0, 4);
-
-  const featuredAsset = recentAssets[0];
-  const featuredPublicUrl = featuredAsset
-    ? `${window.location.origin}/varlik/${encodeURIComponent(featuredAsset.code)}`
-    : '';
 
   function handleQuickCsvExport() {
     const header = ['Kod', 'Demirbaş', 'Marka', 'Kategori', 'Şube', 'Durum', 'Zimmetli', 'Alım Bedeli'];
@@ -245,13 +244,6 @@ export function Dashboard({
     link.download = `varlikpro-envanter-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
-  }
-
-  function handleCopyPublicQr() {
-    if (!featuredPublicUrl) return;
-    navigator.clipboard?.writeText(featuredPublicUrl).catch(() => {});
-    setCopiedQrCode(true);
-    setTimeout(() => setCopiedQrCode(false), 2000);
   }
 
   return (
@@ -324,6 +316,14 @@ export function Dashboard({
           )}
           <button
             type="button"
+            onClick={() => onNavigate('calendar')}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
+          >
+            <CalendarClock className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
+            Takvim
+          </button>
+          <button
+            type="button"
             onClick={() => onNavigate('reports')}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
           >
@@ -347,48 +347,6 @@ export function Dashboard({
             Yazdır
           </button>
         </div>
-      </div>
-
-      {/* LIVE SYSTEM PULSE STRIP */}
-      <div className="flex flex-wrap items-center gap-2 text-[11px]">
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 font-medium">
-          <span className="w-2 h-2 rounded-full bg-[#059669] animate-pulse" />
-          Canlı Sistem Nabzı:
-        </span>
-        <button
-          type="button"
-          onClick={() => onNavigate('assignments')}
-          className="px-2.5 py-1 rounded-full bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/10 hover:border-[#059669]/60 text-zinc-700 dark:text-zinc-200 transition cursor-pointer"
-        >
-          %{totals.utilizationRate} Aktif Zimmet Kullanımı
-        </button>
-        {totals.maintenanceCount > 0 && (
-          <button
-            type="button"
-            onClick={() => onNavigate('maintenance')}
-            className="px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 font-semibold transition cursor-pointer"
-          >
-            {totals.maintenanceCount} Cihaz Serviste
-          </button>
-        )}
-        {inventoryStats.lowStockCount > 0 && (
-          <button
-            type="button"
-            onClick={() => onNavigate('inventory')}
-            className="px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-400 font-semibold transition cursor-pointer"
-          >
-            {inventoryStats.lowStockCount} Kritik Sarf Stok
-          </button>
-        )}
-        {inTransitShipments.length > 0 && (
-          <button
-            type="button"
-            onClick={() => onNavigate('shipments')}
-            className="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[#059669] dark:text-[#34D399] font-semibold transition cursor-pointer"
-          >
-            {inTransitShipments.length} Kargo Yolda
-          </button>
-        )}
       </div>
 
       {showSetupGuide && (
@@ -827,86 +785,38 @@ export function Dashboard({
         </div>
       </div>
 
-      {/* ROW 4: ASSET STATUS DISTRIBUTION + RECENT ASSETS QUICK TABLE */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-zinc-950 dark:text-white">Varlık Durum Özeti</h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Toplam {totals.totalAssets} demirbaşın dağılımı
-              </p>
-            </div>
-            <Package className="w-4 h-4 text-[#059669] dark:text-[#34D399]" />
-          </div>
-
-          <div className="h-2.5 w-full rounded-full bg-zinc-100 dark:bg-white/10 overflow-hidden flex">
-            <div
-              className="h-full bg-[#059669]"
-              style={{ width: `${(totals.assignedCount / totalForBar) * 100}%` }}
-              title={`Zimmetli: ${totals.assignedCount}`}
-            />
-            <div
-              className="h-full bg-[#34D399]"
-              style={{ width: `${(totals.availableCount / totalForBar) * 100}%` }}
-              title={`Depoda: ${totals.availableCount}`}
-            />
-            <div
-              className="h-full bg-amber-500"
-              style={{ width: `${(totals.maintenanceCount / totalForBar) * 100}%` }}
-              title={`Serviste: ${totals.maintenanceCount}`}
-            />
-            <div
-              className="h-full bg-zinc-500"
-              style={{ width: `${(retiredCount / totalForBar) * 100}%` }}
-              title={`Hurda/Arşiv: ${retiredCount}`}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            {[
-              { label: 'Zimmetli', count: totals.assignedCount, dot: 'bg-[#059669]', tab: 'assignments' },
-              { label: 'Depoda Hazır', count: totals.availableCount, dot: 'bg-[#34D399]', tab: 'assets' },
-              { label: 'Serviste', count: totals.maintenanceCount, dot: 'bg-amber-500', tab: 'maintenance' },
-              { label: 'Hurda / Arşiv', count: retiredCount, dot: 'bg-zinc-500', tab: 'assets' }
-            ].map((st) => (
-              <button
-                key={st.label}
-                type="button"
-                onClick={() => onNavigate(st.tab)}
-                className="p-2.5 rounded-xl bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200/80 dark:border-white/10 hover:border-[#059669]/60 text-left transition cursor-pointer"
-              >
-                <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                  <span className={`w-2 h-2 rounded-full ${st.dot}`} />
-                  <span>{st.label}</span>
-                </div>
-                <div className="text-base font-bold text-zinc-950 dark:text-white mt-0.5 tabular-nums">
-                  {st.count}
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="lg:col-span-2 bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-zinc-200/80 dark:border-white/10 flex items-center justify-between">
+      {/* ROW 4: RECENT ASSETS (INLINE SEARCH) + PERSONEL ZIMMET DAGILIMI */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+        <div className="lg:col-span-2 bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 overflow-hidden flex flex-col">
+          <div className="px-5 py-3.5 border-b border-zinc-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div>
               <h3 className="text-sm font-bold text-zinc-950 dark:text-white">
-                Son Demirbaşlar & Hızlı Erişim
+                Demirbaşlar & Hızlı Arama
               </h3>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Detay, QR etiketi ve zimmet geçmişi için herhangi bir satıra tıklayın
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('assets')}
-              className="text-xs font-semibold text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer"
-            >
-              Tümünü Gör →
-            </button>
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  value={tableSearch}
+                  onChange={(e) => setTableSearch(e.target.value)}
+                  placeholder="Kod, ad veya zimmet ara..."
+                  className="pl-8 pr-3 py-1.5 text-xs rounded-lg bg-zinc-50 dark:bg-[#0F1419] border border-zinc-200 dark:border-white/10 text-zinc-900 dark:text-white focus:outline-none focus:border-[#059669] w-44 sm:w-52"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('assets')}
+                className="text-xs font-semibold text-[#059669] dark:text-[#34D399] hover:underline whitespace-nowrap cursor-pointer"
+              >
+                Tümü →
+              </button>
+            </div>
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto flex-1">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="bg-zinc-50 dark:bg-white/[0.03] border-b border-zinc-200/80 dark:border-white/10 text-[11px] text-zinc-500 uppercase tracking-wider">
                 <tr>
@@ -918,7 +828,7 @@ export function Dashboard({
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
-                {recentAssets.map((a) => (
+                {filteredRecentAssets.map((a) => (
                   <tr
                     key={a.id}
                     onClick={() => onOpenAsset(a.id)}
@@ -946,10 +856,10 @@ export function Dashboard({
                     </td>
                   </tr>
                 ))}
-                {recentAssets.length === 0 && (
+                {filteredRecentAssets.length === 0 && (
                   <tr>
                     <td colSpan={5} className="px-4 py-6 text-center text-zinc-400">
-                      Seçili şubede demirbaş kaydı bulunmuyor.
+                      Aramanızla eşleşen demirbaş bulunamadı.
                     </td>
                   </tr>
                 )}
@@ -957,12 +867,58 @@ export function Dashboard({
             </table>
           </div>
         </div>
+
+        {/* Personel Zimmet Dağılımı */}
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 p-5 space-y-3.5 h-full">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-zinc-950 dark:text-white flex items-center gap-1.5">
+                <Award className="w-4 h-4 text-[#059669] dark:text-[#34D399]" />
+                Personel Zimmet Dağılımı
+              </h3>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                En fazla aktif zimmeti bulunan çalışanlar
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('employees')}
+              className="text-xs font-semibold text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer"
+            >
+              Ekip →
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {topAssignees.map((emp) => (
+              <button
+                key={emp.name}
+                type="button"
+                onClick={() => onNavigate('assignments')}
+                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-white/[0.04] hover:bg-zinc-100 dark:hover:bg-white/[0.08] border border-zinc-200/80 dark:border-white/10 text-left transition cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                    {emp.name}
+                  </div>
+                  <div className="text-[10px] text-zinc-500 truncate">{emp.dept}</div>
+                </div>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#059669]/15 text-[#059669] dark:text-[#34D399] tabular-nums shrink-0">
+                  {emp.count} Zimmet
+                </span>
+              </button>
+            ))}
+            {topAssignees.length === 0 && (
+              <div className="p-4 text-center text-xs text-zinc-400">Aktif personel zimmeti yok.</div>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* ROW 5: HEALTH SCORE + CATEGORY BREAKDOWN + WARRANTY/LICENSE & SHIPMENT RADAR */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
         {/* 1. Envanter Sağlık Skoru & Şube Özeti */}
-        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 p-5 space-y-4">
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 p-5 space-y-4 h-full">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-zinc-950 dark:text-white flex items-center gap-1.5">
@@ -1015,7 +971,7 @@ export function Dashboard({
         </div>
 
         {/* 2. Kategori Bazlı Yatırım Dağılımı */}
-        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 p-5 space-y-3.5">
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 p-5 space-y-3.5 h-full">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-zinc-950 dark:text-white flex items-center gap-1.5">
@@ -1057,7 +1013,7 @@ export function Dashboard({
         </div>
 
         {/* 3. Garanti, Lisans & Kargo Radarı */}
-        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 p-5 space-y-3">
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 p-5 space-y-3 h-full">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-zinc-950 dark:text-white flex items-center gap-1.5">
@@ -1152,171 +1108,13 @@ export function Dashboard({
                 </div>
               )}
           </div>
-        </div>
-      </div>
-
-      {/* ROW 6: VUK DEPRECIATION PREVIEW + TOP ASSIGNEES + PUBLIC QR VERIFICATION */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-        {/* 1. VUK Amortisman Özeti */}
-        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 p-5 space-y-3.5">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-zinc-950 dark:text-white flex items-center gap-1.5">
-                <TrendingDown className="w-4 h-4 text-[#059669] dark:text-[#34D399]" />
-                VUK Amortisman Özeti
-              </h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Birikmiş değer düşümü ve aylık gider tahmini
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('reports')}
-              className="text-xs font-semibold text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer"
-            >
-              Tablo →
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="p-3 rounded-xl bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200/80 dark:border-white/10">
-              <div className="text-[10px] text-zinc-500 dark:text-zinc-400">Birikmiş Amortisman</div>
-              <div className="text-sm font-bold text-zinc-950 dark:text-white mt-0.5 tabular-nums">
-                {formatCompactTRY(totalDepreciation)}
-              </div>
-            </div>
-            <div className="p-3 rounded-xl bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200/80 dark:border-white/10">
-              <div className="text-[10px] text-zinc-500 dark:text-zinc-400">Aylık Tahmini Gider</div>
-              <div className="text-sm font-bold text-[#059669] dark:text-[#34D399] mt-0.5 tabular-nums">
-                {formatTRY(estimatedMonthlyDep)}
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
-              <span>İtfa Oranı</span>
-              <span className="font-mono font-semibold text-zinc-800 dark:text-zinc-200">
-                %{depreciationRatio}
-              </span>
-            </div>
-            <div className="h-2 rounded-full bg-zinc-100 dark:bg-white/10 overflow-hidden">
-              <div className="h-full rounded-full bg-[#059669]" style={{ width: `${depreciationRatio}%` }} />
-            </div>
-          </div>
-        </div>
-
-        {/* 2. En Çok Zimmet Tutan Personel */}
-        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 p-5 space-y-3.5">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-zinc-950 dark:text-white flex items-center gap-1.5">
-                <Award className="w-4 h-4 text-[#059669] dark:text-[#34D399]" />
-                Personel Zimmet Dağılımı
-              </h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                En fazla aktif zimmeti bulunan çalışanlar
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('employees')}
-              className="text-xs font-semibold text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer"
-            >
-              Ekip →
-            </button>
-          </div>
-
-          <div className="space-y-2">
-            {topAssignees.map((emp) => (
-              <button
-                key={emp.name}
-                type="button"
-                onClick={() => onNavigate('assignments')}
-                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-white/[0.04] hover:bg-zinc-100 dark:hover:bg-white/[0.08] border border-zinc-200/80 dark:border-white/10 text-left transition cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
-                    {emp.name}
-                  </div>
-                  <div className="text-[10px] text-zinc-500 truncate">{emp.dept}</div>
-                </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#059669]/15 text-[#059669] dark:text-[#34D399] tabular-nums shrink-0">
-                  {emp.count} Zimmet
-                </span>
-              </button>
-            ))}
-            {topAssignees.length === 0 && (
-              <div className="p-4 text-center text-xs text-zinc-400">Aktif personel zimmeti yok.</div>
-            )}
-          </div>
-        </div>
-
-        {/* 3. Halka Açık QR Doğrulama Kartı */}
-        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 p-5 space-y-3.5">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-zinc-950 dark:text-white flex items-center gap-1.5">
-                <QrCode className="w-4 h-4 text-[#059669] dark:text-[#34D399]" />
-                QR Doğrulama Kartı
-              </h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Telefon kamerasıyla okutulan canlı varlık sayfası
-              </p>
-            </div>
-          </div>
-
-          {featuredAsset ? (
-            <div className="space-y-3">
-              <div className="p-3 rounded-xl bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200/80 dark:border-white/10 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-bold text-[#059669] dark:text-[#34D399]">
-                    {featuredAsset.code}
-                  </span>
-                  <AssetStatusBadge status={featuredAsset.status} />
-                </div>
-                <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
-                  {featuredAsset.name}
-                </div>
-                <div className="text-[10px] font-mono text-zinc-500 truncate">
-                  {featuredPublicUrl}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handleCopyPublicQr}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
-                >
-                  {copiedQrCode ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-[#059669]" />
-                      <span>Kopyalandı</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Linki Kopyala</span>
-                    </>
-                  )}
-                </button>
-                <a
-                  href={`/varlik/${encodeURIComponent(featuredAsset.code)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#059669] hover:bg-[#047857] text-white transition"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Kartı Aç</span>
-                </a>
-              </div>
-            </div>
-          ) : (
-            <div className="p-4 text-center text-xs text-zinc-400">
-              QR doğrulama için önce bir demirbaş ekleyin.
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={() => onNavigate('calendar')}
+            className="w-full py-2 rounded-xl bg-zinc-50 dark:bg-white/[0.04] hover:bg-[#ECFDF5] dark:hover:bg-[#059669]/20 border border-zinc-200/80 dark:border-white/10 text-xs font-semibold text-[#059669] dark:text-[#34D399] transition cursor-pointer"
+          >
+            Operasyon Takviminde Gör →
+          </button>
         </div>
       </div>
     </div>

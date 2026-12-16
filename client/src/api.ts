@@ -235,9 +235,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body)
     }),
-  confirmAssignment: (id: number) =>
+  confirmAssignment: (id: number, signatureData?: string) =>
     request<{ ok: boolean }>(`/api/assignments/${id}/confirm`, {
-      method: 'POST'
+      method: 'POST',
+      body: JSON.stringify({ signature_data: signatureData || '' })
     }),
 
   getInventory: (branch = 'all') =>

@@ -3,6 +3,7 @@ import { CheckCircle2, Clock, FileText, Plus, RotateCcw, UserCheck } from 'lucid
 import type { Asset, Assignment, CompanySettings, Employee } from '../types';
 import { api } from '../api';
 import { Modal } from '../components/Modal';
+import { SignatureConfirmModal } from '../components/SignatureConfirmModal';
 import { ZimmetTutanagiModal } from '../components/ZimmetTutanagiModal';
 import { useToast } from '../components/Toast';
 
@@ -25,6 +26,7 @@ export function AssignmentsPage({
   const [filter, setFilter] = useState<'active' | 'returned' | 'all'>('active');
   const [createOpen, setCreateOpen] = useState(false);
   const [returnTarget, setReturnTarget] = useState<Assignment | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<Assignment | null>(null);
   const [receipt, setReceipt] = useState<Assignment | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -73,13 +75,13 @@ export function AssignmentsPage({
     }
   }
 
-  async function handleConfirmReceipt(z: Assignment) {
+  async function handleConfirmWithSignature(id: number, signatureData: string) {
     try {
-      await api.confirmAssignment(z.id);
+      await api.confirmAssignment(id, signatureData);
       notify(
         'success',
-        'Zimmet teslimi onaylandı',
-        `${z.asset_code} (${z.employee_name}) teslim onayı kaydedildi.`
+        'Zimmet dijital imzayla onaylandı',
+        'Teslim onayı ve dijital imza zimmet tutanağına kaydedildi.'
       );
       await onRefresh();
     } catch (err) {
@@ -222,11 +224,11 @@ export function AssignmentsPage({
                     <div className="inline-flex items-center gap-1.5">
                       {z.status === 'active' && z.confirmation_status !== 'confirmed' && (
                         <button
-                          onClick={() => handleConfirmReceipt(z)}
+                          onClick={() => setConfirmTarget(z)}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-950 border border-emerald-200/80 dark:border-emerald-900 transition cursor-pointer"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          Zimmeti Onayla
+                          İmzala & Onayla
                         </button>
                       )}
                       <button
@@ -437,6 +439,12 @@ export function AssignmentsPage({
           </div>
         </form>
       </Modal>
+
+      <SignatureConfirmModal
+        assignment={confirmTarget}
+        onClose={() => setConfirmTarget(null)}
+        onConfirm={handleConfirmWithSignature}
+      />
 
       <ZimmetTutanagiModal
         assignment={receipt}
