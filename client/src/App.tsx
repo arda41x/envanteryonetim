@@ -309,11 +309,14 @@ export default function App() {
       .finally(() => setAuthChecked(true));
   }, []);
 
-  // Guard /panel/* routes when not logged in after session check
+  // Guard /panel/* routes when not logged in after session check,
+  // and redirect already-logged-in users away from /giris / /kayit back to /panel
   useEffect(() => {
     if (!authChecked) return;
     if (route.surface === 'app' && !user) {
       navigatePath('/giris', true);
+    } else if (route.surface === 'auth' && user) {
+      navigatePath('/panel', true);
     }
   }, [authChecked, route.surface, user, navigatePath]);
 
@@ -444,6 +447,8 @@ export default function App() {
     return (
       <LandingPage
         demoEnabled={publicConfig.demoEnabled}
+        loggedInUser={user}
+        onGoPanel={() => navigatePath('/panel')}
         onGoAuth={(mode) => navigatePath(mode === 'register' ? '/kayit' : '/giris')}
         onEnterDemo={enterLiveDemo}
         onOpenModule={(slug) => {

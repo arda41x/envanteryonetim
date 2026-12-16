@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Calendar, Globe, LogIn, Menu, Moon, Play, Sun, X } from 'lucide-react';
+import { Calendar, Globe, LayoutDashboard, LogIn, Menu, Moon, Play, Sun, X } from 'lucide-react';
 import { useLang } from '../i18n';
+import type { AuthUser } from '../types';
 
 export function Navbar({
   demoEnabled = true,
+  loggedInUser = null,
+  onGoPanel,
   onGoAuth,
   onEnterDemo,
   onGoHome
 }: {
   demoEnabled?: boolean;
+  loggedInUser?: AuthUser | null;
+  onGoPanel?: () => void;
   onGoAuth: (mode: 'login' | 'register') => void;
   onEnterDemo: () => void;
   onGoHome?: () => void;
@@ -102,14 +107,25 @@ export function Navbar({
               <span>{isEn ? 'Live Demo' : 'Canlı Demo'}</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => onGoAuth('login')}
-            className="px-3.5 py-2 rounded-lg border border-zinc-300 dark:border-white/15 bg-white dark:bg-white/[0.06] hover:bg-zinc-50 dark:hover:bg-white/[0.12] text-zinc-800 dark:text-zinc-100 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
-          >
-            <LogIn className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-            <span>{isEn ? 'Sign In' : 'Kullanıcı Girişi'}</span>
-          </button>
+          {loggedInUser && onGoPanel ? (
+            <button
+              type="button"
+              onClick={onGoPanel}
+              className="px-4 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition shadow-xs cursor-pointer"
+            >
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              <span>{isEn ? 'Open Panel' : `Panele Dön (${loggedInUser.full_name.split(' ')[0]})`}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onGoAuth('login')}
+              className="px-3.5 py-2 rounded-lg border border-zinc-300 dark:border-white/15 bg-white dark:bg-white/[0.06] hover:bg-zinc-50 dark:hover:bg-white/[0.12] text-zinc-800 dark:text-zinc-100 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <LogIn className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+              <span>{isEn ? 'Sign In' : 'Kullanıcı Girişi'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => goSection('contact')}
@@ -228,16 +244,29 @@ export function Navbar({
                 {isEn ? 'Live Demo' : 'Canlı Demo'}
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onGoAuth('login');
-              }}
-              className="w-full py-2.5 rounded-lg border border-zinc-300 text-xs font-semibold text-zinc-800"
-            >
-              {isEn ? 'Sign In' : 'Kullanıcı Girişi'}
-            </button>
+            {loggedInUser && onGoPanel ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onGoPanel();
+                }}
+                className="w-full py-2.5 rounded-lg bg-[#059669] text-white text-xs font-semibold"
+              >
+                {isEn ? 'Open Panel' : `Panele Dön (${loggedInUser.full_name.split(' ')[0]})`}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onGoAuth('login');
+                }}
+                className="w-full py-2.5 rounded-lg border border-zinc-300 text-xs font-semibold text-zinc-800"
+              >
+                {isEn ? 'Sign In' : 'Kullanıcı Girişi'}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => goSection('contact')}

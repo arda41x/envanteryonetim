@@ -367,13 +367,19 @@ const FAQ_GROUPS = [
   }
 ];
 
+import type { AuthUser } from '../types';
+
 export function LandingPage({
   demoEnabled = true,
+  loggedInUser = null,
+  onGoPanel,
   onGoAuth,
   onEnterDemo,
   onOpenModule
 }: {
   demoEnabled?: boolean;
+  loggedInUser?: AuthUser | null;
+  onGoPanel?: () => void;
   onGoAuth: (mode: 'login' | 'register') => void;
   onEnterDemo: () => void;
   onOpenModule?: (slug: string) => void;
@@ -426,7 +432,13 @@ export function LandingPage({
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#0F1419] text-zinc-900 dark:text-zinc-100">
-      <Navbar demoEnabled={demoEnabled} onGoAuth={onGoAuth} onEnterDemo={onEnterDemo} />
+      <Navbar
+        demoEnabled={demoEnabled}
+        loggedInUser={loggedInUser}
+        onGoPanel={onGoPanel}
+        onGoAuth={onGoAuth}
+        onEnterDemo={onEnterDemo}
+      />
 
       {/* 1. KOLEKTO PASTEL HERO (40% Left Copy + 60% Rich Dark App Showcase + Reference Logos) */}
       <section
@@ -459,10 +471,28 @@ export function LandingPage({
               </button>
               <button
                 type="button"
-                onClick={demoEnabled ? onEnterDemo : () => document.getElementById('modules')?.scrollIntoView({ behavior: 'smooth' })}
+                onClick={
+                  loggedInUser && onGoPanel
+                    ? onGoPanel
+                    : demoEnabled
+                      ? onEnterDemo
+                      : () => document.getElementById('modules')?.scrollIntoView({ behavior: 'smooth' })
+                }
                 className="px-5 py-3 rounded-lg bg-white dark:bg-white/[0.06] hover:bg-zinc-50 dark:hover:bg-white/[0.12] text-zinc-900 dark:text-white border border-zinc-300 dark:border-white/15 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
               >
-                <span>{demoEnabled ? (isEn ? 'Open Live System' : 'Canlı Sistemi Aç') : (isEn ? 'Explore Modules' : 'Modülleri İnceleyin')}</span>
+                <span>
+                  {loggedInUser && onGoPanel
+                    ? isEn
+                      ? 'Back to Panel'
+                      : 'Panele Dön'
+                    : demoEnabled
+                      ? isEn
+                        ? 'Open Live System'
+                        : 'Canlı Sistemi Aç'
+                      : isEn
+                        ? 'Explore Modules'
+                        : 'Modülleri İnceleyin'}
+                </span>
                 <ArrowRight className="w-4 h-4 text-[#059669] dark:text-[#34D399]" />
               </button>
             </div>
