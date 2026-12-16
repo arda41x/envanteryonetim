@@ -8,6 +8,7 @@ export interface AuthUser {
   company_name: string;
   title: string;
   plan?: 'starter' | 'pro' | 'enterprise';
+  phone?: string;
 }
 
 export interface OtpChallengeResponse {

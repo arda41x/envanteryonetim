@@ -72,6 +72,7 @@ async function initSchema() {
     company_name TEXT NOT NULL DEFAULT 'VarlıkPro Kurumsal A.Ş.',
     title TEXT DEFAULT 'Varlık Yöneticisi',
     plan TEXT NOT NULL DEFAULT 'pro',
+    phone TEXT DEFAULT '',
     created_at TEXT DEFAULT (datetime('now', 'localtime'))
   );
 
@@ -575,6 +576,9 @@ async function runMigrations() {
     const userCols = (await db.prepare('PRAGMA table_info(users)').all()).map((c) => c.name);
     if (!userCols.includes('plan')) {
       await db.exec("ALTER TABLE users ADD COLUMN plan TEXT NOT NULL DEFAULT 'pro'");
+    }
+    if (!userCols.includes('phone')) {
+      await db.exec("ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''");
     }
     await db.prepare("UPDATE settings SET value = 'VarlıkPro Kurumsal A.Ş.' WHERE key = 'company_name' AND value LIKE '%Kuzey Teknoloji%'").run();
     await db.prepare("UPDATE users SET company_name = 'VarlıkPro Kurumsal A.Ş.' WHERE company_name LIKE '%Kuzey Teknoloji%'").run();

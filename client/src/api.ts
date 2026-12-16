@@ -61,11 +61,12 @@ export const api = {
     email: string;
     password: string;
     company_name: string;
+    phone?: string;
     title?: string;
     plan?: 'starter' | 'pro' | 'enterprise';
   }) => request<OtpChallengeResponse>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
 
-  login: (body: { email: string; password: string }) =>
+  login: (body: { email: string; phone?: string; password: string }) =>
     request<OtpChallengeResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
 
   verifyOtp: (body: { challengeId: string; code: string }) =>

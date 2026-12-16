@@ -52,7 +52,7 @@ async function getSessionUser(req) {
   if (!token) return null;
   return await db
     .prepare(
-      `SELECT u.id, u.full_name, u.email, u.role, u.company_name, u.title, COALESCE(u.plan, 'pro') AS plan
+      `SELECT u.id, u.full_name, u.email, u.role, u.company_name, u.title, COALESCE(u.plan, 'pro') AS plan, COALESCE(u.phone, '') AS phone
        FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE s.token = ?`
     )
@@ -96,11 +96,12 @@ function generateOtpCode() {
 // ---- AUTHENTICATION (WITH 6-DIGIT EMAIL OTP) ----
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const { full_name, email, password, company_name, title, plan } = req.body;
+    const { full_name, email, password, company_name, title, plan, phone } = req.body;
     if (!full_name || !email || !password || password.length < 6) {
       return res.status(400).json({ error: 'Ad soyad, geçerli e-posta ve en az 6 karakterli şifre zorunludur.' });
     }
     const cleanEmail = email.trim().toLowerCase();
+    const cleanPhone = String(phone || '').trim();
     const existing = await db.prepare('SELECT id FROM users WHERE email = ?').get(cleanEmail);
     if (existing) {
       return res.status(409).json({ error: 'Bu e-posta adresi ile zaten bir hesap kayıtlı.' });
@@ -116,6 +117,7 @@ app.post('/api/auth/register', async (req, res) => {
     const payload = {
       full_name: full_name.trim(),
       email: cleanEmail,
+      phone: cleanPhone,
       password_hash: hashPassword(password),
       role: 'staff',
       company_name: company,
@@ -150,12 +152,24 @@ app.post('/api/auth/register', async (req, res) => {
 
 app.post('/api/auth/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password) return res.status(400).json({ error: 'E-posta ve şifre gereklidir.' });
+    const { email, phone, password } = req.body;
+    const identifier = String(email || phone || '').trim();
+    if (!identifier || !password) return res.status(400).json({ error: 'E-posta/telefon ve şifre gereklidir.' });
 
-    const row = await db.prepare('SELECT * FROM users WHERE email = ?').get(email.trim().toLowerCase());
+    const normDigits = (v) => String(v || '').replace(/[\s\-()+]/g, '');
+    const cleanEmail = identifier.toLowerCase();
+    const cleanDigits = normDigits(phone || identifier);
+
+    let row = await db.prepare('SELECT * FROM users WHERE LOWER(email) = ?').get(cleanEmail);
+    if (!row && cleanDigits.length >= 7) {
+      const allUsers = await db.prepare('SELECT * FROM users').all();
+      row = allUsers.find((u) => normDigits(u.phone) && normDigits(u.phone).endsWith(cleanDigits.slice(-10))) || null;
+    }
     if (!row || !verifyPassword(password, row.password_hash)) {
-      return res.status(401).json({ error: 'E-posta veya şifre hatalı.' });
+      return res.status(401).json({ error: 'E-posta/telefon veya şifre hatalı.' });
+    }
+    if (phone && !row.phone) {
+      await db.prepare('UPDATE users SET phone = ? WHERE id = ?').run(String(phone).trim(), row.id);
     }
 
     const challengeId = crypto.randomBytes(24).toString('hex');
@@ -232,8 +246,8 @@ app.post('/api/auth/verify-otp', async (req, res) => {
     const assignedRole = existingUsersCount === 0 ? 'admin' : 'staff';
     const userPlan = normalizePlan(payload.plan);
     const info = await db
-      .prepare('INSERT INTO users (full_name, email, password_hash, role, company_name, title, plan) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(payload.full_name, payload.email, payload.password_hash, assignedRole, payload.company_name, payload.title, userPlan);
+      .prepare('INSERT INTO users (full_name, email, password_hash, role, company_name, title, plan, phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(payload.full_name, payload.email, payload.password_hash, assignedRole, payload.company_name, payload.title, userPlan, payload.phone || '');
     userId = Number(info.lastInsertRowid);
     if (existingUsersCount === 0) {
       if (payload.company_name) {
@@ -255,7 +269,7 @@ app.post('/api/auth/verify-otp', async (req, res) => {
   await db.prepare('UPDATE otp_codes SET used = 1 WHERE id = ?').run(record.id);
   const token = crypto.randomBytes(32).toString('hex');
   await db.prepare('INSERT INTO sessions (token, user_id) VALUES (?, ?)').run(token, userId);
-  const user = await db.prepare("SELECT id, full_name, email, role, company_name, title, COALESCE(plan, 'pro') AS plan FROM users WHERE id = ?").get(userId);
+  const user = await db.prepare("SELECT id, full_name, email, role, company_name, title, COALESCE(plan, 'pro') AS plan, COALESCE(phone, '') AS phone FROM users WHERE id = ?").get(userId);
   res.json({ token, user });
 });
 

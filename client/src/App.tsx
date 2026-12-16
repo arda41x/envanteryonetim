@@ -762,11 +762,11 @@ export default function App() {
       <div className="flex-1 flex flex-col min-w-0">
         {/* TIER 1: Unified Kolekto Top Bar (Light + Dark) */}
         <header className="bg-white/95 dark:bg-[#0F1419] text-zinc-900 dark:text-white border-b border-zinc-200 dark:border-white/10 sticky top-0 z-30 no-print">
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
+          <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <button
                 onClick={() => setMobileMenu(true)}
-                className="lg:hidden p-1.5 rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10 cursor-pointer"
+                className="lg:hidden p-2 rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/10 cursor-pointer shrink-0"
                 aria-label="Menü"
               >
                 <Menu className="w-5 h-5" />
@@ -779,10 +779,10 @@ export default function App() {
                 {activePillar.items.length > 1 && (
                   <span className="text-zinc-300 dark:text-zinc-600 hidden sm:inline">/</span>
                 )}
-                <span className="font-display font-bold text-sm text-zinc-950 dark:text-white truncate">
+                <span className="font-display font-bold text-sm sm:text-base text-zinc-950 dark:text-white truncate">
                   {activePillar.items.find((i) => i.id === activeTab)?.label || activePillar.label}
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-[#059669] dark:text-emerald-300 font-semibold shrink-0">
+                <span className="hidden sm:inline-flex text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-[#059669] dark:text-emerald-300 font-semibold shrink-0">
                   Canlı
                 </span>
               </div>
@@ -860,11 +860,11 @@ export default function App() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 shrink-0" data-tour="topbar-tools">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0" data-tour="topbar-tools">
               <button
                 onClick={() => setTourOpen(true)}
               title="Panel Kullanım Kılavuzu"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/80 hover:border-[#059669]/60 text-xs font-medium text-zinc-700 dark:text-slate-200 whitespace-nowrap shrink-0 transition cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/80 hover:border-[#059669]/60 text-xs font-medium text-zinc-700 dark:text-slate-200 whitespace-nowrap shrink-0 transition cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
               <span className="hidden xl:inline">Kılavuz</span>
@@ -911,7 +911,7 @@ export default function App() {
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-[#12151E] text-slate-900 dark:text-zinc-100 rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 overflow-hidden z-50">
+                <div className="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-96 bg-white dark:bg-[#12151E] text-slate-900 dark:text-zinc-100 rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 overflow-hidden z-50">
                   <div className="px-4 py-3 border-b border-slate-100 dark:border-white/[0.07] flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-950 dark:text-white">
                       Sistem Uyarıları
@@ -1060,7 +1060,7 @@ export default function App() {
 
       {/* Full-Width Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
-        <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-3 sm:p-6 pb-24 lg:pb-6 max-w-[1440px] w-full mx-auto">
           {error && (
             <div className="mb-4 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs font-medium">
               {error}
@@ -1251,6 +1251,49 @@ export default function App() {
         </footer>
       </div>
       </div>
+
+      {/* Mobile Bottom Quick-Navigation Bar */}
+      <nav className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/95 dark:bg-[#0A0E12]/95 backdrop-blur-md border-t border-zinc-200 dark:border-white/10 px-1 py-1.5 flex items-center justify-around no-print">
+        {([
+          { id: 'dashboard', label: 'Özet', icon: LayoutDashboard },
+          { id: 'assets', label: 'Demirbaş', icon: Package },
+          { id: 'assignments', label: 'Zimmet', icon: ClipboardCheck },
+        ] as const).map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigateTab(item.id)}
+              className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-semibold transition cursor-pointer ${
+                active
+                  ? 'text-[#059669] dark:text-[#34D399]'
+                  : 'text-zinc-500 dark:text-zinc-400'
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setQrOpen(true)}
+          className="flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-semibold text-[#059669] dark:text-[#34D399] cursor-pointer"
+        >
+          <QrCode className="w-5 h-5" />
+          <span>QR Tara</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileMenu(true)}
+          className="flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 cursor-pointer"
+        >
+          <Menu className="w-5 h-5" />
+          <span>Menü</span>
+        </button>
+      </nav>
 
       {/* Overlays */}
       <CommandPalette

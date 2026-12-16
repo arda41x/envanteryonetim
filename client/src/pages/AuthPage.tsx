@@ -5,6 +5,8 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
   KeyRound,
   MailCheck,
   RefreshCw,
@@ -44,13 +46,15 @@ export function AuthPage({
   const [loading, setLoading] = useState(false);
   const [legalDoc, setLegalDoc] = useState<LegalDocType>(null);
 
-  const [loginForm, setLoginForm] = useState({ email: '', password: '' });
+  const [loginForm, setLoginForm] = useState({ email: '', phone: '', password: '' });
   const [forgotEmail, setForgotEmail] = useState('');
   const [resetNewPassword, setResetNewPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [regForm, setRegForm] = useState({
     company_name: '',
     full_name: '',
     email: '',
+    phone: '',
     password: ''
   });
   const [selectedPlan, setSelectedPlan] = useState<PlanId>('pro');
@@ -159,7 +163,7 @@ export function AuthPage({
           new_password: resetNewPassword
         });
         notify('success', 'Şifreniz yenilendi', 'Yeni şifrenizle giriş yapabilirsiniz.');
-        setLoginForm({ email: challenge.email, password: '' });
+        setLoginForm({ email: challenge.email, phone: '', password: '' });
         switchMode('login');
         return;
       }
@@ -321,15 +325,25 @@ export function AuthPage({
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Yeni Şifre *
                   </label>
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={resetNewPassword}
-                    onChange={(e) => setResetNewPassword(e.target.value)}
-                    placeholder="En az 6 karakter"
-                    className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 focus:outline-none focus:border-blue-600"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={resetNewPassword}
+                      onChange={(e) => setResetNewPassword(e.target.value)}
+                      placeholder="En az 6 karakter"
+                      className="w-full h-10 pl-3 pr-10 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 focus:outline-none focus:border-blue-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -453,16 +467,28 @@ export function AuthPage({
                       Şifre doğrulaması ardından e-postanıza tek kullanımlık kod gönderilir.
                     </p>
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">E-posta</label>
-                    <input
-                      type="email"
-                      required
-                      value={loginForm.email}
-                      onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
-                      placeholder="ad.soyad@sirketiniz.com"
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">E-posta *</label>
+                      <input
+                        type="email"
+                        required
+                        value={loginForm.email}
+                        onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
+                        placeholder="ad.soyad@sirketiniz.com"
+                        className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Telefon Numarası</label>
+                      <input
+                        type="tel"
+                        value={loginForm.phone}
+                        onChange={(e) => setLoginForm({ ...loginForm, phone: e.target.value })}
+                        placeholder="05XX XXX XX XX"
+                        className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
+                      />
+                    </div>
                   </div>
                   <div>
                     <div className="flex items-center justify-between mb-1">
@@ -478,14 +504,24 @@ export function AuthPage({
                         Şifremi unuttum?
                       </button>
                     </div>
-                    <input
-                      type="password"
-                      required
-                      value={loginForm.password}
-                      onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
-                      placeholder="••••••••"
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        value={loginForm.password}
+                        onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                        placeholder="••••••••"
+                        className="w-full h-10 pl-3 pr-10 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
                   </div>
                   <button
                     disabled={loading}
@@ -532,32 +568,57 @@ export function AuthPage({
                       className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      E-posta *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={regForm.email}
-                      onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
-                      placeholder="ad.soyad@sirketiniz.com"
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        E-posta *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={regForm.email}
+                        onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
+                        placeholder="ad.soyad@sirketiniz.com"
+                        className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Telefon Numarası *
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        value={regForm.phone}
+                        onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
+                        placeholder="05XX XXX XX XX"
+                        className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
+                      />
+                    </div>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Şifre *
                     </label>
-                    <input
-                      type="password"
-                      required
-                      minLength={6}
-                      value={regForm.password}
-                      onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
-                      placeholder="En az 6 karakter"
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        value={regForm.password}
+                        onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
+                        placeholder="En az 6 karakter"
+                        className="w-full h-10 pl-3 pr-10 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
                   </div>
 
                   {/* Compact Mobile-only Package Selector + Desktop Selected Pill */}
@@ -572,7 +633,7 @@ export function AuthPage({
                         {billingCycle === 'yearly' ? 'Yıllık (-%20)' : 'Aylık'}
                       </button>
                     </div>
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <div className="grid grid-cols-1 gap-2">
                       {PLAN_TIERS.map((tier) => {
                         const active = selectedPlan === tier.id;
                         const price = billingCycle === 'yearly' ? tier.yearlyMonthlyPrice : tier.monthlyPrice;
@@ -581,12 +642,26 @@ export function AuthPage({
                             key={tier.id}
                             type="button"
                             onClick={() => setSelectedPlan(tier.id)}
-                            className={`p-2 rounded-lg border text-left transition cursor-pointer ${
-                              active ? 'border-[#059669] bg-emerald-50/70' : 'border-slate-200 bg-white'
+                            className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                              active ? 'border-[#059669] bg-emerald-50/70 ring-1 ring-[#059669]/30' : 'border-slate-200 bg-white'
                             }`}
                           >
-                            <div className="text-[11px] font-bold text-slate-950 truncate">{tier.name}</div>
-                            <div className="text-xs font-extrabold text-[#059669]">₺{price.toLocaleString('tr-TR')}</div>
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-bold text-slate-950">{tier.name}</span>
+                                {tier.badge && (
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#059669]/15 text-[#047857]">
+                                    {tier.badge}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-xs font-extrabold text-[#059669]">
+                                ₺{price.toLocaleString('tr-TR')}/ay
+                              </div>
+                            </div>
+                            <div className="text-[11px] text-slate-600 mt-1">
+                              {tier.features.slice(0, 2).join(' · ')}
+                            </div>
                           </button>
                         );
                       })}

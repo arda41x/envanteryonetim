@@ -30,7 +30,7 @@ import { api } from '../api';
 import { useToast } from '../components/Toast';
 import { Navbar } from '../components/Navbar';
 import { useLang } from '../i18n';
-import { getLandingCopy } from '../landingTranslations';
+import { getLandingCopy, localizePreviewText } from '../landingTranslations';
 import { LegalModal, type LegalDocType } from '../components/LegalModal';
 
 type HeroTab = 'overview' | 'assets' | 'assignments' | 'inventory' | 'audits' | 'reports';
@@ -454,7 +454,7 @@ export function LandingPage({
             <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669] dark:text-[#34D399]">
               {t.heroBadge}
             </div>
-            <h1 className="font-display text-4xl sm:text-[52px] font-normal tracking-tight leading-[1.06] text-zinc-950 dark:text-white">
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-[52px] font-normal tracking-tight leading-[1.08] text-zinc-950 dark:text-white">
               {t.heroTitle}
             </h1>
             <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-300 leading-relaxed">
@@ -550,7 +550,7 @@ export function LandingPage({
             {/* Rich Dark Application Showcase Frame */}
             <div className="rounded-2xl bg-[#0F1419] border border-white/10 shadow-2xl overflow-hidden text-white flex">
               {/* Mini Dark Icon Rail */}
-              <div className="w-11 bg-[#0A0E12] border-r border-white/10 py-3 flex flex-col items-center justify-between shrink-0">
+              <div className="hidden sm:flex w-11 bg-[#0A0E12] border-r border-white/10 py-3 flex-col items-center justify-between shrink-0">
                 <div className="space-y-2.5 flex flex-col items-center">
                   <span className="w-6 h-6 rounded-md bg-white text-zinc-950 font-extrabold text-[11px] flex items-center justify-center shadow-xs">
                     V
@@ -613,7 +613,7 @@ export function LandingPage({
                 </div>
 
                 {/* 6 KPI Cards */}
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                   {previewData.kpis.map(([, val], idx) => (
                     <div
                       key={idx}
@@ -621,14 +621,14 @@ export function LandingPage({
                     >
                       <div className="text-[9px] text-zinc-400 truncate">{localizedKpiSet.kpiLabels[idx]}</div>
                       <div className="text-[11px] font-bold text-white mt-0.5 tabular-nums truncate">
-                        {val}
+                        {localizePreviewText(val, lang)}
                       </div>
                     </div>
                   ))}
                 </div>
 
                 {/* 2 Mini Side-by-Side Charts */}
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-2">
                     <div className="flex items-center justify-between text-[10px]">
                       <span className="font-semibold text-zinc-200">{copy.chart1Title}</span>
@@ -675,8 +675,8 @@ export function LandingPage({
                     <div className="text-[10px] font-semibold text-zinc-300">{localizedKpiSet.leftTableTitle}</div>
                     {previewData.leftRows.map(([k, v]) => (
                       <div key={k} className="flex justify-between text-[10px] text-zinc-400">
-                        <span className="truncate pr-2 text-zinc-200">{k}</span>
-                        <span className="font-mono text-zinc-300 shrink-0">{v}</span>
+                        <span className="truncate pr-2 text-zinc-200">{localizePreviewText(k, lang)}</span>
+                        <span className="font-mono text-zinc-300 shrink-0">{localizePreviewText(v, lang)}</span>
                       </div>
                     ))}
                   </div>
@@ -684,8 +684,8 @@ export function LandingPage({
                     <div className="text-[10px] font-semibold text-zinc-300">{localizedKpiSet.rightTableTitle}</div>
                     {previewData.rightRows.map(([k, v]) => (
                       <div key={k} className="flex justify-between text-[10px] text-zinc-400">
-                        <span className="truncate pr-2 text-zinc-200">{k}</span>
-                        <span className="font-mono text-[#34D399] shrink-0">{v}</span>
+                        <span className="truncate pr-2 text-zinc-200">{localizePreviewText(k, lang)}</span>
+                        <span className="font-mono text-[#34D399] shrink-0">{localizePreviewText(v, lang)}</span>
                       </div>
                     ))}
                   </div>
@@ -703,9 +703,9 @@ export function LandingPage({
             WebkitMaskImage: 'linear-gradient(to right, transparent, black 10%, black 90%, transparent)'
           }}
         >
-          <div className="flex flex-wrap items-center justify-between gap-6 px-4 text-xs sm:text-sm font-bold tracking-wider text-zinc-400">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 px-2 text-center text-[11px] sm:text-xs font-bold tracking-wider text-zinc-400">
             {REFERENCE_COMPANIES.map((c) => (
-              <span key={c} className="whitespace-nowrap opacity-80">
+              <span key={c} className="truncate opacity-80">
                 {c}
               </span>
             ))}
