@@ -392,6 +392,7 @@ export function LandingPage({
   const [heroTab, setHeroTab] = useState<HeroTab>('overview');
   const [heroPaused, setHeroPaused] = useState(false);
   const [activeGroupId, setActiveGroupId] = useState('operasyon');
+  const [hoveredGroupId, setHoveredGroupId] = useState<string | null>(null);
   const [faqGroupId, setFaqGroupId] = useState('genel');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [kvkkAccepted, setKvkkAccepted] = useState(true);
@@ -429,7 +430,8 @@ export function LandingPage({
 
   const previewData = HERO_KPI_SETS[heroTab];
   const localizedKpiSet = copy.kpiSets[heroTab];
-  const activeGroup = copy.moduleGroups.find((g) => g.id === activeGroupId) || copy.moduleGroups[0];
+  const displayedGroupId = hoveredGroupId ?? activeGroupId;
+  const activeGroup = copy.moduleGroups.find((g) => g.id === displayedGroupId) || copy.moduleGroups[0];
   const originalGroup = MODULE_GROUPS.find((g) => g.id === activeGroup.id) || MODULE_GROUPS[0];
   const activeFaqGroup = copy.faqGroups.find((g) => g.id === faqGroupId) || copy.faqGroups[0];
 
@@ -767,13 +769,17 @@ export function LandingPage({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-4 space-y-2">
+            <div
+              className="lg:col-span-4 space-y-2"
+              onMouseLeave={() => setHoveredGroupId(null)}
+            >
               {copy.moduleGroups.map((g) => {
-                const active = g.id === activeGroupId;
+                const active = g.id === displayedGroupId;
                 return (
                   <button
                     key={g.id}
                     type="button"
+                    onMouseEnter={() => setHoveredGroupId(g.id)}
                     onClick={() => setActiveGroupId(g.id)}
                     className={`w-full px-4 py-3.5 rounded-xl border text-left flex items-center justify-between transition cursor-pointer ${
                       active
