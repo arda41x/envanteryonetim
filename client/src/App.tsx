@@ -228,13 +228,7 @@ export default function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
-  const [tourOpen, setTourOpen] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('vp_tour_done') !== '1';
-    } catch {
-      return false;
-    }
-  });
+  const [tourOpen, setTourOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -398,6 +392,19 @@ export default function App() {
       refreshAll();
     }
   }, [route.surface, user, refreshAll]);
+
+  useEffect(() => {
+    if (route.surface !== 'app' || !user) return;
+    try {
+      const key = `vp_tour_v2_${user.email}`;
+      if (localStorage.getItem(key) !== '1') {
+        const t = setTimeout(() => setTourOpen(true), 280);
+        return () => clearTimeout(t);
+      }
+    } catch {
+      // ignore
+    }
+  }, [route.surface, user]);
 
   async function enterLiveDemo() {
     if (user) {
@@ -1259,11 +1266,12 @@ export default function App() {
 
       <OnboardingTourModal
         open={tourOpen}
+        isAdmin={isAdmin}
         onClose={(dontShowAgain) => {
           setTourOpen(false);
-          if (dontShowAgain) {
+          if (dontShowAgain && user) {
             try {
-              localStorage.setItem('vp_tour_done', '1');
+              localStorage.setItem(`vp_tour_v2_${user.email}`, '1');
             } catch {
               // ignore
             }

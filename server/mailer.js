@@ -43,6 +43,44 @@ function buildOtpHtml({ code, purpose, fullName }) {
   `;
 }
 
+async function sendViaSmtp({ from, to, subject, text, html }) {
+  const host = process.env.SMTP_HOST || 'smtp.gmail.com';
+  const primaryPort = Number(process.env.SMTP_PORT || 465);
+  const primarySecure =
+    process.env.SMTP_SECURE !== undefined
+      ? String(process.env.SMTP_SECURE) === 'true'
+      : primaryPort === 465;
+  const cleanPass = String(process.env.SMTP_PASS).replace(/\s+/g, '');
+  const auth = { user: process.env.SMTP_USER.trim(), pass: cleanPass };
+
+  const attempts = [{ port: primaryPort, secure: primarySecure }];
+  if (primaryPort === 465) {
+    attempts.push({ port: 587, secure: false });
+  }
+
+  let lastErr = null;
+  for (const cfg of attempts) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host,
+        port: cfg.port,
+        secure: cfg.secure,
+        connectionTimeout: 7000,
+        greetingTimeout: 7000,
+        socketTimeout: 10000,
+        auth
+      });
+      await transporter.sendMail({ from, to, subject, text, html });
+      return;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw new Error(
+    `E-posta sunucusuna bağlanılamadı (${lastErr?.code || lastErr?.message || 'SMTP zaman aşımı'}).`
+  );
+}
+
 async function sendOtpEmail({ to, code, purpose, fullName }) {
   const mode = getMailMode();
   const subject =
@@ -54,25 +92,8 @@ async function sendOtpEmail({ to, code, purpose, fullName }) {
   const html = buildOtpHtml({ code, purpose, fullName });
 
   if (mode === 'smtp') {
-    const host = process.env.SMTP_HOST || 'smtp.gmail.com';
-    const port = Number(process.env.SMTP_PORT || 465);
-    const secure = process.env.SMTP_SECURE !== undefined
-      ? String(process.env.SMTP_SECURE) === 'true'
-      : port === 465;
-    const cleanPass = String(process.env.SMTP_PASS).replace(/\s+/g, '');
     const from = process.env.MAIL_FROM || `VarlıkPro Güvenlik <${process.env.SMTP_USER}>`;
-
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure,
-      auth: {
-        user: process.env.SMTP_USER.trim(),
-        pass: cleanPass
-      }
-    });
-
-    await transporter.sendMail({
+    await sendViaSmtp({
       from,
       to,
       subject,
@@ -133,18 +154,14 @@ async function sendNotificationEmail({ to, subject, heading, bodyLines = [], ful
     `;
 
     if (mode === 'smtp') {
-      const host = process.env.SMTP_HOST || 'smtp.gmail.com';
-      const port = Number(process.env.SMTP_PORT || 465);
-      const secure = process.env.SMTP_SECURE !== undefined ? String(process.env.SMTP_SECURE) === 'true' : port === 465;
-      const cleanPass = String(process.env.SMTP_PASS).replace(/\s+/g, '');
       const from = process.env.MAIL_FROM || `VarlıkPro Bildirim <${process.env.SMTP_USER}>`;
-      const transporter = nodemailer.createTransport({
-        host,
-        port,
-        secure,
-        auth: { user: process.env.SMTP_USER.trim(), pass: cleanPass }
+      await sendViaSmtp({
+        from,
+        to: cleanTo,
+        subject,
+        text: `${heading}\n${bodyLines.join('\n')}`,
+        html
       });
-      await transporter.sendMail({ from, to: cleanTo, subject, text: `${heading}\n${bodyLines.join('\n')}`, html });
       return { delivered: true, mode: 'smtp' };
     }
 
