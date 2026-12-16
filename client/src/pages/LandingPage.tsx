@@ -30,6 +30,7 @@ import { api } from '../api';
 import { useToast } from '../components/Toast';
 import { Navbar } from '../components/Navbar';
 import { useLang } from '../i18n';
+import { getLandingCopy } from '../landingTranslations';
 import { LegalModal, type LegalDocType } from '../components/LegalModal';
 
 type HeroTab = 'overview' | 'assets' | 'assignments' | 'inventory' | 'audits' | 'reports';
@@ -384,7 +385,8 @@ export function LandingPage({
   onEnterDemo: () => void;
   onOpenModule?: (slug: string) => void;
 }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
+  const copy = getLandingCopy(lang);
   const { notify } = useToast();
   const [legalDoc, setLegalDoc] = useState<LegalDocType>(null);
   const [heroTab, setHeroTab] = useState<HeroTab>('overview');
@@ -426,8 +428,10 @@ export function LandingPage({
   }
 
   const previewData = HERO_KPI_SETS[heroTab];
-  const activeGroup = MODULE_GROUPS.find((g) => g.id === activeGroupId) || MODULE_GROUPS[0];
-  const activeFaqGroup = FAQ_GROUPS.find((g) => g.id === faqGroupId) || FAQ_GROUPS[0];
+  const localizedKpiSet = copy.kpiSets[heroTab];
+  const activeGroup = copy.moduleGroups.find((g) => g.id === activeGroupId) || copy.moduleGroups[0];
+  const originalGroup = MODULE_GROUPS.find((g) => g.id === activeGroup.id) || MODULE_GROUPS[0];
+  const activeFaqGroup = copy.faqGroups.find((g) => g.id === faqGroupId) || copy.faqGroups[0];
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#0F1419] text-zinc-900 dark:text-zinc-100">
@@ -505,14 +509,14 @@ export function LandingPage({
           <div className="lg:col-span-7 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                {HERO_TABS.map((t) => {
-                  const active = heroTab === t.id;
+                {HERO_TABS.map((tab) => {
+                  const active = heroTab === tab.id;
                   return (
                     <button
-                      key={t.id}
+                      key={tab.id}
                       type="button"
                       onClick={() => {
-                        setHeroTab(t.id);
+                        setHeroTab(tab.id);
                         setHeroPaused(true);
                       }}
                       className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition cursor-pointer ${
@@ -521,7 +525,7 @@ export function LandingPage({
                           : 'bg-white/90 text-zinc-700 border border-zinc-200 hover:border-[#059669]/50'
                       }`}
                     >
-                      {t.label}
+                      {copy.heroTabs[tab.id]}
                     </button>
                   );
                 })}
@@ -530,7 +534,7 @@ export function LandingPage({
                   onClick={() => document.getElementById('modules')?.scrollIntoView({ behavior: 'smooth' })}
                   className="px-2 py-1 text-[11px] font-semibold text-[#059669] hover:underline cursor-pointer"
                 >
-                  çok daha fazlası…
+                  {copy.heroMore}
                 </button>
               </div>
               <button
@@ -575,10 +579,10 @@ export function LandingPage({
                 <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-white">
-                      {HERO_TABS.find((x) => x.id === heroTab)?.label}
+                      {copy.heroTabs[heroTab]}
                     </span>
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">
-                      Canlı
+                      {copy.heroLive}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-zinc-400">
@@ -588,13 +592,13 @@ export function LandingPage({
                       onClick={demoEnabled ? onEnterDemo : () => onGoAuth('login')}
                       className="text-[10px] font-semibold px-2.5 py-1 rounded bg-[#059669] text-white hover:bg-[#047857] cursor-pointer"
                     >
-                      {demoEnabled ? 'Paneli Aç →' : 'Giriş →'}
+                      {demoEnabled ? copy.heroOpenPanel : copy.heroLogin}
                     </button>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap gap-1.5 text-[10px]">
-                  {previewData.subTabs.map((st, idx) => (
+                  {localizedKpiSet.subTabs.map((st, idx) => (
                     <span
                       key={st}
                       className={`px-2 py-0.5 rounded ${
@@ -610,12 +614,12 @@ export function LandingPage({
 
                 {/* 6 KPI Cards */}
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {previewData.kpis.map(([label, val]) => (
+                  {previewData.kpis.map(([, val], idx) => (
                     <div
-                      key={label}
+                      key={idx}
                       className="p-2 rounded-lg bg-white/[0.04] border border-white/[0.08]"
                     >
-                      <div className="text-[9px] text-zinc-400 truncate">{label}</div>
+                      <div className="text-[9px] text-zinc-400 truncate">{localizedKpiSet.kpiLabels[idx]}</div>
                       <div className="text-[11px] font-bold text-white mt-0.5 tabular-nums truncate">
                         {val}
                       </div>
@@ -627,7 +631,7 @@ export function LandingPage({
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-2">
                     <div className="flex items-center justify-between text-[10px]">
-                      <span className="font-semibold text-zinc-200">Aylık Varlık Yatırımı</span>
+                      <span className="font-semibold text-zinc-200">{copy.chart1Title}</span>
                       <span className="font-mono text-zinc-400">TRY</span>
                     </div>
                     <div className="h-14 flex items-end gap-1.5 pt-2">
@@ -644,7 +648,7 @@ export function LandingPage({
 
                   <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-2">
                     <div className="flex items-center justify-between text-[10px]">
-                      <span className="font-semibold text-zinc-200">Zimmet & Bakım Trendi</span>
+                      <span className="font-semibold text-zinc-200">{copy.chart2Title}</span>
                       <span className="font-mono text-[#34D399]">%80</span>
                     </div>
                     <svg viewBox="0 0 180 48" className="w-full h-14 overflow-visible">
@@ -668,7 +672,7 @@ export function LandingPage({
                 {/* 2 Mini Side-by-Side Tables */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-1.5">
-                    <div className="text-[10px] font-semibold text-zinc-300">{previewData.leftTableTitle}</div>
+                    <div className="text-[10px] font-semibold text-zinc-300">{localizedKpiSet.leftTableTitle}</div>
                     {previewData.leftRows.map(([k, v]) => (
                       <div key={k} className="flex justify-between text-[10px] text-zinc-400">
                         <span className="truncate pr-2 text-zinc-200">{k}</span>
@@ -677,7 +681,7 @@ export function LandingPage({
                     ))}
                   </div>
                   <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-1.5">
-                    <div className="text-[10px] font-semibold text-zinc-300">{previewData.rightTableTitle}</div>
+                    <div className="text-[10px] font-semibold text-zinc-300">{localizedKpiSet.rightTableTitle}</div>
                     {previewData.rightRows.map(([k, v]) => (
                       <div key={k} className="flex justify-between text-[10px] text-zinc-400">
                         <span className="truncate pr-2 text-zinc-200">{k}</span>
@@ -722,8 +726,9 @@ export function LandingPage({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {VALUE_CARDS.map((card) => {
+            {VALUE_CARDS.map((card, idx) => {
               const Icon = card.icon;
+              const loc = copy.valueCards[idx] || card;
               return (
                 <div
                   key={card.title}
@@ -734,13 +739,13 @@ export function LandingPage({
                       <Icon className="w-4 h-4" />
                     </span>
                     <div className="text-[11px] font-semibold flex items-center gap-1.5">
-                      <span className="line-through text-zinc-400 dark:text-zinc-500">{card.from}</span>
+                      <span className="line-through text-zinc-400 dark:text-zinc-500">{loc.from}</span>
                       <span className="text-zinc-400 dark:text-zinc-500">→</span>
-                      <span className="text-[#059669] dark:text-[#34D399]">{card.to}</span>
+                      <span className="text-[#059669] dark:text-[#34D399]">{loc.to}</span>
                     </div>
                   </div>
-                  <h3 className="text-base font-semibold text-zinc-950 dark:text-white">{card.title}</h3>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pr-6">{card.desc}</p>
+                  <h3 className="text-base font-semibold text-zinc-950 dark:text-white">{loc.title}</h3>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pr-6">{loc.desc}</p>
                   <Icon className="pointer-events-none absolute -bottom-3 -right-3 w-20 h-20 text-zinc-900/[0.04] dark:text-white/[0.04]" />
                 </div>
               );
@@ -763,7 +768,7 @@ export function LandingPage({
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-4 space-y-2">
-              {MODULE_GROUPS.map((g) => {
+              {copy.moduleGroups.map((g) => {
                 const active = g.id === activeGroupId;
                 return (
                   <button
@@ -782,7 +787,7 @@ export function LandingPage({
                         active ? 'bg-white/20 text-white' : 'bg-white dark:bg-white/10 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-white/10'
                       }`}
                     >
-                      {g.count}
+                      {g.items.length}
                     </span>
                   </button>
                 );
@@ -795,8 +800,8 @@ export function LandingPage({
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {activeGroup.items.map((item) => {
-                  const Icon = item.icon;
+                {activeGroup.items.map((item, idx) => {
+                  const Icon = (originalGroup.items[idx] || originalGroup.items[0]).icon;
                   return (
                     <button
                       key={item.title}
@@ -829,15 +834,15 @@ export function LandingPage({
         <div className="max-w-5xl mx-auto space-y-8">
           <div className="space-y-2">
             <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669] dark:text-[#34D399]">
-              SIKÇA SORULAN SORULAR
+              {copy.faqEyebrow}
             </div>
             <h2 className="font-display text-2xl sm:text-4xl font-semibold text-zinc-950 dark:text-white">
-              Karar vermeden önce bilmek istedikleriniz.
+              {copy.faqTitle}
             </h2>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {FAQ_GROUPS.map((g) => (
+            {copy.faqGroups.map((g) => (
               <button
                 key={g.id}
                 type="button"
@@ -890,14 +895,13 @@ export function LandingPage({
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-5 space-y-3">
             <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669] dark:text-[#34D399]">
-              BİZE ULAŞIN
+              {copy.contactEyebrow}
             </div>
             <h2 className="font-display text-2xl sm:text-4xl font-semibold text-zinc-950 dark:text-white">
-              Şirketinizin dijital dönüşüm yolculuğuna birlikte başlayalım.
+              {copy.contactTitle}
             </h2>
             <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
-              Çok şubeli yapı, mevcut envanter listesinin aktarımı veya kurumsal sunum için
-              formu doldurun.
+              {copy.contactSubtitle}
             </p>
           </div>
 
@@ -911,14 +915,14 @@ export function LandingPage({
                   required
                   value={contact.full_name}
                   onChange={(e) => setContact({ ...contact, full_name: e.target.value })}
-                  placeholder="Adınız Soyadınız *"
+                  placeholder={copy.contactFullName}
                   className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#0F1419] border border-zinc-300 dark:border-white/15 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#059669]"
                 />
                 <input
                   required
                   value={contact.company}
                   onChange={(e) => setContact({ ...contact, company: e.target.value })}
-                  placeholder="Şirket Adı *"
+                  placeholder={copy.contactCompany}
                   className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#0F1419] border border-zinc-300 dark:border-white/15 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#059669]"
                 />
               </div>
@@ -927,14 +931,14 @@ export function LandingPage({
                 type="email"
                 value={contact.email}
                 onChange={(e) => setContact({ ...contact, email: e.target.value })}
-                placeholder="Kurumsal E-Posta *"
+                placeholder={copy.contactEmail}
                 className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#0F1419] border border-zinc-300 dark:border-white/15 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#059669]"
               />
               <textarea
                 rows={3}
                 value={contact.message}
                 onChange={(e) => setContact({ ...contact, message: e.target.value })}
-                placeholder="Kaç demirbaş ve şube yönetiyorsunuz?"
+                placeholder={copy.contactMessage}
                 className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#0F1419] border border-zinc-300 dark:border-white/15 text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#059669]"
               />
               <label className="flex items-center gap-2 text-[11px] text-zinc-600 dark:text-zinc-300 cursor-pointer">
@@ -950,9 +954,9 @@ export function LandingPage({
                     onClick={() => setLegalDoc('kvkk')}
                     className="underline font-semibold text-zinc-800 dark:text-white cursor-pointer"
                   >
-                    KVKK Aydınlatma Metni
+                    {copy.contactKvkkLink}
                   </button>{' '}
-                  kapsamında iletişime geçilmesini onaylıyorum.
+                  {copy.contactKvkkText}
                 </span>
               </label>
               <button
@@ -961,7 +965,7 @@ export function LandingPage({
                 className="px-6 py-3 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>{sending ? 'Gönderiliyor...' : 'Görüşme Talebi Gönder'}</span>
+                <span>{sending ? copy.contactSending : copy.contactSubmit}</span>
               </button>
             </form>
           </div>
@@ -979,15 +983,15 @@ export function LandingPage({
               <span className="font-display font-extrabold text-lg text-zinc-950 dark:text-white">varlıkpro</span>
             </div>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed max-w-xs">
-              Kurumsal demirbaş, zimmet, fiziksel sayım, sarf stok ve amortisman yönetimi platformu.
+              {copy.footerDesc}
             </p>
             <div className="text-[11px] text-zinc-400 dark:text-zinc-500">
-              © {new Date().getFullYear()} VarlıkPro. Tüm hakları saklıdır.
+              © {new Date().getFullYear()} {copy.footerRights}
             </div>
           </div>
 
           <div className="md:col-span-3 space-y-2.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-950 dark:text-white">SAYFALAR</div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-950 dark:text-white">{copy.footerPages}</div>
             <ul className="space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
               <li>
                 <button
@@ -995,41 +999,41 @@ export function LandingPage({
                   onClick={() => onOpenModule?.('envanter-yonetimi')}
                   className="hover:text-zinc-950 dark:hover:text-white transition cursor-pointer"
                 >
-                  Envanter Yönetimi
+                  {copy.footerAssetMgmt}
                 </button>
               </li>
-              <li><a href="#modules" className="hover:text-zinc-950 dark:hover:text-white transition">Modüller</a></li>
-              <li><a href="#faq" className="hover:text-zinc-950 dark:hover:text-white transition">SSS</a></li>
+              <li><a href="#modules" className="hover:text-zinc-950 dark:hover:text-white transition">{t.navModules}</a></li>
+              <li><a href="#faq" className="hover:text-zinc-950 dark:hover:text-white transition">{t.navFaq}</a></li>
               <li>
                 <button type="button" onClick={() => setLegalDoc('kvkk')} className="hover:text-zinc-950 dark:hover:text-white transition cursor-pointer">
-                  Gizlilik & KVKK
+                  {copy.footerPrivacy}
                 </button>
               </li>
               <li>
                 <button type="button" onClick={() => setLegalDoc('terms')} className="hover:text-zinc-950 dark:hover:text-white transition cursor-pointer">
-                  Kullanım Koşulları
+                  {copy.footerTerms}
                 </button>
               </li>
             </ul>
           </div>
 
           <div className="md:col-span-2 space-y-2.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-950 dark:text-white">HESAP</div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-950 dark:text-white">{copy.footerAccount}</div>
             <ul className="space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
               <li>
                 <button type="button" onClick={() => onGoAuth('login')} className="hover:text-zinc-950 dark:hover:text-white transition cursor-pointer">
-                  Giriş Yap
+                  {t.signIn}
                 </button>
               </li>
               <li>
                 <button type="button" onClick={() => onGoAuth('register')} className="hover:text-zinc-950 dark:hover:text-white transition cursor-pointer">
-                  Hesap Oluştur
+                  {copy.footerCreateAccount}
                 </button>
               </li>
               {demoEnabled && (
                 <li>
                   <button type="button" onClick={onEnterDemo} className="hover:text-zinc-950 dark:hover:text-white transition cursor-pointer">
-                    Canlı Demo
+                    {t.liveDemo}
                   </button>
                 </li>
               )}
@@ -1037,12 +1041,12 @@ export function LandingPage({
           </div>
 
           <div className="md:col-span-3 space-y-2.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-950 dark:text-white">STANDARTLAR</div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-950 dark:text-white">{copy.footerStandards}</div>
             <ul className="space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
-              <li className="inline-flex items-center gap-1.5"><KeyRound className="w-3.5 h-3.5" /> 2FA E-posta OTP</li>
-              <li className="flex items-center gap-1.5"><ClipboardCheck className="w-3.5 h-3.5" /> ISO 55001 Uyumlu</li>
-              <li className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> KVKK & Rol Yetkisi</li>
-              <li className="flex items-center gap-1.5"><Building2 className="w-3.5 h-3.5" /> İstanbul, Türkiye</li>
+              <li className="inline-flex items-center gap-1.5"><KeyRound className="w-3.5 h-3.5" /> 2FA OTP</li>
+              <li className="flex items-center gap-1.5"><ClipboardCheck className="w-3.5 h-3.5" /> ISO 55001</li>
+              <li className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {copy.footerPrivacy}</li>
+              <li className="flex items-center gap-1.5"><Building2 className="w-3.5 h-3.5" /> {copy.footerLocation}</li>
             </ul>
           </div>
         </div>
