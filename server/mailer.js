@@ -1,6 +1,7 @@
 const nodemailer = require('nodemailer');
 
 function getMailMode() {
+  if (process.env.BREVO_API_KEY) return 'brevo';
   if (process.env.RESEND_API_KEY) return 'resend';
   if (process.env.SMTP_USER && process.env.SMTP_PASS) return 'smtp';
   return 'unconfigured';
@@ -103,7 +104,53 @@ async function sendOtpEmail({ to, code, purpose, fullName }) {
     return { delivered: true, mode: 'smtp' };
   }
 
+  if (mode === 'brevo') {
+    const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || '').trim();
+    if (!senderEmail) {
+      throw new Error('Brevo gönderici e-postası (BREVO_SENDER_EMAIL veya SMTP_USER) tanımlı değil.');
+    }
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': process.env.BREVO_API_KEY.trim(),
+        'Content-Type': 'application/json',
+        accept: 'application/json'
+      },
+      body: JSON.stringify({
+        sender: { name: 'VarlıkPro Güvenlik', email: senderEmail },
+        to: [{ email: to, name: fullName || to }],
+        subject,
+        htmlContent: html
+      })
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Brevo e-posta gönderilemedi: ${errText}`);
+    }
+    return { delivered: true, mode: 'brevo' };
+  }
+
   if (mode === 'resend') {
+    if (mode === 'brevo') {
+      const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || '').trim();
+      if (!senderEmail) return { delivered: false, skipped: true };
+      await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': process.env.BREVO_API_KEY.trim(),
+          'Content-Type': 'application/json',
+          accept: 'application/json'
+        },
+        body: JSON.stringify({
+          sender: { name: 'VarlıkPro Bildirim', email: senderEmail },
+          to: [{ email: cleanTo, name: fullName || cleanTo }],
+          subject,
+          htmlContent: html
+        })
+      });
+      return { delivered: true, mode: 'brevo' };
+    }
+
     const configured = String(process.env.MAIL_FROM || '').trim();
     const from =
       !configured || /@(gmail|googlemail|hotmail|outlook|live|yahoo)\./i.test(configured)
@@ -167,6 +214,26 @@ async function sendNotificationEmail({ to, subject, heading, bodyLines = [], ful
         html
       });
       return { delivered: true, mode: 'smtp' };
+    }
+
+    if (mode === 'brevo') {
+      const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || '').trim();
+      if (!senderEmail) return { delivered: false, skipped: true };
+      await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': process.env.BREVO_API_KEY.trim(),
+          'Content-Type': 'application/json',
+          accept: 'application/json'
+        },
+        body: JSON.stringify({
+          sender: { name: 'VarlıkPro Bildirim', email: senderEmail },
+          to: [{ email: cleanTo, name: fullName || cleanTo }],
+          subject,
+          htmlContent: html
+        })
+      });
+      return { delivered: true, mode: 'brevo' };
     }
 
     const configured = String(process.env.MAIL_FROM || '').trim();
