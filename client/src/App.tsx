@@ -600,16 +600,43 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F9] dark:bg-[#0F1419] flex">
-      {/* Left Slim Icon Rail (Light Mode + Kolekto Dark) */}
+      {/* Left Slim Icon Rail (Light Mode + Kolekto Dark with Rich Interactive Hover Flyouts) */}
       <aside className="hidden lg:flex w-[64px] shrink-0 sticky top-0 h-screen bg-white dark:bg-[#0A0E12] border-r border-zinc-200 dark:border-white/10 flex-col items-center justify-between py-3.5 no-print z-40">
         <div className="flex flex-col items-center gap-3 w-full px-2">
-          <button
-            onClick={() => navigatePath('/')}
-            title="Ana Sayfaya Dön"
-            className="w-9 h-9 rounded-lg bg-white hover:bg-zinc-100 text-zinc-950 border border-zinc-200 font-display font-extrabold text-sm flex items-center justify-center shadow-xs transition cursor-pointer"
-          >
-            V
-          </button>
+          <div className="relative group">
+            <button
+              onClick={() => navigatePath('/')}
+              aria-label="Ana Sayfaya Dön"
+              className="w-9 h-9 rounded-lg bg-white hover:bg-zinc-100 text-zinc-950 border border-zinc-200 font-display font-extrabold text-sm flex items-center justify-center shadow-xs transition cursor-pointer"
+            >
+              V
+            </button>
+            <div className="hidden group-hover:block absolute left-full top-0 pl-2.5 z-50">
+              <div className="w-52 rounded-xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/15 shadow-2xl p-2.5 space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-lg bg-white text-zinc-950 border border-zinc-200 font-display font-extrabold text-xs flex items-center justify-center shrink-0">
+                    V
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-zinc-950 dark:text-white leading-none">
+                      varlıkpro
+                    </div>
+                    <div className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
+                      {user.company_name || settings?.company_name || 'Kurumsal Portal'}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigatePath('/')}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#ECFDF5] dark:bg-[#059669]/20 hover:bg-[#D1FAE5] dark:hover:bg-[#059669]/30 text-[#059669] dark:text-[#34D399] text-[11px] font-semibold flex items-center justify-between transition cursor-pointer"
+                >
+                  <span>Ana Sayfaya Dön</span>
+                  <Globe className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
           <div className="w-6 border-t border-zinc-200 dark:border-white/10 my-0.5" />
           <nav className="flex flex-col items-center gap-1.5 w-full">
             {visiblePillars.map((pillar) => {
@@ -617,35 +644,116 @@ export default function App() {
               const isActivePillar = activePillar.id === pillar.id;
               const alerts = getPillarAlertCount(pillar.id);
               return (
-                <button
-                  key={pillar.id}
-                  type="button"
-                  title={pillar.label}
-                  onClick={() => navigateTab(pillar.items[0].id)}
-                  className={`relative w-10 h-10 rounded-xl flex items-center justify-center border transition cursor-pointer ${
-                    isActivePillar
-                      ? 'bg-[#ECFDF5] dark:bg-[#059669]/25 text-[#059669] dark:text-[#34D399] border-emerald-200 dark:border-[#059669]/40'
-                      : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06]'
-                  }`}
-                >
-                  <PIcon className="w-4 h-4" />
-                  {alerts > 0 && (
-                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#059669]" />
-                  )}
-                </button>
+                <div key={pillar.id} className="relative group">
+                  <button
+                    type="button"
+                    aria-label={pillar.label}
+                    onClick={() => navigateTab(pillar.items[0].id)}
+                    className={`relative w-10 h-10 rounded-xl flex items-center justify-center border transition cursor-pointer ${
+                      isActivePillar
+                        ? 'bg-[#ECFDF5] dark:bg-[#059669]/25 text-[#059669] dark:text-[#34D399] border-emerald-200 dark:border-[#059669]/40'
+                        : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <PIcon className="w-4 h-4" />
+                    {alerts > 0 && (
+                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#059669]" />
+                    )}
+                  </button>
+
+                  {/* Rich Interactive Flyout Card */}
+                  <div className="hidden group-hover:block absolute left-full top-0 pl-2.5 z-50">
+                    <div className="w-56 rounded-xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/15 shadow-2xl overflow-hidden">
+                      <div className="px-3 py-2.5 border-b border-zinc-100 dark:border-white/10 flex items-center justify-between gap-2 bg-zinc-50/80 dark:bg-white/[0.03]">
+                        <div className="flex items-center gap-2">
+                          <PIcon className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
+                          <span className="text-xs font-bold text-zinc-950 dark:text-white">
+                            {pillar.label}
+                          </span>
+                        </div>
+                        {alerts > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500/15 text-rose-500 dark:text-rose-400">
+                            {alerts} uyarı
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-1.5 space-y-0.5">
+                        {pillar.items.map((item) => {
+                          const ItemIcon = item.icon;
+                          const isItemActive = activeTab === item.id;
+                          const badge = getItemBadge(item.id);
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => navigateTab(item.id)}
+                              className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs transition cursor-pointer ${
+                                isItemActive
+                                  ? 'bg-[#ECFDF5] dark:bg-[#059669]/20 text-[#059669] dark:text-[#34D399] font-semibold'
+                                  : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/[0.06] hover:text-zinc-950 dark:hover:text-white'
+                              }`}
+                            >
+                              <span className="flex items-center gap-2 truncate">
+                                <ItemIcon className="w-3.5 h-3.5 shrink-0" />
+                                <span className="truncate">{item.label}</span>
+                              </span>
+                              {badge ? (
+                                <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono ${badge.tone}`}>
+                                  {badge.count}
+                                </span>
+                              ) : isItemActive ? (
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#059669] shrink-0" />
+                              ) : null}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
               );
             })}
           </nav>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setProfileOpen(true)}
-          title={`${user.full_name} · Profil`}
-          className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-white/10 hover:bg-zinc-200 dark:hover:bg-white/20 text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center justify-center transition cursor-pointer"
-        >
-          {userInitials}
-        </button>
+        <div className="relative group">
+          <button
+            type="button"
+            onClick={() => setProfileOpen(true)}
+            aria-label={`${user.full_name} · Profil`}
+            className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-white/10 hover:bg-zinc-200 dark:hover:bg-white/20 text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center justify-center transition cursor-pointer"
+          >
+            {userInitials}
+          </button>
+          <div className="hidden group-hover:block absolute left-full bottom-0 pl-2.5 z-50">
+            <div className="w-56 rounded-xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/15 shadow-2xl p-2 space-y-1.5">
+              <div className="px-2 py-1.5 border-b border-zinc-100 dark:border-white/10">
+                <div className="text-xs font-bold text-zinc-950 dark:text-white truncate">
+                  {user.full_name}
+                </div>
+                <div className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">
+                  {user.email} · {isAdmin ? 'Yönetici' : 'Personel'}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfileOpen(true)}
+                className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer"
+              >
+                <UserCog className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
+                <span>Profil & Şifre</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 flex items-center gap-2 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Çıkış Yap</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </aside>
 
       {/* Mobile Drawer */}
