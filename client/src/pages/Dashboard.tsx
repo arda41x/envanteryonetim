@@ -266,24 +266,24 @@ export function Dashboard({
             Tek tıkla demirbaş kaydı, zimmet ataması, QR okutma veya fiziksel sayım başlatın.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {onOpenCmd && (
             <button
               type="button"
               onClick={onOpenCmd}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
             >
               <Search className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-              <span>Hızlı Ara</span>
+              <span>Ara</span>
               <kbd className="text-[10px] font-mono px-1 rounded bg-white dark:bg-black/30 text-zinc-400">
-                Ctrl K
+                ⌘K
               </kbd>
             </button>
           )}
           <button
             type="button"
             onClick={() => onNavigate('assets')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#059669] hover:bg-[#047857] text-white transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-[#059669] hover:bg-[#047857] text-white transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Demirbaşlar
@@ -291,33 +291,33 @@ export function Dashboard({
           <button
             type="button"
             onClick={() => onNavigate('assignments')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
           >
             <UserCheck className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
-            Zimmet Ver
+            Zimmet
           </button>
           <button
             type="button"
             onClick={() => onNavigate('audits')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
           >
             <ClipboardList className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
-            Sayım Başlat
+            Sayım
           </button>
           {onOpenQr && (
             <button
               type="button"
               onClick={onOpenQr}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
             >
               <QrCode className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
-              QR Tara
+              QR
             </button>
           )}
           <button
             type="button"
             onClick={() => onNavigate('calendar')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
           >
             <CalendarClock className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
             Takvim
@@ -325,23 +325,23 @@ export function Dashboard({
           <button
             type="button"
             onClick={() => onNavigate('reports')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-            VUK Raporu
+            VUK
           </button>
           <button
             type="button"
             onClick={handleQuickCsvExport}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
-            CSV İndir
+            CSV
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
             Yazdır
@@ -392,61 +392,103 @@ export function Dashboard({
         </div>
       )}
 
-      {/* ROW 1: 6 COMPACT KPI CARDS (Exact Match to Kolekto Hero Showcase) */}
+      {/* ROW 1: 6 MODERN KPI CARDS WITH ICON BADGES & PROGRESS INDICATORS */}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
         {[
           {
             label: 'Net Defter Değeri',
-            val: formatTRY(totals.totalBookValue),
-            sub: `${totals.totalAssets} Varlık`,
-            tab: 'reports'
+            val: formatTRY(totals.totalBookValue ?? 0),
+            sub: `${totals.totalAssets ?? 0} Varlık`,
+            tab: 'reports',
+            icon: Landmark,
+            badgeCls: 'bg-emerald-500/15 text-[#059669] dark:text-[#34D399]',
+            barCls: 'bg-[#059669]',
+            pct: totals.totalPurchaseValue > 0 ? Math.min(100, Math.round((totals.totalBookValue / totals.totalPurchaseValue) * 100)) : 0
           },
           {
             label: 'Brüt Alım Bedeli',
-            val: formatCompactTRY(totals.totalPurchaseValue),
+            val: formatCompactTRY(totals.totalPurchaseValue ?? 0),
             sub: selectedBranch === 'all' ? 'Tüm Şubeler' : selectedBranch,
-            tab: 'assets'
+            tab: 'assets',
+            icon: FileSpreadsheet,
+            badgeCls: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
+            barCls: 'bg-blue-500',
+            pct: totals.totalAssets > 0 ? 100 : 0
           },
           {
             label: 'Zimmetli Varlık',
-            val: `${totals.assignedCount} Adet`,
-            sub: `%${totals.utilizationRate} kullanım`,
-            tab: 'assignments'
+            val: `${totals.assignedCount ?? 0} Adet`,
+            sub: `%${totals.utilizationRate ?? 0} kullanım`,
+            tab: 'assignments',
+            icon: UserCheck,
+            badgeCls: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
+            barCls: 'bg-cyan-500',
+            pct: totals.utilizationRate ?? 0
           },
           {
             label: 'Depoda Hazır',
-            val: `${totals.availableCount} Adet`,
+            val: `${totals.availableCount ?? 0} Adet`,
             sub: 'Teslime hazır',
-            tab: 'assets'
+            tab: 'assets',
+            icon: Package,
+            badgeCls: 'bg-teal-500/15 text-teal-600 dark:text-teal-400',
+            barCls: 'bg-teal-500',
+            pct: totals.totalAssets > 0 ? Math.round((totals.availableCount / totals.totalAssets) * 100) : 0
           },
           {
             label: 'Aktif Servis',
-            val: `${totals.maintenanceCount} Cihaz`,
-            sub: formatTRY(totals.totalMaintenanceCost),
-            tab: 'maintenance'
+            val: `${totals.maintenanceCount ?? 0} Cihaz`,
+            sub: formatTRY(totals.totalMaintenanceCost ?? 0),
+            tab: 'maintenance',
+            icon: Wrench,
+            badgeCls: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+            barCls: 'bg-amber-500',
+            pct: totals.totalAssets > 0 ? Math.round((totals.maintenanceCount / totals.totalAssets) * 100) : 0
           },
           {
             label: 'Kritik Stok',
-            val: `${inventoryStats.lowStockCount} Kalem`,
+            val: `${inventoryStats.lowStockCount ?? 0} Kalem`,
             sub: `${expiringWarranties.length} garanti uyarısı`,
-            tab: 'inventory'
+            tab: 'inventory',
+            icon: AlertTriangle,
+            badgeCls: (inventoryStats.lowStockCount ?? 0) > 0 ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-zinc-500/15 text-zinc-500 dark:text-zinc-400',
+            barCls: (inventoryStats.lowStockCount ?? 0) > 0 ? 'bg-rose-500' : 'bg-zinc-400',
+            pct: (inventoryStats.lowStockCount ?? 0) > 0 ? 100 : 0
           }
-        ].map((k) => (
-          <button
-            key={k.label}
-            type="button"
-            onClick={() => onNavigate(k.tab)}
-            className="text-left p-3.5 rounded-xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/10 hover:border-[#059669]/60 transition cursor-pointer"
-          >
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">{k.label}</div>
-            <div className="font-display text-lg font-bold text-zinc-950 dark:text-white mt-1 tabular-nums truncate">
-              {k.val}
-            </div>
-            <div className="text-[10px] text-[#059669] dark:text-[#34D399] font-medium mt-0.5 truncate">
-              {k.sub}
-            </div>
-          </button>
-        ))}
+        ].map((k) => {
+          const KIcon = k.icon;
+          return (
+            <button
+              key={k.label}
+              type="button"
+              onClick={() => onNavigate(k.tab)}
+              className="group text-left p-4 rounded-2xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/10 hover:border-[#059669]/60 hover:shadow-md transition flex flex-col justify-between gap-2.5 cursor-pointer"
+            >
+              <div className="flex items-center justify-between gap-2 w-full">
+                <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 truncate">
+                  {k.label}
+                </span>
+                <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${k.badgeCls}`}>
+                  <KIcon className="w-3.5 h-3.5" />
+                </span>
+              </div>
+              <div>
+                <div className="font-display text-xl font-bold text-zinc-950 dark:text-white tabular-nums truncate">
+                  {k.val}
+                </div>
+                <div className="flex items-center justify-between gap-1 mt-1">
+                  <span className="text-[10px] text-[#059669] dark:text-[#34D399] font-medium truncate">
+                    {k.sub}
+                  </span>
+                  <ArrowUpRight className="w-3 h-3 text-zinc-400 opacity-0 group-hover:opacity-100 transition shrink-0" />
+                </div>
+              </div>
+              <div className="h-1 w-full rounded-full bg-zinc-100 dark:bg-white/[0.06] overflow-hidden">
+                <div className={`h-full rounded-full transition-all ${k.barCls}`} style={{ width: `${k.pct}%` }} />
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {/* ROW 2: 2 SIDE-BY-SIDE CHARTS (BarChart + Trend AreaChart in #059669) */}

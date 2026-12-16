@@ -815,7 +815,7 @@ app.get('/api/dashboard', async (req, res) => {
     .prepare(
       `SELECT COUNT(*) AS totalItems, COALESCE(SUM(quantity), 0) AS totalUnits,
               COALESCE(SUM(quantity * unit_price), 0) AS inventoryValue,
-              SUM(CASE WHEN quantity <= min_quantity THEN 1 ELSE 0 END) AS lowStockCount
+              COALESCE(SUM(CASE WHEN quantity <= min_quantity THEN 1 ELSE 0 END), 0) AS lowStockCount
        FROM inventory_items ${branchWhere}`
     )
     .get(...branchParams);
@@ -839,17 +839,35 @@ app.get('/api/dashboard', async (req, res) => {
 
   const recentLogs = await db.prepare('SELECT * FROM activity_logs ORDER BY id DESC LIMIT 8').all();
 
-  const monthlySpend = [
-    { month: 'May 25', demirbas: 42000, bakim: 3200 },
-    { month: 'Haz 25', demirbas: 139000, bakim: 4800 },
-    { month: 'Tem 25', demirbas: 44200, bakim: 2100 },
-    { month: 'Ağu 25', demirbas: 28900, bakim: 2450 },
-    { month: 'Eyl 25', demirbas: 84900, bakim: 5100 },
-    { month: 'Eki 25', demirbas: 31500, bakim: 18600 },
-    { month: 'Kas 25', demirbas: 69400, bakim: 6200 },
-    { month: 'Oca 26', demirbas: 71900, bakim: 4100 },
-    { month: 'Şub 26', demirbas: 58500, bakim: 13250 }
-  ];
+  const TR_MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  const monthBuckets = [];
+  const nowDate = new Date();
+  for (let i = 5; i >= 0; i -= 1) {
+    const d = new Date(nowDate.getFullYear(), nowDate.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    monthBuckets.push({
+      key,
+      month: `${TR_MONTHS[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`,
+      demirbas: 0,
+      bakim: 0
+    });
+  }
+  const bucketMap = new Map(monthBuckets.map((b) => [b.key, b]));
+  for (const a of assets) {
+    const k = String(a.purchase_date || '').slice(0, 7);
+    const b = bucketMap.get(k);
+    if (b) b.demirbas += Number(a.purchase_price) || 0;
+  }
+  for (const m of activeMaintenance) {
+    const k = String(m.opened_date || '').slice(0, 7);
+    const b = bucketMap.get(k);
+    if (b) b.bakim += Number(m.cost) || 0;
+  }
+  const monthlySpend = monthBuckets.map(({ month, demirbas, bakim }) => ({
+    month,
+    demirbas: Math.round(demirbas),
+    bakim: Math.round(bakim)
+  }));
 
   const branches = (await db.prepare('SELECT DISTINCT branch FROM assets ORDER BY branch ASC').all()).map((r) => r.branch);
 
