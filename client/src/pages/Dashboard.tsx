@@ -587,9 +587,9 @@ export function Dashboard({
       </div>
 
       {/* ROW 3: 2 SIDE-BY-SIDE PANELS (Department Breakdown + Actionable Live Feed) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
         {/* Left: Departman Zimmet Dağılımı */}
-        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 overflow-hidden">
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 overflow-hidden flex flex-col h-full">
           <div className="px-5 py-3.5 border-b border-zinc-200/80 dark:border-white/10 flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-zinc-950 dark:text-white">Departman Zimmet Dağılımı</h3>
@@ -602,7 +602,7 @@ export function Dashboard({
               Rapor →
             </button>
           </div>
-          <div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
+          <div className="divide-y divide-zinc-100 dark:divide-white/[0.06] flex-1 flex flex-col">
             {byDepartment.slice(0, 6).map((dept) => {
               const pct = Math.min(100, Math.round(((Number(dept.value) || 0) / maxDeptValue) * 100));
               return (
@@ -627,7 +627,9 @@ export function Dashboard({
               );
             })}
             {byDepartment.length === 0 && (
-              <div className="p-6 text-center text-xs text-zinc-400">Departman zimmet kaydı yok.</div>
+              <div className="flex-1 flex items-center justify-center p-8 text-center text-xs text-zinc-400">
+                Departman zimmet kaydı yok.
+              </div>
             )}
           </div>
         </div>
