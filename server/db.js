@@ -726,6 +726,17 @@ async function resetPrePhoneUsersOnce() {
   await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('users_reset_phone_v1', 'true')").run();
 }
 
+async function cleanTestJunkOnce() {
+  const row = await db.prepare("SELECT value FROM settings WHERE key = 'test_junk_cleaned_v1'").get();
+  if (row?.value === 'true') return;
+  await db.exec(`
+    DELETE FROM assets WHERE code = 'thrth' AND name = 'eethet';
+    DELETE FROM employees WHERE employee_no = '1' AND full_name = 'ab';
+  `);
+  await db.prepare("UPDATE settings SET value = 'VarlıkPro Kurumsal A.Ş.' WHERE key = 'company_name' AND value = 'testtest'").run();
+  await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('test_junk_cleaned_v1', 'true')").run();
+}
+
 async function initDb() {
   if (!initPromise) {
     initPromise = (async () => {
@@ -734,6 +745,7 @@ async function initDb() {
       await ensureDefaultSettings();
       await purgeAllDemoDataOnce();
       await resetPrePhoneUsersOnce();
+      await cleanTestJunkOnce();
       console.log(`Veritabanı hazır (${isCloudDb ? 'Turso Cloud SQLite' : `Yerel SQLite: ${dbPath}`})`);
     })();
   }

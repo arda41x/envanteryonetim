@@ -35,6 +35,7 @@ import {
   X
 } from 'lucide-react';
 import { api, getAuthToken, getOrgLists, setAuthToken } from './api';
+import { getAuthCopy, useLang } from './i18n';
 import type {
   ActivityLog,
   Asset,
@@ -196,6 +197,8 @@ const NAV_PILLARS: NavPillar[] = [
 
 export default function App() {
   const { notify } = useToast();
+  const { lang } = useLang();
+  const panelNav = getAuthCopy(lang).navGroups;
   const [route, setRoute] = useState<RouteState>(() => parseLocation(window.location.pathname));
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -669,14 +672,14 @@ export default function App() {
                 {pIdx > 0 && <div className="w-full border-t border-zinc-200 dark:border-white/10 my-1" />}
                 <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 select-none text-left px-2.5 whitespace-nowrap">
                   {pillar.id === 'overview'
-                    ? 'GENEL'
+                    ? panelNav.overview
                     : pillar.id === 'inventory_hub'
-                      ? 'ENVANTER'
+                      ? panelNav.inventory
                       : pillar.id === 'operations'
-                        ? 'OPERASYON'
+                        ? panelNav.operations
                         : pillar.id === 'organization'
-                          ? 'EKİP'
-                          : 'YÖNETİM'}
+                          ? panelNav.organization
+                          : panelNav.system}
                 </span>
                 {pillar.items.map((item) => {
                   const Icon = item.icon;

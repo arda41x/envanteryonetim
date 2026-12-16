@@ -19,6 +19,7 @@ import { formatPhoneInput } from '../utils/formatInputs';
 import type { AuthUser, OtpChallengeResponse } from '../types';
 import { PLAN_TIERS, getPlanTier, type PlanId } from '../plans';
 import { LegalModal, type LegalDocType } from '../components/LegalModal';
+import { getAuthCopy, useLang } from '../i18n';
 import { useToast } from '../components/Toast';
 
 function formatCountdown(seconds: number): string {
@@ -43,6 +44,8 @@ export function AuthPage({
   onSuccess: (user: AuthUser) => void;
 }) {
   const { notify } = useToast();
+  const { lang } = useLang();
+  const ac = getAuthCopy(lang);
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(initialMode);
   const [loading, setLoading] = useState(false);
   const [legalDoc, setLegalDoc] = useState<LegalDocType>(null);
@@ -272,7 +275,7 @@ export function AuthPage({
             className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 hover:text-slate-900 transition cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Ana Sayfaya Dön
+            {ac.backHome}
           </button>
 
           <button onClick={onBack} className="flex items-center gap-2 cursor-pointer">
@@ -407,7 +410,7 @@ export function AuthPage({
                         : 'text-slate-500 hover:text-slate-900'
                     }`}
                   >
-                    Giriş Yap
+                    {ac.loginTab}
                   </button>
                   <button
                     type="button"
@@ -418,7 +421,7 @@ export function AuthPage({
                         : 'text-slate-500 hover:text-slate-900'
                     }`}
                   >
-                    Ücretsiz Kayıt Ol
+                    {ac.registerTab}
                   </button>
                 </div>
               )}
@@ -463,27 +466,27 @@ export function AuthPage({
               ) : mode === 'login' ? (
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div>
-                    <h2 className="text-2xl font-bold text-slate-950">Hesabınıza giriş yapın</h2>
+                    <h2 className="text-2xl font-bold text-slate-950">{ac.loginTitle}</h2>
                     <p className="text-sm text-slate-500 mt-1">
-                      Şifre doğrulaması ardından e-postanıza tek kullanımlık kod gönderilir.
+                      {ac.loginSubtitle}
                     </p>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      E-posta veya Telefon Numarası *
+                      {ac.emailOrPhone}
                     </label>
                     <input
                       type="text"
                       required
                       value={loginForm.email}
                       onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
-                      placeholder="ad.soyad@sirketiniz.com veya 05XX XXX XX XX"
+                      placeholder="ad.soyad@sirketiniz.com / 0555 555 55 55"
                       className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
                     />
                   </div>
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-semibold text-slate-700">Şifre</label>
+                      <label className="block text-xs font-semibold text-slate-700">{ac.password}</label>
                       <button
                         type="button"
                         onClick={() => {
@@ -492,7 +495,7 @@ export function AuthPage({
                         }}
                         className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
                       >
-                        Şifremi unuttum?
+                        {ac.forgotLink}
                       </button>
                     </div>
                     <div className="relative">
@@ -519,7 +522,7 @@ export function AuthPage({
                     type="submit"
                     className="w-full h-10 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
                   >
-                    {loading ? 'Giriş yapılıyor...' : 'Giriş Yap'}
+                    {loading ? '...' : ac.loginBtn}
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </form>
@@ -527,17 +530,15 @@ export function AuthPage({
                 <form onSubmit={handleRegister} className="space-y-3.5">
                   <div>
                     <h2 className="text-2xl font-bold text-slate-950">
-                      {!hasUsers ? 'Kurucu Yönetici Hesabı Oluştur' : 'Yeni Hesap Oluştur'}
+                      {!hasUsers ? ac.regFounderTitle : ac.regTitle}
                     </h2>
                     <p className="text-sm text-slate-500 mt-1">
-                      {!hasUsers
-                        ? 'Sistemdeki ilk hesap olduğunuz için doğrulama sonrası otomatik Yönetici (Admin) yetkisi alırsınız.'
-                        : 'E-posta kodu doğrulamasıyla hesabınızı oluşturun.'}
+                      {ac.regSubtitle}
                     </p>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Ad Soyad *
+                      {ac.fullName}
                     </label>
                     <input
                       required
@@ -549,7 +550,7 @@ export function AuthPage({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Şirket / Kurum Adı *
+                      {ac.companyName}
                     </label>
                     <input
                       required
@@ -562,7 +563,7 @@ export function AuthPage({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        E-posta *
+                        {ac.email}
                       </label>
                       <input
                         type="email"
@@ -575,7 +576,7 @@ export function AuthPage({
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Telefon Numarası *
+                        {ac.phone}
                       </label>
                       <input
                         type="tel"
@@ -589,7 +590,7 @@ export function AuthPage({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Şifre *
+                      {ac.password} *
                     </label>
                     <div className="relative">
                       <input
@@ -676,8 +677,8 @@ export function AuthPage({
                     className="w-full h-10 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
                   >
                     {loading
-                      ? 'Hesap oluşturuluyor...'
-                      : `Hesap Oluştur · ${getPlanTier(selectedPlan).name} (₺${(billingCycle === 'yearly'
+                      ? '...'
+                      : `${ac.createBtn} · ${getPlanTier(selectedPlan).name} (₺${(billingCycle === 'yearly'
                           ? getPlanTier(selectedPlan).yearlyMonthlyPrice
                           : getPlanTier(selectedPlan).monthlyPrice
                         ).toLocaleString('tr-TR')}/ay)`}

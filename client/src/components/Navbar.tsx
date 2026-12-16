@@ -263,7 +263,7 @@ export function Navbar({
                   setMobileOpen(false);
                   onGoAuth('login');
                 }}
-                className="w-full py-2.5 rounded-lg border border-zinc-300 text-xs font-semibold text-zinc-800"
+                className="w-full py-2.5 rounded-lg border border-zinc-300 dark:border-white/20 bg-white dark:bg-white/[0.06] text-xs font-semibold text-zinc-800 dark:text-zinc-100"
               >
                 {t.signIn}
               </button>

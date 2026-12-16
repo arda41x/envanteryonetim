@@ -522,7 +522,7 @@ export function LandingPage({
                       className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition cursor-pointer ${
                         active
                           ? 'bg-[#059669] text-white shadow-xs'
-                          : 'bg-white/90 text-zinc-700 border border-zinc-200 hover:border-[#059669]/50'
+                          : 'bg-white/90 dark:bg-white/[0.06] text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-white/15 hover:border-[#059669]/50'
                       }`}
                     >
                       {copy.heroTabs[tab.id]}
@@ -541,7 +541,7 @@ export function LandingPage({
                 type="button"
                 onClick={() => setHeroPaused((p) => !p)}
                 title={heroPaused ? 'Otomatik geçişi başlat' : 'Duraklat'}
-                className="p-1.5 rounded-full bg-white border border-zinc-200 text-zinc-500 hover:text-[#059669] cursor-pointer"
+                className="p-1.5 rounded-full bg-white dark:bg-white/[0.06] border border-zinc-200 dark:border-white/15 text-zinc-500 dark:text-zinc-300 hover:text-[#059669] dark:hover:text-[#34D399] cursor-pointer"
               >
                 {heroPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
               </button>
@@ -697,7 +697,7 @@ export function LandingPage({
 
         {/* Monochrome Reference Strip at bottom of #hero */}
         <div
-          className="max-w-7xl mx-auto mt-10 pt-6 border-t border-zinc-200/70 overflow-hidden"
+          className="max-w-7xl mx-auto mt-10 pt-6 border-t border-zinc-200/70 dark:border-white/10 overflow-hidden"
           style={{
             maskImage: 'linear-gradient(to right, transparent, black 10%, black 90%, transparent)',
             WebkitMaskImage: 'linear-gradient(to right, transparent, black 10%, black 90%, transparent)'

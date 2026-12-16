@@ -60,13 +60,45 @@ async function getSessionUser(req) {
 }
 
 async function requireAdmin(req, res, next) {
-  const user = await getSessionUser(req);
-  if (user && user.role !== 'admin') {
+  const user = req.user || await getSessionUser(req);
+  if (!user) {
+    return res.status(401).json({ error: 'Oturum açmanız gerekiyor.' });
+  }
+  if (user.role !== 'admin') {
     return res.status(403).json({ error: 'Bu işlem için Yönetici (Admin) yetkisi gereklidir.' });
   }
   req.user = user;
   next();
 }
+
+const PUBLIC_API_EXACT = new Set([
+  '/health',
+  '/public-config',
+  '/auth/register',
+  '/auth/login',
+  '/auth/verify-otp',
+  '/auth/resend-otp',
+  '/auth/demo',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/logout',
+]);
+
+app.use('/api', async (req, res, next) => {
+  if (
+    PUBLIC_API_EXACT.has(req.path) ||
+    req.path.startsWith('/public/asset/') ||
+    (req.path === '/contact' && req.method === 'POST')
+  ) {
+    return next();
+  }
+  const user = await getSessionUser(req);
+  if (!user) {
+    return res.status(401).json({ error: 'Oturum açmanız gerekiyor.' });
+  }
+  req.user = user;
+  next();
+});
 
 async function getActor(req) {
   const user = req.user || await getSessionUser(req);
