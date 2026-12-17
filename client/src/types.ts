@@ -17,7 +17,7 @@ export interface OtpChallengeResponse {
   challengeId: string;
   email: string;
   expiresInSeconds: number;
-  mailMode: 'resend' | 'smtp' | 'unconfigured';
+  mailMode: 'brevo' | 'resend' | 'smtp' | 'unconfigured';
 }
 
 export interface PublicConfig {
@@ -404,6 +404,6 @@ export interface SystemStatus {
   uptimeSeconds: number;
   memoryMb: number;
   dbSizeKb: number;
-  mailMode?: 'resend' | 'smtp' | 'unconfigured';
+  mailMode?: 'brevo' | 'resend' | 'smtp' | 'unconfigured';
   counts: Record<string, number>;
 }

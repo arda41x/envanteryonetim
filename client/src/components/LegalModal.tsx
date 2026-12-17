@@ -1,5 +1,6 @@
 import { ShieldCheck } from 'lucide-react';
 import { Modal } from './Modal';
+import { useLang } from '../i18n';
 
 export type LegalDocType = 'kvkk' | 'privacy' | 'terms' | null;
 
@@ -60,30 +61,36 @@ const DOCS: Record<Exclude<LegalDocType, null>, { title: string; subtitle: strin
   }
 };
 
-export function LegalModal({ doc, onClose }: { doc: LegalDocType; onClose: () => void }) {
+export function LegalModal({ doc, onClose, forceLight = false }: { doc: LegalDocType; onClose: () => void; forceLight?: boolean }) {
+  const { lang } = useLang();
   const data = doc ? DOCS[doc] : null;
+  const isTr = lang === 'tr' || lang === 'az';
   return (
     <Modal
       open={!!data}
       onClose={onClose}
-      title={data?.title || ''}
-      subtitle={data?.subtitle}
+      title={data ? (isTr ? data.title : doc === 'kvkk' ? 'Privacy & Data Protection Notice' : doc === 'privacy' ? 'Privacy Policy' : 'Terms of Use') : ''}
+      subtitle={data ? (isTr ? data.subtitle : 'VarlıkPro Enterprise Asset & Inventory Platform') : undefined}
       size="lg"
     >
       {data && (
-        <div className="space-y-5">
-          <div className="flex items-center gap-2 text-[11px] text-blue-400 font-semibold">
+        <div className={`space-y-5 ${forceLight ? 'text-zinc-900' : ''}`} role="dialog" aria-modal="true">
+          <div className="flex items-center gap-2 text-[11px] text-blue-500 font-semibold">
             <ShieldCheck className="w-4 h-4" />
-            Son güncelleme: Aralık 2026 · VarlıkPro Kurumsal Platform
+            {isTr ? 'Son güncelleme: Aralık 2026 · VarlıkPro Kurumsal Platform' : 'Last updated: December 2026 · VarlıkPro Enterprise Platform'}
           </div>
           <div className="space-y-4">
             {data.sections.map((s) => (
               <div
                 key={s.h}
-                className="p-4 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/80 dark:border-white/[0.07]"
+                className={
+                  forceLight
+                    ? 'p-4 rounded-xl bg-zinc-50 border border-zinc-200/80'
+                    : 'p-4 rounded-xl bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/80 dark:border-white/[0.07]'
+                }
               >
-                <h4 className="text-xs font-bold text-zinc-950 dark:text-white">{s.h}</h4>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1.5 leading-relaxed">
+                <h4 className={forceLight ? 'text-xs font-bold text-zinc-950' : 'text-xs font-bold text-zinc-950 dark:text-white'}>{s.h}</h4>
+                <p className={forceLight ? 'text-xs text-zinc-600 mt-1.5 leading-relaxed' : 'text-xs text-zinc-600 dark:text-zinc-400 mt-1.5 leading-relaxed'}>
                   {s.p}
                 </p>
               </div>
@@ -94,7 +101,7 @@ export function LegalModal({ doc, onClose }: { doc: LegalDocType; onClose: () =>
               onClick={onClose}
               className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#059669] text-white cursor-pointer"
             >
-              Anladım, Kapat
+              {isTr ? 'Anladım, Kapat' : 'Close'}
             </button>
           </div>
         </div>

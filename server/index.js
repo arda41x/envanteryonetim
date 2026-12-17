@@ -656,7 +656,9 @@ app.post('/api/upload', requireAdmin, async (req, res) => {
   }
   const filename = `asset-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
   fs.writeFileSync(path.join(uploadsDir, filename), buffer);
-  res.status(201).json({ url: `/uploads/${filename}` });
+  // Persist smaller images directly as data URLs so they survive ephemeral cloud restarts
+  const persistentUrl = String(dataUrl).length <= 550000 ? String(dataUrl) : `/uploads/${filename}`;
+  res.status(201).json({ url: persistentUrl });
 });
 
 // ---- DOCUMENT / INVOICE UPLOAD (PDF / Image) ----
@@ -1573,6 +1575,16 @@ app.post('/api/assets/import', requireAdmin, async (req, res) => {
   const { rows } = req.body;
   if (!Array.isArray(rows) || rows.length === 0) {
     return res.status(400).json({ error: 'İçe aktarılacak geçerli satır bulunamadı.' });
+  }
+  const activePlan = await getActivePlan(req.user);
+  const limits = PLAN_LIMITS[activePlan];
+  if (limits.maxAssets !== null) {
+    const assetCount = (await db.prepare('SELECT COUNT(*) AS c FROM assets').get()).c;
+    if (assetCount + rows.length > limits.maxAssets) {
+      return res.status(403).json({
+        error: `${limits.name} paketiniz en fazla ${limits.maxAssets} demirbaş destekler (mevcut: ${assetCount}, eklenmek istenen: ${rows.length}). Ayarlar > Paket & Abonelik bölümünden paketinizi yükseltebilirsiniz.`
+      });
+    }
   }
   const settings = await getSettingsMap();
   const prefix = settings.asset_prefix || 'DMB-2026';

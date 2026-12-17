@@ -199,6 +199,68 @@ export default function App() {
   const { notify } = useToast();
   const { lang } = useLang();
   const panelNav = getAuthCopy(lang).navGroups;
+
+  const TAB_I18N: Partial<Record<string, Partial<Record<string, string>>>> = {
+    en: {
+      dashboard: 'Overview',
+      assets: 'Fixed Assets',
+      assignments: 'Custody',
+      inventory: 'Stock & Supplies',
+      licenses: 'Licenses',
+      audits: 'Physical Audit',
+      shipments: 'Shipments',
+      requests: 'Requests',
+      maintenance: 'Maintenance',
+      calendar: 'Calendar',
+      employees: 'Employees',
+      suppliers: 'Suppliers',
+      reports: 'Depreciation',
+      logs: 'Audit Logs',
+      users: 'Users',
+      settings: 'Settings',
+    },
+    de: {
+      dashboard: 'Übersicht',
+      assets: 'Anlagen',
+      assignments: 'Übergaben',
+      inventory: 'Lager',
+      licenses: 'Lizenzen',
+      audits: 'Inventur',
+      shipments: 'Sendungen',
+      requests: 'Anfragen',
+      maintenance: 'Wartung',
+      calendar: 'Kalender',
+      employees: 'Mitarbeiter',
+      suppliers: 'Lieferanten',
+      reports: 'Abschreibung',
+      logs: 'Protokolle',
+      users: 'Benutzer',
+      settings: 'Einstellungen',
+    },
+    ar: {
+      dashboard: 'نظرة عامة',
+      assets: 'الأصول الثابتة',
+      assignments: 'العُهد',
+      inventory: 'المخزون',
+      licenses: 'التراخيص',
+      audits: 'الجرد الفعلي',
+      shipments: 'الشحنات',
+      requests: 'الطلبات',
+      maintenance: 'الصيانة',
+      calendar: 'التقويم',
+      employees: 'الموظفون',
+      suppliers: 'الموردون',
+      reports: 'الإهلاك',
+      logs: 'سجل التدقيق',
+      users: 'المستخدمون',
+      settings: 'الإعدادات',
+    },
+  };
+
+  function tabLabel(id: string, fallback: string) {
+    if (lang === 'tr' || lang === 'az') return fallback;
+    return TAB_I18N[lang]?.[id] || TAB_I18N.en?.[id] || fallback;
+  }
   const [route, setRoute] = useState<RouteState>(() => parseLocation(window.location.pathname));
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -580,7 +642,7 @@ export default function App() {
             V
           </span>
           <div>
-            <div className="font-display font-bold text-sm text-white leading-none">VarlıkPro</div>
+            <div className="font-display font-bold text-sm text-white leading-none">varlıkpro</div>
             <div className="text-[10px] text-slate-400 mt-0.5 truncate max-w-[150px]">
               {user.company_name || settings?.company_name || 'VarlıkPro Kurumsal A.Ş.'}
             </div>
@@ -588,13 +650,60 @@ export default function App() {
         </button>
       </div>
 
+      {/* Mobile Drawer Quick Tools: Branch Switcher, Tour, Search */}
+      <div className="px-3 pt-3 pb-2 border-b border-slate-800 space-y-2">
+        <select
+          value={selectedBranch}
+          onChange={(e) => setSelectedBranch(e.target.value)}
+          aria-label="Şube Seçimi"
+          className="w-full px-2.5 py-2 rounded-lg bg-slate-800/80 border border-slate-700 text-xs font-medium text-white outline-none"
+        >
+          <option value="all">Tüm Şubeler ({orgBranches.length})</option>
+          {orgBranches.map((b) => (
+            <option key={b} value={b}>{b}</option>
+          ))}
+        </select>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenu(false);
+              setCmdOpen(true);
+            }}
+            className="flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700 text-[11px] font-medium text-slate-200 cursor-pointer"
+          >
+            <Search className="w-3.5 h-3.5" />
+            Hızlı Ara
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenu(false);
+              setTourOpen(true);
+            }}
+            className="flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700 text-[11px] font-medium text-slate-200 cursor-pointer"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#34D399]" />
+            Kılavuz
+          </button>
+        </div>
+      </div>
+
       <nav className="flex-1 overflow-y-auto p-3 space-y-4">
-        {treeGroups.map((group) => (
-          <div key={group.id} className="space-y-1">
+        {visiblePillars.map((pillar) => (
+          <div key={pillar.id} className="space-y-1">
             <div className="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              {group.label}
+              {pillar.id === 'overview'
+                ? panelNav.overview
+                : pillar.id === 'inventory_hub'
+                  ? panelNav.inventory
+                  : pillar.id === 'operations'
+                    ? panelNav.operations
+                    : pillar.id === 'organization'
+                      ? panelNav.organization
+                      : panelNav.system}
             </div>
-            {group.items.map((item) => {
+            {pillar.items.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               const badge = getItemBadge(item.id);
@@ -607,13 +716,13 @@ export default function App() {
                   }}
                   className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs transition cursor-pointer ${
                     isActive
-                      ? 'bg-blue-600 text-white font-semibold'
+                      ? 'bg-[#059669] text-white font-semibold'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
                     <Icon className="w-4 h-4 shrink-0" />
-                    <span>{item.label}</span>
+                    <span>{tabLabel(item.id, item.label)}</span>
                   </span>
                   {badge && (
                     <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono ${badge.tone}`}>
@@ -699,7 +808,7 @@ export default function App() {
                     >
                       <span className="flex items-center gap-3 min-w-0">
                         <Icon className="w-4 h-4 shrink-0" />
-                        <span className="text-xs truncate">{item.label}</span>
+                        <span className="text-xs truncate">{tabLabel(item.id, item.label)}</span>
                       </span>
                       {badge && (
                         <span className={`inline-flex px-1.5 py-0.2 rounded text-[10px] font-mono shrink-0 ${badge.tone}`}>
@@ -776,14 +885,16 @@ export default function App() {
               </button>
 
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 hidden sm:inline">
-                  {activePillar.label}
-                </span>
                 {activePillar.items.length > 1 && (
-                  <span className="text-zinc-300 dark:text-zinc-600 hidden sm:inline">/</span>
+                  <>
+                    <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 hidden sm:inline">
+                      {activePillar.label}
+                    </span>
+                    <span className="text-zinc-300 dark:text-zinc-600 hidden sm:inline">/</span>
+                  </>
                 )}
                 <span className="font-display font-bold text-sm sm:text-base text-zinc-950 dark:text-white truncate">
-                  {activePillar.items.find((i) => i.id === activeTab)?.label || activePillar.label}
+                  {tabLabel(activeTab, activePillar.items.find((i) => i.id === activeTab)?.label || activePillar.label)}
                 </span>
                 <span className="hidden sm:inline-flex text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-[#059669] dark:text-emerald-300 font-semibold shrink-0">
                   Canlı

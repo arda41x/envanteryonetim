@@ -94,7 +94,7 @@ export function Navbar({
           </button>
         </nav>
 
-        <div className="hidden sm:flex items-center gap-2 shrink-0">
+        <div className="hidden lg:flex items-center gap-2 shrink-0">
           {demoEnabled && (
             <button
               type="button"
@@ -187,7 +187,7 @@ export function Navbar({
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
-          className="sm:hidden p-2 rounded-lg text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/10 cursor-pointer"
+          className="lg:hidden p-2 rounded-lg text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/10 cursor-pointer"
           aria-label="Menü"
         >
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -195,7 +195,7 @@ export function Navbar({
       </div>
 
       {mobileOpen && (
-        <div className="sm:hidden border-t border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0F1419] px-5 py-4 space-y-3.5">
+        <div className="lg:hidden border-t border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0F1419] px-5 py-4 space-y-3.5">
           <div className="flex flex-col gap-1 text-sm font-semibold text-zinc-700 dark:text-zinc-200">
             <button type="button" onClick={() => goSection('platform')} className="py-2 text-left">
               {t.navOffer}

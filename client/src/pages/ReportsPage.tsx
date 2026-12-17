@@ -122,7 +122,7 @@ export function ReportsPage({ onOpenAsset }: { onOpenAsset: (id: number) => void
                         {formatTRY(r.purchase_price)}
                       </td>
                       <td className="px-4 py-3 text-right font-medium text-amber-600 dark:text-amber-400 whitespace-nowrap">
-                        -{formatTRY(r.accumulatedDepreciation)}
+                        {formatTRY(r.accumulatedDepreciation)}
                       </td>
                       <td className="px-4 py-3 text-right font-bold text-zinc-950 dark:text-zinc-50 whitespace-nowrap">
                         {formatTRY(r.bookValue)}

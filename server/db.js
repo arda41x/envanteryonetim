@@ -737,6 +737,13 @@ async function cleanTestJunkOnce() {
   await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('test_junk_cleaned_v1', 'true')").run();
 }
 
+async function fixBrokenUploadUrlsOnce() {
+  const row = await db.prepare("SELECT value FROM settings WHERE key = 'broken_uploads_fixed_v1'").get();
+  if (row?.value === 'true') return;
+  await db.prepare("UPDATE assets SET image_url = '' WHERE image_url = '/uploads/asset-1797426498383-e161d299.png'").run();
+  await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('broken_uploads_fixed_v1', 'true')").run();
+}
+
 async function initDb() {
   if (!initPromise) {
     initPromise = (async () => {
@@ -746,6 +753,7 @@ async function initDb() {
       await purgeAllDemoDataOnce();
       await resetPrePhoneUsersOnce();
       await cleanTestJunkOnce();
+      await fixBrokenUploadUrlsOnce();
       console.log(`Veritabanı hazır (${isCloudDb ? 'Turso Cloud SQLite' : `Yerel SQLite: ${dbPath}`})`);
     })();
   }

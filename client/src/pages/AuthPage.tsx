@@ -875,7 +875,7 @@ export function AuthPage({
         )}
       </div>
 
-      <LegalModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
+      <LegalModal doc={legalDoc} forceLight onClose={() => setLegalDoc(null)} />
     </div>
   );
 }

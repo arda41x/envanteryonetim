@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Search, Sparkles, X } from 'lucide-react';
 import type {
   Asset,
@@ -49,6 +49,15 @@ export function SmartAssistantModal({
   onNavigate: (tab: string) => void;
 }) {
   const [query, setQuery] = useState('En pahalı 5 demirbaş');
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   const result = useMemo((): { summary: string; items: AssistantItem[] } => {
     const q = query.trim().toLowerCase();
@@ -215,6 +224,7 @@ export function SmartAssistantModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Kapat"
             className="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10 cursor-pointer"
           >
             <X className="w-4 h-4" />

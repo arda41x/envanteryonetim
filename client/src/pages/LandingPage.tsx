@@ -509,8 +509,8 @@ export function LandingPage({
 
           {/* Right ~60%: Pill Tabs + Full Rich Dark UI Mockup */}
           <div className="lg:col-span-7 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1 min-w-0">
                 {HERO_TABS.map((tab) => {
                   const active = heroTab === tab.id;
                   return (
@@ -521,7 +521,7 @@ export function LandingPage({
                         setHeroTab(tab.id);
                         setHeroPaused(true);
                       }}
-                      className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${
                         active
                           ? 'bg-[#059669] text-white shadow-xs'
                           : 'bg-white/90 dark:bg-white/[0.06] text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-white/15 hover:border-[#059669]/50'
@@ -543,7 +543,7 @@ export function LandingPage({
                 type="button"
                 onClick={() => setHeroPaused((p) => !p)}
                 title={heroPaused ? 'Otomatik geçişi başlat' : 'Duraklat'}
-                className="p-1.5 rounded-full bg-white dark:bg-white/[0.06] border border-zinc-200 dark:border-white/15 text-zinc-500 dark:text-zinc-300 hover:text-[#059669] dark:hover:text-[#34D399] cursor-pointer"
+                className="p-1.5 rounded-full bg-white dark:bg-white/[0.06] border border-zinc-200 dark:border-white/15 text-zinc-500 dark:text-zinc-300 hover:text-[#059669] dark:hover:text-[#34D399] cursor-pointer shrink-0"
               >
                 {heroPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
               </button>
@@ -651,7 +651,7 @@ export function LandingPage({
                   <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-2">
                     <div className="flex items-center justify-between text-[10px]">
                       <span className="font-semibold text-zinc-200">{copy.chart2Title}</span>
-                      <span className="font-mono text-[#34D399]">%80</span>
+                      <span className="font-mono text-[#34D399]">{lang === 'tr' || lang === 'az' ? '%80' : '80%'}</span>
                     </div>
                     <svg viewBox="0 0 180 48" className="w-full h-14 overflow-visible">
                       <polyline

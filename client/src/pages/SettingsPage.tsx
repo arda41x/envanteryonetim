@@ -1016,11 +1016,13 @@ export function SettingsPage({
                       status.mailMode === 'unconfigured' ? 'text-rose-500' : 'text-emerald-500'
                     }`}
                   >
-                    {status.mailMode === 'resend'
-                      ? 'Resend API (Canlı)'
-                      : status.mailMode === 'smtp'
-                        ? 'Gmail / SMTP (Canlı)'
-                        : 'Bağlı Değil (.env Gerekli)'}
+                    {status.mailMode === 'brevo'
+                      ? 'Brevo API (Canlı)'
+                      : status.mailMode === 'resend'
+                        ? 'Resend API (Canlı)'
+                        : status.mailMode === 'smtp'
+                          ? 'Gmail / SMTP (Canlı)'
+                          : 'Bağlı Değil (.env Gerekli)'}
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-2 tabular-nums">

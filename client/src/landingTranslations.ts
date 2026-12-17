@@ -1021,7 +1021,7 @@ const TOKEN_MAP: Record<Exclude<Lang, 'tr'>, Array<[string, string]>> = {
     ['Firma', 'Vendors'],
     ['Şube', 'Branches'],
     ['Varlık', 'Assets'],
-    ['Sevkiyat', 'Shipments'],
+    ['Sevkiyat', 'Shipment'],
     ['Paket', 'Packs'],
     ['Yıl', 'Yr'],
   ],
@@ -1279,6 +1279,9 @@ export function localizePreviewText(text: string, lang: Lang): string {
     if (out.includes(trToken)) {
       out = out.split(trToken).join(targetToken);
     }
+  }
+  if (lang !== 'az') {
+    out = out.replace(/^%(\d+)$/, '$1%');
   }
   return out;
 }
