@@ -1070,14 +1070,6 @@ export default function App() {
               )}
             </div>
 
-            <button
-              onClick={() => setDarkMode((d) => !d)}
-              aria-label="Tema Değiştir"
-              className="p-2 rounded-lg text-zinc-600 dark:text-slate-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-slate-800 transition cursor-pointer"
-            >
-              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-
             <AccentPicker compact />
 
             <div className="relative" ref={userMenuRef}>

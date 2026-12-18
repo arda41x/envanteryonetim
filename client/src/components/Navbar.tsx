@@ -33,6 +33,15 @@ export function Navbar({
   });
 
   useEffect(() => {
+    const handler = (e: Event) => {
+      const next = (e as CustomEvent<boolean>).detail;
+      if (typeof next === 'boolean') setIsDark(next);
+    };
+    window.addEventListener('vp-theme-change', handler);
+    return () => window.removeEventListener('vp-theme-change', handler);
+  }, []);
+
+  useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
     try {
       localStorage.setItem('vp_theme', isDark ? 'dark' : 'light');
@@ -136,18 +145,7 @@ export function Navbar({
             <span>{t.requestDemo}</span>
           </button>
 
-          {/* Theme Toggle */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Tema Değiştir"
-            title={isDark ? 'Beyaz Temaya Geç' : 'Koyu Temaya Geç'}
-            className="p-2 rounded-lg border border-zinc-200 dark:border-white/15 bg-white dark:bg-white/[0.06] hover:bg-zinc-50 dark:hover:bg-white/[0.12] text-zinc-700 dark:text-zinc-200 transition cursor-pointer"
-          >
-            {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-zinc-600" />}
-          </button>
-
-          {/* 6-Color Accent Picker */}
+          {/* Unified Theme (Beyaz/Siyah) & 6-Color Accent Picker */}
           <AccentPicker />
 
           {/* Multi-Language Switcher */}

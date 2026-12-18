@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAccentTheme } from '../components/AccentPicker';
 import {
   Activity,
   AlertTriangle,
@@ -85,6 +86,7 @@ export function Dashboard({
 }) {
   const [feedTab, setFeedTab] = useState<FeedTab>('pending');
   const [tableSearch, setTableSearch] = useState('');
+  const { current: accentTheme } = useAccentTheme();
 
   if (!data) {
     return (
@@ -526,7 +528,7 @@ export function Dashboard({
                   }}
                   formatter={(v: unknown) => [formatTRY(Number(v) || 0), 'Demirbaş Alımı']}
                 />
-                <Bar dataKey="demirbas" fill="#059669" radius={[6, 6, 0, 0]} barSize={20} />
+                <Bar dataKey="demirbas" fill={accentTheme.primary} radius={[6, 6, 0, 0]} barSize={20} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -552,8 +554,8 @@ export function Dashboard({
               <AreaChart data={monthlySpend} margin={{ top: 5, right: 8, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="kolektoGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#059669" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="#059669" stopOpacity={0} />
+                    <stop offset="5%" stopColor={accentTheme.primary} stopOpacity={0.28} />
+                    <stop offset="95%" stopColor={accentTheme.primary} stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(161,161,170,0.16)" vertical={false} />
@@ -578,8 +580,8 @@ export function Dashboard({
                     name === 'demirbas' ? 'Demirbaş Alımı' : 'Bakım & Servis'
                   ]}
                 />
-                <Area type="monotone" dataKey="demirbas" stroke="#059669" strokeWidth={2.2} fill="url(#kolektoGrad)" />
-                <Area type="monotone" dataKey="bakim" stroke="#34D399" strokeWidth={2} fill="transparent" />
+                <Area type="monotone" dataKey="demirbas" stroke={accentTheme.primary} strokeWidth={2.2} fill="url(#kolektoGrad)" />
+                <Area type="monotone" dataKey="bakim" stroke={accentTheme.light} strokeWidth={2} fill="transparent" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

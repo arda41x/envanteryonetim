@@ -452,8 +452,14 @@ export function LandingPage({
       >
         {/* Ambient Animated Grid & Drifting Glow Orbs */}
         <div className="pointer-events-none absolute inset-0 hero-grid-bg opacity-70 dark:opacity-35" />
-        <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-emerald-400/20 dark:bg-[#059669]/20 blur-3xl animate-blob-drift" />
-        <div className="pointer-events-none absolute -bottom-24 right-0 w-[28rem] h-[28rem] rounded-full bg-teal-300/20 dark:bg-emerald-500/10 blur-3xl animate-blob-drift" style={{ animationDelay: '4s' }} />
+        <div
+          className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full blur-3xl animate-blob-drift opacity-55 dark:opacity-75"
+          style={{ backgroundColor: 'var(--vp-accent-soft)' }}
+        />
+        <div
+          className="pointer-events-none absolute -bottom-24 right-0 w-[28rem] h-[28rem] rounded-full blur-3xl animate-blob-drift opacity-45 dark:opacity-60"
+          style={{ backgroundColor: 'var(--vp-accent-soft)', animationDelay: '4s' }}
+        />
 
         <div className="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left ~40% */}
@@ -557,7 +563,7 @@ export function LandingPage({
             {/* Rich Dark Application Showcase Frame + Floating Animated Badges */}
             <div className="relative">
               {/* Floating Animated QR Scan Pill */}
-              <div className="hidden xl:flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#161C24]/95 backdrop-blur-md border border-emerald-200/80 dark:border-[#34D399]/30 shadow-xl absolute -top-4 -right-4 z-20 animate-float-slow">
+              <div className="hidden xl:flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#161C24]/95 backdrop-blur-md border border-emerald-200/80 dark:border-[#34D399]/30 shadow-xl absolute -bottom-4 right-4 z-20 animate-float-slow">
                 <div className="relative w-7 h-7 rounded-lg bg-[#059669]/15 text-[#059669] dark:text-[#34D399] flex items-center justify-center overflow-hidden">
                   <QrCode className="w-4 h-4" />
                   <span className="absolute inset-x-0 top-0 h-0.5 bg-[#34D399] animate-scan-laser" />
@@ -586,18 +592,24 @@ export function LandingPage({
                   <span className="w-6 h-6 rounded-md bg-white text-zinc-950 font-extrabold text-[11px] flex items-center justify-center shadow-xs">
                     V
                   </span>
-                  {[LayoutDashboard, Package, FileCheck2, Boxes, QrCode, Calculator, Wrench].map((Icon, idx) => (
-                    <span
-                      key={idx}
-                      className={`w-6 h-6 rounded-md flex items-center justify-center ${
-                        idx === HERO_TABS.findIndex((x) => x.id === heroTab)
-                          ? 'bg-[#059669]/25 text-[#34D399]'
-                          : 'text-zinc-500'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                    </span>
-                  ))}
+                  {[LayoutDashboard, Package, FileCheck2, Boxes, QrCode, Calculator, Wrench].map((Icon, idx) => {
+                    const activeIcon = idx === HERO_TABS.findIndex((x) => x.id === heroTab);
+                    return (
+                      <span
+                        key={idx}
+                        className={`w-6 h-6 rounded-md flex items-center justify-center ${
+                          activeIcon ? 'bg-[#059669]/25 text-[#34D399]' : 'text-zinc-500'
+                        }`}
+                        style={
+                          activeIcon
+                            ? { backgroundColor: 'var(--vp-accent-soft)', color: 'var(--vp-accent-light)' }
+                            : undefined
+                        }
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                      </span>
+                    );
+                  })}
                 </div>
                 <span className="w-6 h-6 rounded-full bg-white/10 text-[9px] font-bold flex items-center justify-center text-zinc-300">
                   AK
@@ -673,8 +685,12 @@ export function LandingPage({
                       {[38, 62, 48, 84, 54, 92, 68, 76].map((h, i) => (
                         <div key={i} className="flex-1 flex flex-col justify-end h-full gap-0.5">
                           <div
-                            className="w-full rounded-t bg-gradient-to-t from-[#059669] to-[#34D399]/80 animate-bar-rise"
-                            style={{ height: `${h}%`, animationDelay: `${i * 60}ms` }}
+                            className="w-full rounded-t animate-bar-rise"
+                            style={{
+                              height: `${h}%`,
+                              animationDelay: `${i * 60}ms`,
+                              background: 'linear-gradient(to top, var(--vp-accent), var(--vp-accent-light))',
+                            }}
                           />
                         </div>
                       ))}
@@ -689,14 +705,14 @@ export function LandingPage({
                     <svg key={`line-${heroTab}`} viewBox="0 0 180 48" className="w-full h-14 overflow-visible">
                       <polyline
                         fill="none"
-                        stroke="#059669"
+                        stroke="var(--vp-accent)"
                         strokeWidth="2"
                         className="animate-draw-stroke"
                         points="0,38 25,30 50,33 75,18 100,22 125,12 150,15 178,6"
                       />
                       <polyline
                         fill="none"
-                        stroke="#34D399"
+                        stroke="var(--vp-accent-light)"
                         strokeWidth="1.5"
                         strokeDasharray="3 3"
                         points="0,42 25,39 50,36 75,32 100,29 125,25 150,21 178,18"

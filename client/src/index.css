@@ -183,35 +183,115 @@
   --vp-accent-soft-bg: #ECFDF5;
 }
 
-/* Dynamic 6-color accent overrides across all primary buttons, badges, tabs & borders */
-html[data-accent]:not([data-accent="emerald"]) .bg-\[\#059669\] {
+/* Dynamic 6-color accent overrides across ALL primary buttons, badges, tabs, gradients & borders */
+html[data-accent]:not([data-accent="emerald"]) .bg-\[\#059669\],
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:bg-\[\#059669\],
+html[data-accent]:not([data-accent="emerald"]) .bg-emerald-600,
+html[data-accent]:not([data-accent="emerald"]) .bg-emerald-500,
+html[data-accent]:not([data-accent="emerald"]) .bg-teal-500 {
   background-color: var(--vp-accent) !important;
 }
-html[data-accent]:not([data-accent="emerald"]) .hover\:bg-\[\#047857\]:hover {
+html[data-accent]:not([data-accent="emerald"]) .hover\:bg-\[\#047857\]:hover,
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:hover\:bg-\[\#047857\]:hover,
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:hover\:bg-\[\#059669\]:hover,
+html[data-accent]:not([data-accent="emerald"]) .hover\:bg-emerald-700:hover,
+html[data-accent]:not([data-accent="emerald"]) .hover\:bg-emerald-500:hover {
   background-color: var(--vp-accent-hover) !important;
 }
 html[data-accent]:not([data-accent="emerald"]) .text-\[\#059669\],
 html[data-accent]:not([data-accent="emerald"]) .text-\[\#047857\],
-html[data-accent]:not([data-accent="emerald"]) .text-\[\#065F46\] {
+html[data-accent]:not([data-accent="emerald"]) .text-\[\#065F46\],
+html[data-accent]:not([data-accent="emerald"]) .text-emerald-500,
+html[data-accent]:not([data-accent="emerald"]) .text-emerald-600,
+html[data-accent]:not([data-accent="emerald"]) .text-emerald-700,
+html[data-accent]:not([data-accent="emerald"]) .text-emerald-800,
+html[data-accent]:not([data-accent="emerald"]) .text-teal-600,
+html[data-accent]:not([data-accent="emerald"]) .hover\:text-\[\#059669\]:hover,
+html[data-accent]:not([data-accent="emerald"]) .hover\:text-emerald-500:hover {
   color: var(--vp-accent) !important;
 }
 html.dark[data-accent]:not([data-accent="emerald"]) .dark\:text-\[\#34D399\],
-html[data-accent]:not([data-accent="emerald"]) .text-\[\#34D399\] {
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:text-emerald-300,
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:text-emerald-400,
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:text-teal-400,
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:hover\:text-\[\#34D399\]:hover,
+html[data-accent]:not([data-accent="emerald"]) .hover\:text-\[\#34D399\]:hover,
+html[data-accent]:not([data-accent="emerald"]) .text-\[\#34D399\],
+html[data-accent]:not([data-accent="emerald"]) .text-emerald-300,
+html[data-accent]:not([data-accent="emerald"]) .text-emerald-400 {
   color: var(--vp-accent-light) !important;
 }
 html[data-accent]:not([data-accent="emerald"]) .border-\[\#059669\],
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:border-\[\#059669\],
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:border-\[\#34D399\],
 html[data-accent]:not([data-accent="emerald"]) .border-\[\#34D399\],
+html[data-accent]:not([data-accent="emerald"]) .border-emerald-100,
+html[data-accent]:not([data-accent="emerald"]) .border-emerald-200,
+html[data-accent]:not([data-accent="emerald"]) .border-emerald-200\/70,
+html[data-accent]:not([data-accent="emerald"]) .border-emerald-200\/80,
+html[data-accent]:not([data-accent="emerald"]) .border-emerald-500\/20,
+html[data-accent]:not([data-accent="emerald"]) .border-emerald-500\/25,
+html[data-accent]:not([data-accent="emerald"]) .border-emerald-500\/30,
+html[data-accent]:not([data-accent="emerald"]) .border-emerald-500\/60,
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:border-emerald-500\/30,
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:border-emerald-900,
+html[data-accent]:not([data-accent="emerald"]) .focus\:border-\[\#059669\]:focus,
 html[data-accent]:not([data-accent="emerald"]) .hover\:border-\[\#059669\]:hover {
   border-color: var(--vp-accent) !important;
 }
-html[data-accent]:not([data-accent="emerald"]) .bg-\[\#ECFDF5\] {
+html:not(.dark)[data-accent]:not([data-accent="emerald"]) .bg-\[\#ECFDF5\],
+html:not(.dark)[data-accent]:not([data-accent="emerald"]) .hover\:bg-\[\#ECFDF5\]:hover,
+html:not(.dark)[data-accent]:not([data-accent="emerald"]) .bg-\[\#D1FAE5\],
+html:not(.dark)[data-accent]:not([data-accent="emerald"]) .bg-emerald-50,
+html:not(.dark)[data-accent]:not([data-accent="emerald"]) .bg-emerald-50\/40,
+html:not(.dark)[data-accent]:not([data-accent="emerald"]) .bg-emerald-50\/70,
+html:not(.dark)[data-accent]:not([data-accent="emerald"]) .bg-emerald-50\/80,
+html:not(.dark)[data-accent]:not([data-accent="emerald"]) .bg-emerald-100,
+html:not(.dark)[data-accent]:not([data-accent="emerald"]) .hover\:bg-emerald-100:hover {
   background-color: var(--vp-accent-soft-bg) !important;
 }
 html.dark[data-accent]:not([data-accent="emerald"]) .dark\:bg-\[\#059669\]\/15,
 html.dark[data-accent]:not([data-accent="emerald"]) .dark\:bg-\[\#059669\]\/20,
 html.dark[data-accent]:not([data-accent="emerald"]) .dark\:bg-\[\#059669\]\/25,
-html[data-accent]:not([data-accent="emerald"]) .bg-\[\#059669\]\/15 {
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:bg-emerald-500\/10,
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:bg-emerald-950,
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:bg-emerald-950\/50,
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:bg-emerald-950\/60,
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:hover\:bg-emerald-950:hover,
+html[data-accent]:not([data-accent="emerald"]) .bg-\[\#059669\]\/15,
+html[data-accent]:not([data-accent="emerald"]) .bg-\[\#059669\]\/20,
+html[data-accent]:not([data-accent="emerald"]) .bg-\[\#059669\]\/25,
+html[data-accent]:not([data-accent="emerald"]) .bg-emerald-500\/5,
+html[data-accent]:not([data-accent="emerald"]) .bg-emerald-500\/10,
+html[data-accent]:not([data-accent="emerald"]) .bg-emerald-500\/15,
+html[data-accent]:not([data-accent="emerald"]) .bg-emerald-500\/20,
+html[data-accent]:not([data-accent="emerald"]) .bg-emerald-400\/20,
+html[data-accent]:not([data-accent="emerald"]) .bg-teal-500\/15,
+html[data-accent]:not([data-accent="emerald"]) .bg-teal-300\/20,
+html[data-accent]:not([data-accent="emerald"]) .hover\:bg-emerald-500\/20:hover,
+html[data-accent]:not([data-accent="emerald"]) .hover\:bg-emerald-500\/25:hover {
   background-color: var(--vp-accent-soft) !important;
+}
+html[data-accent]:not([data-accent="emerald"]) .accent-\[\#059669\] {
+  accent-color: var(--vp-accent) !important;
+}
+html[data-accent]:not([data-accent="emerald"]) .bg-emerald-400 {
+  background-color: var(--vp-accent-light) !important;
+}
+html[data-accent]:not([data-accent="emerald"]) .from-\[\#059669\],
+html[data-accent]:not([data-accent="emerald"]) .from-\[\#34D399\] {
+  --tw-gradient-from: var(--vp-accent) !important;
+  --tw-gradient-to: var(--vp-accent-light) !important;
+}
+html[data-accent]:not([data-accent="emerald"]) .to-\[\#065F46\],
+html[data-accent]:not([data-accent="emerald"]) .to-\[\#059669\] {
+  --tw-gradient-to: var(--vp-accent-hover) !important;
+}
+html[data-accent]:not([data-accent="emerald"]) .ring-emerald-500\/20 {
+  --tw-ring-color: var(--vp-accent-soft) !important;
+}
+html[data-accent]:not([data-accent="emerald"]) .shadow-emerald-600\/20 {
+  --tw-shadow-color: var(--vp-accent-soft) !important;
 }
 html[data-accent]:not([data-accent="emerald"]) .hero-grid-bg {
   background-image:
