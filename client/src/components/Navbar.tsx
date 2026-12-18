@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Calendar, Globe, LayoutDashboard, LogIn, Menu, Moon, Play, Sun, X } from 'lucide-react';
 import { SUPPORTED_LANGS, useLang, type Lang } from '../i18n';
+import { ACCENT_THEMES } from '../accentTheme';
+import { AccentPicker, useAccentTheme } from './AccentPicker';
 import type { AuthUser } from '../types';
 
 export function Navbar({
@@ -19,6 +21,7 @@ export function Navbar({
   onGoHome?: () => void;
 }) {
   const { lang, setLang, t, currentLangOption } = useLang();
+  const { accent, selectAccent } = useAccentTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -144,6 +147,9 @@ export function Navbar({
             {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-zinc-600" />}
           </button>
 
+          {/* 6-Color Accent Picker */}
+          <AccentPicker />
+
           {/* Multi-Language Switcher */}
           <div className="relative">
             <button
@@ -231,6 +237,23 @@ export function Navbar({
                 </option>
               ))}
             </select>
+          </div>
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Ana Renk:</span>
+            <div className="flex items-center gap-2">
+              {ACCENT_THEMES.map((th) => (
+                <button
+                  key={th.id}
+                  type="button"
+                  onClick={() => selectAccent(th.id)}
+                  title={th.name}
+                  className={`w-6 h-6 rounded-full border-2 transition cursor-pointer ${
+                    accent === th.id ? 'border-zinc-950 dark:border-white scale-110' : 'border-transparent opacity-80'
+                  }`}
+                  style={{ backgroundColor: th.primary }}
+                />
+              ))}
+            </div>
           </div>
           <div className="pt-3 border-t border-zinc-200 dark:border-white/10 flex flex-col gap-2">
             {demoEnabled && (

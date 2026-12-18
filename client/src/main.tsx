@@ -4,6 +4,9 @@ import './index.css';
 import App from './App';
 import { ToastProvider } from './components/Toast';
 import { LangProvider } from './i18n';
+import { applyAccentTheme, getSavedAccent } from './accentTheme';
+
+applyAccentTheme(getSavedAccent());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

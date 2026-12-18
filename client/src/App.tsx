@@ -35,6 +35,7 @@ import {
   X
 } from 'lucide-react';
 import { api, getAuthToken, getOrgLists, setAuthToken } from './api';
+import { AccentPicker } from './components/AccentPicker';
 import { getAuthCopy, useLang } from './i18n';
 import type {
   ActivityLog,
@@ -1076,6 +1077,8 @@ export default function App() {
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
+
+            <AccentPicker compact />
 
             <div className="relative" ref={userMenuRef}>
               <button

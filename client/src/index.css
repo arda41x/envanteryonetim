@@ -175,6 +175,50 @@
   animation: drawStroke 1.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+:root {
+  --vp-accent: #059669;
+  --vp-accent-hover: #047857;
+  --vp-accent-light: #34D399;
+  --vp-accent-soft: rgba(5, 150, 105, 0.16);
+  --vp-accent-soft-bg: #ECFDF5;
+}
+
+/* Dynamic 6-color accent overrides across all primary buttons, badges, tabs & borders */
+html[data-accent]:not([data-accent="emerald"]) .bg-\[\#059669\] {
+  background-color: var(--vp-accent) !important;
+}
+html[data-accent]:not([data-accent="emerald"]) .hover\:bg-\[\#047857\]:hover {
+  background-color: var(--vp-accent-hover) !important;
+}
+html[data-accent]:not([data-accent="emerald"]) .text-\[\#059669\],
+html[data-accent]:not([data-accent="emerald"]) .text-\[\#047857\],
+html[data-accent]:not([data-accent="emerald"]) .text-\[\#065F46\] {
+  color: var(--vp-accent) !important;
+}
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:text-\[\#34D399\],
+html[data-accent]:not([data-accent="emerald"]) .text-\[\#34D399\] {
+  color: var(--vp-accent-light) !important;
+}
+html[data-accent]:not([data-accent="emerald"]) .border-\[\#059669\],
+html[data-accent]:not([data-accent="emerald"]) .border-\[\#34D399\],
+html[data-accent]:not([data-accent="emerald"]) .hover\:border-\[\#059669\]:hover {
+  border-color: var(--vp-accent) !important;
+}
+html[data-accent]:not([data-accent="emerald"]) .bg-\[\#ECFDF5\] {
+  background-color: var(--vp-accent-soft-bg) !important;
+}
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:bg-\[\#059669\]\/15,
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:bg-\[\#059669\]\/20,
+html.dark[data-accent]:not([data-accent="emerald"]) .dark\:bg-\[\#059669\]\/25,
+html[data-accent]:not([data-accent="emerald"]) .bg-\[\#059669\]\/15 {
+  background-color: var(--vp-accent-soft) !important;
+}
+html[data-accent]:not([data-accent="emerald"]) .hero-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--vp-accent-soft) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--vp-accent-soft) 1px, transparent 1px);
+}
+
 .hero-grid-bg {
   background-image:
     linear-gradient(to right, rgba(5, 150, 105, 0.06) 1px, transparent 1px),

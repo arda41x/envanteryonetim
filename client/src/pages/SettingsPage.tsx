@@ -29,6 +29,8 @@ import {
 import type { AuthUser, CompanySettings, SystemStatus } from '../types';
 import { SUPPORTED_LANGS, useLang, type Lang } from '../i18n';
 import { PLAN_TIERS, getPlanTier, type PlanId } from '../plans';
+import { ACCENT_THEMES } from '../accentTheme';
+import { useAccentTheme } from '../components/AccentPicker';
 import {
   api,
   DEFAULT_BRANCHES,
@@ -144,6 +146,7 @@ export function SettingsPage({
 }) {
   const { notify } = useToast();
   const { lang, setLang, t, currentLangOption } = useLang();
+  const { accent, selectAccent } = useAccentTheme();
   const [planBusy, setPlanBusy] = useState(false);
   const activeTier = getPlanTier(currentPlan);
 
@@ -422,14 +425,30 @@ export function SettingsPage({
             </div>
           </div>
           {onToggleTheme && (
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#0F1419] border border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-100 hover:border-[#059669] cursor-pointer"
-            >
-              {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
-              <span>{darkMode ? 'Beyaz' : 'Koyu'}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 mr-1">
+                {ACCENT_THEMES.map((th) => (
+                  <button
+                    key={th.id}
+                    type="button"
+                    onClick={() => selectAccent(th.id)}
+                    title={th.name}
+                    className={`w-5 h-5 rounded-full border-2 transition cursor-pointer ${
+                      accent === th.id ? 'border-zinc-950 dark:border-white scale-110' : 'border-transparent opacity-75 hover:opacity-100'
+                    }`}
+                    style={{ backgroundColor: th.primary }}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#0F1419] border border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-100 hover:border-[#059669] cursor-pointer"
+              >
+                {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
+                <span>{darkMode ? 'Beyaz' : 'Koyu'}</span>
+              </button>
+            </div>
           )}
         </div>
 
