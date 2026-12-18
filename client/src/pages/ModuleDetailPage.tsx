@@ -268,13 +268,10 @@ export function ModuleDetailPage({
       </div>
 
       {/* HERO */}
-      <section
-        className="py-14 sm:py-20 px-5 sm:px-8 border-b border-zinc-200/80"
-        style={{
-          background: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 55%, #F0F9FF 100%)'
-        }}
-      >
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <section className="relative overflow-hidden py-14 sm:py-20 px-5 sm:px-8 border-b border-zinc-200/80 dark:border-white/10 bg-gradient-to-br from-[#ECFDF5] via-white to-[#F0F9FF] dark:from-[#0F1419] dark:via-[#0F1419] dark:to-[#131C22]">
+        <div className="pointer-events-none absolute inset-0 hero-grid-bg opacity-65 dark:opacity-30" />
+        <div className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-emerald-400/20 dark:bg-[#059669]/20 blur-3xl animate-blob-drift" />
+        <div className="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-5">
             <div className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-2">
               <button type="button" onClick={onGoHome} className="hover:text-[#059669] dark:hover:text-[#34D399] cursor-pointer">
@@ -351,7 +348,7 @@ export function ModuleDetailPage({
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {mod.how.map((step) => (
-              <div key={step.num} className="p-6 rounded-2xl bg-white dark:bg-[#161C24] border border-emerald-200/70 dark:border-white/10 space-y-3">
+              <div key={step.num} className="p-6 rounded-2xl bg-white dark:bg-[#161C24] border border-emerald-200/70 dark:border-white/10 hover:border-[#059669]/60 hover:-translate-y-1 hover:shadow-lg transition-all duration-300 space-y-3">
                 <span className="w-8 h-8 rounded-lg bg-[#059669] text-white font-mono text-sm font-bold flex items-center justify-center">
                   {step.num}
                 </span>
@@ -400,7 +397,7 @@ export function ModuleDetailPage({
                   key={r.slug}
                   type="button"
                   onClick={() => onSelectModule(r.slug)}
-                  className="text-left p-5 rounded-2xl bg-white dark:bg-[#161C24] border border-emerald-200/70 dark:border-white/10 hover:border-[#059669] transition cursor-pointer space-y-2"
+                  className="group text-left p-5 rounded-2xl bg-white dark:bg-[#161C24] border border-emerald-200/70 dark:border-white/10 hover:border-[#059669] hover:-translate-y-1 hover:shadow-lg transition-all duration-300 cursor-pointer space-y-2"
                 >
                   <div className="w-8 h-8 rounded-lg bg-[#ECFDF5] dark:bg-[#059669]/20 text-[#059669] dark:text-[#34D399] flex items-center justify-center">
                     <Icon className="w-4 h-4" />

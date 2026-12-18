@@ -448,9 +448,14 @@ export function LandingPage({
       {/* 1. KOLEKTO PASTEL HERO (40% Left Copy + 60% Rich Dark App Showcase + Reference Logos) */}
       <section
         id="hero"
-        className="pt-12 pb-10 px-5 sm:px-8 border-b border-zinc-200/80 dark:border-white/10 bg-gradient-to-br from-[#ECFDF5] via-white to-[#F0F9FF] dark:from-[#0F1419] dark:via-[#0F1419] dark:to-[#131C22]"
+        className="relative overflow-hidden pt-12 pb-10 px-5 sm:px-8 border-b border-zinc-200/80 dark:border-white/10 bg-gradient-to-br from-[#ECFDF5] via-white to-[#F0F9FF] dark:from-[#0F1419] dark:via-[#0F1419] dark:to-[#131C22]"
       >
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        {/* Ambient Animated Grid & Drifting Glow Orbs */}
+        <div className="pointer-events-none absolute inset-0 hero-grid-bg opacity-70 dark:opacity-35" />
+        <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-emerald-400/20 dark:bg-[#059669]/20 blur-3xl animate-blob-drift" />
+        <div className="pointer-events-none absolute -bottom-24 right-0 w-[28rem] h-[28rem] rounded-full bg-teal-300/20 dark:bg-emerald-500/10 blur-3xl animate-blob-drift" style={{ animationDelay: '4s' }} />
+
+        <div className="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left ~40% */}
           <div className="lg:col-span-5 space-y-5">
             <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#059669] dark:text-[#34D399]">
@@ -549,8 +554,32 @@ export function LandingPage({
               </button>
             </div>
 
-            {/* Rich Dark Application Showcase Frame */}
-            <div className="rounded-2xl bg-[#0F1419] border border-white/10 shadow-2xl overflow-hidden text-white flex">
+            {/* Rich Dark Application Showcase Frame + Floating Animated Badges */}
+            <div className="relative">
+              {/* Floating Animated QR Scan Pill */}
+              <div className="hidden xl:flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#161C24]/95 backdrop-blur-md border border-emerald-200/80 dark:border-[#34D399]/30 shadow-xl absolute -top-4 -right-4 z-20 animate-float-slow">
+                <div className="relative w-7 h-7 rounded-lg bg-[#059669]/15 text-[#059669] dark:text-[#34D399] flex items-center justify-center overflow-hidden">
+                  <QrCode className="w-4 h-4" />
+                  <span className="absolute inset-x-0 top-0 h-0.5 bg-[#34D399] animate-scan-laser" />
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold text-zinc-900 dark:text-white leading-tight">QR Sayım · %92</div>
+                  <div className="text-[9px] text-emerald-600 dark:text-[#34D399] font-mono">DMB-2026-001 ✓</div>
+                </div>
+              </div>
+
+              {/* Floating Animated Cloud & Signature Pill */}
+              <div className="hidden xl:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#161C24]/95 backdrop-blur-md border border-zinc-200/80 dark:border-white/15 shadow-xl absolute -bottom-4 -left-4 z-20 animate-float-reverse">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#059669]" />
+                </span>
+                <span className="text-[10px] font-semibold text-zinc-800 dark:text-zinc-200">
+                  ZMT-0011 · Dijital İmza Onaylı
+                </span>
+              </div>
+
+            <div className="relative rounded-2xl bg-[#0F1419] border border-white/10 shadow-2xl overflow-hidden text-white flex ring-1 ring-emerald-500/20">
               {/* Mini Dark Icon Rail */}
               <div className="hidden sm:flex w-11 bg-[#0A0E12] border-r border-white/10 py-3 flex-col items-center justify-between shrink-0">
                 <div className="space-y-2.5 flex flex-col items-center">
@@ -583,7 +612,11 @@ export function LandingPage({
                     <span className="text-xs font-bold text-white">
                       {copy.heroTabs[heroTab]}
                     </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 inline-flex items-center gap-1.5">
+                      <span className="relative flex h-1.5 w-1.5">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
+                      </span>
                       {copy.heroLive}
                     </span>
                   </div>
@@ -636,12 +669,12 @@ export function LandingPage({
                       <span className="font-semibold text-zinc-200">{copy.chart1Title}</span>
                       <span className="font-mono text-zinc-400">TRY</span>
                     </div>
-                    <div className="h-14 flex items-end gap-1.5 pt-2">
+                    <div key={`bars-${heroTab}`} className="h-14 flex items-end gap-1.5 pt-2">
                       {[38, 62, 48, 84, 54, 92, 68, 76].map((h, i) => (
                         <div key={i} className="flex-1 flex flex-col justify-end h-full gap-0.5">
                           <div
-                            className="w-full rounded-t bg-[#059669]/80"
-                            style={{ height: `${h}%` }}
+                            className="w-full rounded-t bg-gradient-to-t from-[#059669] to-[#34D399]/80 animate-bar-rise"
+                            style={{ height: `${h}%`, animationDelay: `${i * 60}ms` }}
                           />
                         </div>
                       ))}
@@ -653,11 +686,12 @@ export function LandingPage({
                       <span className="font-semibold text-zinc-200">{copy.chart2Title}</span>
                       <span className="font-mono text-[#34D399]">{lang === 'tr' || lang === 'az' ? '%80' : '80%'}</span>
                     </div>
-                    <svg viewBox="0 0 180 48" className="w-full h-14 overflow-visible">
+                    <svg key={`line-${heroTab}`} viewBox="0 0 180 48" className="w-full h-14 overflow-visible">
                       <polyline
                         fill="none"
                         stroke="#059669"
                         strokeWidth="2"
+                        className="animate-draw-stroke"
                         points="0,38 25,30 50,33 75,18 100,22 125,12 150,15 178,6"
                       />
                       <polyline
@@ -693,6 +727,7 @@ export function LandingPage({
                   </div>
                 </div>
               </div>
+            </div>
             </div>
           </div>
         </div>
@@ -734,10 +769,11 @@ export function LandingPage({
               return (
                 <div
                   key={card.title}
-                  className="relative overflow-hidden p-6 rounded-2xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/10 hover:border-[#059669]/60 transition space-y-3 shadow-xs dark:shadow-none"
+                  className="group relative overflow-hidden p-6 rounded-2xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/10 hover:border-[#059669]/70 hover:-translate-y-1.5 hover:shadow-xl transition-all duration-300 space-y-3 shadow-xs dark:shadow-none"
                 >
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-[#059669] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                   <div className="flex items-center justify-between gap-2">
-                    <span className="w-9 h-9 rounded-lg bg-[#ECFDF5] dark:bg-[#059669]/15 border border-emerald-200 dark:border-[#059669]/30 text-[#059669] dark:text-[#34D399] flex items-center justify-center">
+                    <span className="w-9 h-9 rounded-lg bg-[#ECFDF5] dark:bg-[#059669]/15 border border-emerald-200 dark:border-[#059669]/30 text-[#059669] dark:text-[#34D399] flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
                       <Icon className="w-4 h-4" />
                     </span>
                     <div className="text-[11px] font-semibold flex items-center gap-1.5">
@@ -748,7 +784,7 @@ export function LandingPage({
                   </div>
                   <h3 className="text-base font-semibold text-zinc-950 dark:text-white">{loc.title}</h3>
                   <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pr-6">{loc.desc}</p>
-                  <Icon className="pointer-events-none absolute -bottom-3 -right-3 w-20 h-20 text-zinc-900/[0.04] dark:text-white/[0.04]" />
+                  <Icon className="pointer-events-none absolute -bottom-3 -right-3 w-20 h-20 text-zinc-900/[0.04] dark:text-white/[0.04] group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-500" />
                 </div>
               );
             })}
@@ -781,10 +817,10 @@ export function LandingPage({
                     type="button"
                     onMouseEnter={() => setHoveredGroupId(g.id)}
                     onClick={() => setActiveGroupId(g.id)}
-                    className={`w-full px-4 py-3.5 rounded-xl border text-left flex items-center justify-between transition cursor-pointer ${
+                    className={`w-full px-4 py-3.5 rounded-xl border text-left flex items-center justify-between transition-all duration-200 cursor-pointer ${
                       active
-                        ? 'bg-[#059669] text-white border-[#059669] shadow-sm'
-                        : 'bg-zinc-50 dark:bg-[#161C24] text-zinc-800 dark:text-zinc-200 border-zinc-200 dark:border-white/10 hover:bg-[#ECFDF5] dark:hover:bg-white/[0.06]'
+                        ? 'bg-[#059669] text-white border-[#059669] shadow-md shadow-emerald-600/20 translate-x-1'
+                        : 'bg-zinc-50 dark:bg-[#161C24] text-zinc-800 dark:text-zinc-200 border-zinc-200 dark:border-white/10 hover:bg-[#ECFDF5] dark:hover:bg-white/[0.06] hover:translate-x-0.5'
                     }`}
                   >
                     <span className="text-sm font-semibold">{g.label}</span>
@@ -816,10 +852,11 @@ export function LandingPage({
                         if (onOpenModule) onOpenModule(item.slug);
                         else if (demoEnabled) onEnterDemo();
                       }}
-                      className="text-left p-5 rounded-xl bg-white dark:bg-[#0F1419] border border-emerald-200/80 dark:border-white/10 hover:border-[#059669] transition space-y-2.5 cursor-pointer group relative"
+                      className="text-left p-5 rounded-xl bg-white dark:bg-[#0F1419] border border-emerald-200/80 dark:border-white/10 hover:border-[#059669] hover:-translate-y-1 hover:shadow-xl transition-all duration-300 space-y-2.5 cursor-pointer group relative overflow-hidden"
                     >
-                      <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-[#059669] dark:group-hover:text-[#34D399] absolute top-4 right-4 transition" />
-                      <div className="w-9 h-9 rounded-lg bg-[#ECFDF5] dark:bg-[#059669]/20 text-[#059669] dark:text-[#34D399] flex items-center justify-center">
+                      <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-[#059669] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                      <ArrowUpRight className="w-4 h-4 text-zinc-400 group-hover:text-[#059669] dark:group-hover:text-[#34D399] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 absolute top-4 right-4 transition" />
+                      <div className="w-9 h-9 rounded-lg bg-[#ECFDF5] dark:bg-[#059669]/20 text-[#059669] dark:text-[#34D399] flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
                         <Icon className="w-4 h-4" />
                       </div>
                       <div className="text-sm font-semibold text-zinc-950 dark:text-white group-hover:text-[#059669] dark:group-hover:text-[#34D399] pr-5">
@@ -871,7 +908,7 @@ export function LandingPage({
             {activeFaqGroup.items.map((item, i) => (
               <div
                 key={item.q}
-                className="rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#161C24] overflow-hidden shadow-xs dark:shadow-none"
+                className="rounded-xl border border-zinc-200 dark:border-white/10 hover:border-[#059669]/50 bg-white dark:bg-[#161C24] overflow-hidden shadow-xs dark:shadow-none transition-colors"
               >
                 <button
                   type="button"

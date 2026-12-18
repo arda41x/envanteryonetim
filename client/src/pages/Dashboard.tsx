@@ -462,13 +462,13 @@ export function Dashboard({
               key={k.label}
               type="button"
               onClick={() => onNavigate(k.tab)}
-              className="group text-left p-4 rounded-2xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/10 hover:border-[#059669]/60 hover:shadow-md transition flex flex-col justify-between gap-2.5 cursor-pointer"
+              className="group text-left p-4 rounded-2xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/10 hover:border-[#059669]/60 hover:-translate-y-1 hover:shadow-lg transition-all duration-200 flex flex-col justify-between gap-2.5 cursor-pointer"
             >
               <div className="flex items-center justify-between gap-2 w-full">
                 <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 truncate">
                   {k.label}
                 </span>
-                <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${k.badgeCls}`}>
+                <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-200 ${k.badgeCls}`}>
                   <KIcon className="w-3.5 h-3.5" />
                 </span>
               </div>
@@ -493,7 +493,7 @@ export function Dashboard({
 
       {/* ROW 2: 2 SIDE-BY-SIDE CHARTS (BarChart + Trend AreaChart in #059669) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 p-5">
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 hover:border-[#059669]/40 transition p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-sm font-bold text-zinc-950 dark:text-white">Aylık Varlık Yatırımı</h3>
@@ -532,7 +532,7 @@ export function Dashboard({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 p-5">
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 hover:border-[#059669]/40 transition p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-sm font-bold text-zinc-950 dark:text-white">Yatırım & Bakım Trendi</h3>

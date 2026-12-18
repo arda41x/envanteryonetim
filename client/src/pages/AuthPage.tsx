@@ -730,7 +730,10 @@ export function AuthPage({
       </div>
 
       {/* Right: Deep Kolekto #0F1419 Column (3-Tier Package Picker on Register, Security Assurance otherwise) */}
-      <div className="hidden lg:flex lg:col-span-5 bg-[#0F1419] text-white p-8 xl:p-10 flex-col justify-between">
+      <div className="relative overflow-hidden hidden lg:flex lg:col-span-5 bg-[#0F1419] text-white p-8 xl:p-10 flex-col justify-between">
+        <div className="pointer-events-none absolute inset-0 hero-grid-bg opacity-30" />
+        <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#059669]/20 blur-3xl animate-blob-drift" />
+        <div className="relative z-10 flex-1 flex flex-col justify-between">
         {mode === 'register' && !challenge ? (
           <>
             <div className="flex items-center justify-between gap-2">
@@ -873,6 +876,7 @@ export function AuthPage({
             <div className="text-xs text-slate-400">VarlıkPro Kurumsal Envanter Platformu</div>
           </>
         )}
+        </div>
       </div>
 
       <LegalModal doc={legalDoc} forceLight onClose={() => setLegalDoc(null)} />
