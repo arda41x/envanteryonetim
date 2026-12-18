@@ -505,7 +505,7 @@ export function AuthPage({
                         value={loginForm.password}
                         onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
                         placeholder="••••••••"
-                        className="w-full h-10 pl-3 pr-10 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
+                        className="w-full h-10 pl-3 pr-10 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-[#059669]"
                       />
                       <button
                         type="button"
@@ -600,7 +600,7 @@ export function AuthPage({
                         value={regForm.password}
                         onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
                         placeholder="En az 6 karakter"
-                        className="w-full h-10 pl-3 pr-10 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
+                        className="w-full h-10 pl-3 pr-10 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-[#059669]"
                       />
                       <button
                         type="button"

@@ -8,6 +8,7 @@ import {
   Calendar,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   ChevronsUpDown,
   ClipboardCheck,
@@ -295,6 +296,18 @@ export default function App() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  useEffect(() => {
+    const onSidebarKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        setSidebarCollapsed((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onSidebarKey);
+    return () => window.removeEventListener('keydown', onSidebarKey);
+  }, []);
   const [qrOpen, setQrOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -741,11 +754,37 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F9] dark:bg-[#0F1419] flex">
-      {/* Left Always-Open Categorized Sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 sticky top-0 h-screen bg-white dark:bg-[#0A0E12] border-r border-zinc-200 dark:border-white/10 flex-col justify-between py-3 no-print z-40">
-        <div className="flex flex-col w-full px-3 min-h-0 flex-1">
+      {/* Left Glassy Sidebar v20 (Collapsible with Ctrl+B) */}
+      <aside
+        className={`hidden lg:flex shrink-0 sticky top-3 h-[calc(100vh-1.5rem)] my-3 ml-3 rounded-2xl backdrop-blur-xl bg-white/80 dark:bg-[#0A0E12]/75 border border-zinc-200/80 dark:border-white/15 shadow-2xl flex-col justify-between py-3 no-print z-40 transition-all duration-300 relative overflow-hidden ${
+          sidebarCollapsed ? 'w-[72px]' : 'w-64'
+        }`}
+      >
+        {/* Top Specular Glass Sheen */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/70 dark:via-white/30 to-transparent" />
+
+        <div className={`flex flex-col w-full min-h-0 flex-1 ${sidebarCollapsed ? 'px-2' : 'px-3'}`}>
+          {/* macOS Traffic Dots + Collapse Toggle */}
+          <div className="flex items-center justify-between gap-2 mb-2 px-1">
+            {!sidebarCollapsed && (
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500/85" />
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400/85" />
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/85" />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((v) => !v)}
+              title={sidebarCollapsed ? 'Menüyü Genişlet (Ctrl+B)' : 'Menüyü Daralt (Ctrl+B)'}
+              className="ml-auto p-1 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-white/10 transition cursor-pointer"
+            >
+              {sidebarCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
           {/* Top Brand */}
-          <div className="flex items-center justify-between gap-2 shrink-0 mb-2 h-10">
+          <div className={`flex items-center gap-2 shrink-0 mb-2 h-10 ${sidebarCollapsed ? 'justify-center' : 'justify-between'}`}>
             <button
               type="button"
               data-tour="home-logo"
@@ -756,41 +795,47 @@ export default function App() {
               <span className="w-9 h-9 rounded-lg bg-white hover:bg-zinc-100 text-zinc-950 border border-zinc-200 font-display font-extrabold text-sm flex items-center justify-center shadow-xs shrink-0 transition">
                 V
               </span>
-              <div className="min-w-0 whitespace-nowrap">
-                <div className="font-display font-bold text-sm text-zinc-950 dark:text-white leading-none group-hover:text-[#059669] dark:group-hover:text-[#34D399] transition">
-                  varlıkpro
+              {!sidebarCollapsed && (
+                <div className="min-w-0 whitespace-nowrap">
+                  <div className="font-display font-bold text-sm text-zinc-950 dark:text-white leading-none group-hover:text-[#059669] dark:group-hover:text-[#34D399] transition">
+                    varlıkpro
+                  </div>
+                  <div className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 truncate max-w-[130px]">
+                    {user.company_name || settings?.company_name || 'Kurumsal Portal'}
+                  </div>
                 </div>
-                <div className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 truncate max-w-[130px]">
-                  {user.company_name || settings?.company_name || 'Kurumsal Portal'}
-                </div>
-              </div>
+              )}
             </button>
-            <button
-              type="button"
-              data-tour="home-logo"
-              onClick={() => navigatePath('/')}
-              title="Ana Sayfaya Dön"
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-[#059669] dark:hover:text-[#34D399] hover:bg-zinc-100 dark:hover:bg-white/[0.06] shrink-0 cursor-pointer transition"
-            >
-              <Globe className="w-4 h-4" />
-            </button>
+            {!sidebarCollapsed && (
+              <button
+                type="button"
+                data-tour="home-logo"
+                onClick={() => navigatePath('/')}
+                title="Ana Sayfaya Dön"
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-[#059669] dark:hover:text-[#34D399] hover:bg-zinc-100 dark:hover:bg-white/[0.06] shrink-0 cursor-pointer transition"
+              >
+                <Globe className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           <nav className="flex-1 w-full overflow-y-auto overflow-x-hidden flex flex-col justify-evenly gap-1 py-0.5 pr-0.5">
             {visiblePillars.map((pillar, pIdx) => (
               <div key={pillar.id} className="w-full flex flex-col gap-0.5">
-                {pIdx > 0 && <div className="w-full border-t border-zinc-200 dark:border-white/10 my-1" />}
-                <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 select-none text-left px-2.5 whitespace-nowrap">
-                  {pillar.id === 'overview'
-                    ? panelNav.overview
-                    : pillar.id === 'inventory_hub'
-                      ? panelNav.inventory
-                      : pillar.id === 'operations'
-                        ? panelNav.operations
-                        : pillar.id === 'organization'
-                          ? panelNav.organization
-                          : panelNav.system}
-                </span>
+                {pIdx > 0 && <div className="w-full border-t border-zinc-200/70 dark:border-white/10 my-1" />}
+                {!sidebarCollapsed && (
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 select-none text-left px-2.5 whitespace-nowrap">
+                    {pillar.id === 'overview'
+                      ? panelNav.overview
+                      : pillar.id === 'inventory_hub'
+                        ? panelNav.inventory
+                        : pillar.id === 'operations'
+                          ? panelNav.operations
+                          : pillar.id === 'organization'
+                            ? panelNav.organization
+                            : panelNav.system}
+                  </span>
+                )}
                 {pillar.items.map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.id;
@@ -800,18 +845,29 @@ export default function App() {
                       key={item.id}
                       type="button"
                       data-tour={`nav-${item.id}`}
+                      title={tabLabel(item.id, item.label)}
                       onClick={() => navigateTab(item.id)}
-                      className={`relative w-full h-9 px-2.5 rounded-xl flex items-center justify-between gap-2.5 border transition cursor-pointer whitespace-nowrap ${
+                      className={`group relative w-full h-9 rounded-xl flex items-center border transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                        sidebarCollapsed ? 'justify-center px-0' : 'justify-between px-2.5 gap-2.5'
+                      } ${
                         isActive
                           ? 'bg-[#ECFDF5] dark:bg-[#059669]/25 text-[#059669] dark:text-[#34D399] border-emerald-200 dark:border-[#059669]/40 font-semibold shadow-xs'
-                          : 'border-transparent text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06]'
+                          : 'border-transparent text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-white/[0.06] hover:scale-[1.03]'
                       }`}
                     >
+                      {isActive && (
+                        <span
+                          className="pointer-events-none absolute inset-x-3 top-0 h-[2px] rounded-full"
+                          style={{ backgroundColor: 'var(--vp-accent)' }}
+                        />
+                      )}
                       <span className="flex items-center gap-3 min-w-0">
-                        <Icon className="w-4 h-4 shrink-0" />
-                        <span className="text-xs truncate">{tabLabel(item.id, item.label)}</span>
+                        <Icon className="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform" />
+                        {!sidebarCollapsed && (
+                          <span className="text-xs truncate">{tabLabel(item.id, item.label)}</span>
+                        )}
                       </span>
-                      {badge && (
+                      {!sidebarCollapsed && badge && (
                         <span className={`inline-flex px-1.5 py-0.2 rounded text-[10px] font-mono shrink-0 ${badge.tone}`}>
                           {badge.count}
                         </span>
@@ -825,7 +881,7 @@ export default function App() {
         </div>
 
         {/* Bottom User Profile & Logout */}
-        <div className="shrink-0 pt-2.5 px-3 border-t border-zinc-200 dark:border-white/10 flex items-center justify-between gap-2">
+        <div className={`shrink-0 pt-2.5 border-t border-zinc-200/70 dark:border-white/10 flex items-center gap-2 ${sidebarCollapsed ? 'px-2 justify-center' : 'px-3 justify-between'}`}>
           <button
             type="button"
             onClick={() => setProfileOpen(true)}
@@ -834,14 +890,16 @@ export default function App() {
             <span className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-white/10 group-hover:bg-zinc-200 dark:group-hover:bg-white/20 text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center justify-center shrink-0 transition">
               {userInitials}
             </span>
-            <div className="min-w-0 whitespace-nowrap">
-              <div className="text-xs font-semibold text-zinc-900 dark:text-white truncate max-w-[125px] group-hover:text-[#059669] dark:group-hover:text-[#34D399] transition">
-                {user.full_name}
+            {!sidebarCollapsed && (
+              <div className="min-w-0 whitespace-nowrap">
+                <div className="text-xs font-semibold text-zinc-900 dark:text-white truncate max-w-[125px] group-hover:text-[#059669] dark:group-hover:text-[#34D399] transition">
+                  {user.full_name}
+                </div>
+                <div className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">
+                  {isAdmin ? 'Yönetici' : 'Personel'}
+                </div>
               </div>
-              <div className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">
-                {isAdmin ? 'Yönetici' : 'Personel'}
-              </div>
-            </div>
+            )}
           </button>
           <button
             type="button"

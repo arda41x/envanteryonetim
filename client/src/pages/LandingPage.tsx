@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -32,6 +32,7 @@ import { Navbar } from '../components/Navbar';
 import { useLang } from '../i18n';
 import { getLandingCopy, localizePreviewText } from '../landingTranslations';
 import { LegalModal, type LegalDocType } from '../components/LegalModal';
+import { SpiderCursorCanvas } from '../components/SpiderCursorCanvas';
 
 type HeroTab = 'overview' | 'assets' | 'assignments' | 'inventory' | 'audits' | 'reports';
 
@@ -396,6 +397,7 @@ export function LandingPage({
   const [faqGroupId, setFaqGroupId] = useState('genel');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [kvkkAccepted, setKvkkAccepted] = useState(true);
+  const heroRef = useRef<HTMLElement>(null);
   const [contact, setContact] = useState({ full_name: '', company: '', email: '', message: '' });
   const [sending, setSending] = useState(false);
 
@@ -447,9 +449,11 @@ export function LandingPage({
 
       {/* 1. KOLEKTO PASTEL HERO (40% Left Copy + 60% Rich Dark App Showcase + Reference Logos) */}
       <section
+        ref={heroRef}
         id="hero"
         className="relative overflow-hidden pt-12 pb-10 px-5 sm:px-8 border-b border-zinc-200/80 dark:border-white/10 bg-gradient-to-br from-[#ECFDF5] via-white to-[#F0F9FF] dark:from-[#0F1419] dark:via-[#0F1419] dark:to-[#131C22]"
       >
+        <SpiderCursorCanvas containerRef={heroRef} />
         {/* Ambient Animated Grid & Drifting Glow Orbs */}
         <div className="pointer-events-none absolute inset-0 hero-grid-bg opacity-70 dark:opacity-35" />
         <div
