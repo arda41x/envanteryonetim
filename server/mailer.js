@@ -131,26 +131,6 @@ async function sendOtpEmail({ to, code, purpose, fullName }) {
   }
 
   if (mode === 'resend') {
-    if (mode === 'brevo') {
-      const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || '').trim();
-      if (!senderEmail) return { delivered: false, skipped: true };
-      await fetch('https://api.brevo.com/v3/smtp/email', {
-        method: 'POST',
-        headers: {
-          'api-key': process.env.BREVO_API_KEY.trim(),
-          'Content-Type': 'application/json',
-          accept: 'application/json'
-        },
-        body: JSON.stringify({
-          sender: { name: 'VarlıkPro Bildirim', email: senderEmail },
-          to: [{ email: cleanTo, name: fullName || cleanTo }],
-          subject,
-          htmlContent: html
-        })
-      });
-      return { delivered: true, mode: 'brevo' };
-    }
-
     const configured = String(process.env.MAIL_FROM || '').trim();
     const from =
       !configured || /@(gmail|googlemail|hotmail|outlook|live|yahoo)\./i.test(configured)

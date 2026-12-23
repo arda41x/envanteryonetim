@@ -549,8 +549,8 @@ export function AssetDetailDrawer({
                   )}
                 </div>
 
-                {/* Financial Valuation Grid */}
-                {dep && (
+                {/* Financial Valuation Grid (Admin only) */}
+                {isAdmin && dep && (
                   <div className="grid grid-cols-3 gap-3">
                     <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800">
                       <div className="text-[11px] font-medium text-zinc-500">Alım Tutarı</div>
@@ -585,6 +585,7 @@ export function AssetDetailDrawer({
                 {/* Depreciation & Warranty Bars */}
                 {dep && (
                   <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 space-y-4">
+                    {isAdmin && (
                     <div>
                       <div className="flex items-center justify-between text-xs mb-1.5">
                         <span className="font-semibold text-zinc-700 dark:text-zinc-300">
@@ -605,8 +606,9 @@ export function AssetDetailDrawer({
                         <span>Kalan Ömür: {dep.remainingMonths} ay</span>
                       </div>
                     </div>
+                    )}
 
-                    <div className="pt-3 border-t border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between">
+                    <div className={isAdmin ? 'pt-3 border-t border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between' : 'flex items-center justify-between'}>
                       <div className="flex items-center gap-2">
                         {warrantyDays === null ? (
                           <Calendar className="w-4 h-4 text-zinc-400" />
@@ -661,17 +663,19 @@ export function AssetDetailDrawer({
                       {detail.location}
                     </div>
                   </div>
-                  <div className="p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
-                    <div className="text-zinc-400 flex items-center gap-1.5">
-                      <Receipt className="w-3.5 h-3.5" /> Tedarikçi & Fatura
+                  {isAdmin && (
+                    <div className="p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
+                      <div className="text-zinc-400 flex items-center gap-1.5">
+                        <Receipt className="w-3.5 h-3.5" /> Tedarikçi & Fatura
+                      </div>
+                      <div className="font-semibold text-zinc-900 dark:text-zinc-100 mt-1">
+                        {detail.supplier || '-'}
+                      </div>
+                      <div className="text-[11px] font-mono text-zinc-400 mt-0.5">
+                        {detail.invoice_no || 'Fatura girilmedi'}
+                      </div>
                     </div>
-                    <div className="font-semibold text-zinc-900 dark:text-zinc-100 mt-1">
-                      {detail.supplier || '-'}
-                    </div>
-                    <div className="text-[11px] font-mono text-zinc-400 mt-0.5">
-                      {detail.invoice_no || 'Fatura girilmedi'}
-                    </div>
-                  </div>
+                  )}
                   <div className="p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800">
                     <div className="text-zinc-400 flex items-center gap-1.5">
                       <UserCheck className="w-3.5 h-3.5" /> Zimmetli Personel
@@ -839,9 +843,11 @@ export function AssetDetailDrawer({
                           <span className="font-bold text-zinc-900 dark:text-zinc-100">
                             {m.vendor}
                           </span>
-                          <span className="font-bold tabular-nums text-zinc-900 dark:text-zinc-100">
-                            {formatTRY(m.cost)}
-                          </span>
+                          {isAdmin && (
+                            <span className="font-bold tabular-nums text-zinc-900 dark:text-zinc-100">
+                              {formatTRY(m.cost)}
+                            </span>
+                          )}
                         </div>
                         <p className="text-zinc-600 dark:text-zinc-300 mt-1">{m.issue}</p>
                         <div className="text-[11px] text-zinc-400 mt-1">
