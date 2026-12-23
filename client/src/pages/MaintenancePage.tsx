@@ -9,11 +9,13 @@ import { useToast } from '../components/Toast';
 export function MaintenancePage({
   records,
   assets,
+  isAdmin = false,
   onRefresh,
   onOpenAsset
 }: {
   records: MaintenanceRecord[];
   assets: Asset[];
+  isAdmin?: boolean;
   onRefresh: () => Promise<void>;
   onOpenAsset: (id: number) => void;
 }) {
@@ -145,12 +147,14 @@ export function MaintenancePage({
                     <span className="text-[11px] text-zinc-400">Servis Firması</span>
                     <div className="font-semibold text-zinc-800 dark:text-zinc-200">{rec.vendor}</div>
                   </div>
-                  <div>
-                    <span className="text-[11px] text-zinc-400">Servis Maliyeti</span>
-                    <div className="font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
-                      {formatTRY(rec.cost)}
+                  {isAdmin && (
+                    <div>
+                      <span className="text-[11px] text-zinc-400">Servis Maliyeti</span>
+                      <div className="font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
+                        {formatTRY(rec.cost)}
+                      </div>
                     </div>
-                  </div>
+                  )}
                   <div>
                     <span className="text-[11px] text-zinc-400">Açılış / Kapanış</span>
                     <div className="text-zinc-600 dark:text-zinc-300 tabular-nums">
@@ -168,7 +172,7 @@ export function MaintenancePage({
                 )}
               </div>
 
-              {!isDone && (
+              {isAdmin && !isDone && (
                 <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 flex justify-end">
                   <button
                     onClick={() => {

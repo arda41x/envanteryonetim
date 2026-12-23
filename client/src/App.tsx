@@ -1302,6 +1302,7 @@ export default function App() {
               <MaintenancePage
                 records={maintenance}
                 assets={assets}
+                isAdmin={isAdmin}
                 onRefresh={refreshAll}
                 onOpenAsset={setDetailAssetId}
               />
