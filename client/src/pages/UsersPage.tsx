@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  Clock,
   Copy,
   Inbox,
   KeyRound,
@@ -10,7 +11,8 @@ import {
   ShieldCheck,
   Trash2,
   UserCheck,
-  Users
+  Users,
+  X
 } from 'lucide-react';
 import { api } from '../api';
 import type { AuthUser, ContactInquiry, UserAccount } from '../types';
@@ -146,6 +148,27 @@ export function UsersPage({ currentUser }: { currentUser: AuthUser | null }) {
     }
   }
 
+  async function handleApprove(u: UserAccount) {
+    try {
+      await api.approveUser(u.id);
+      notify('success', 'Personel onaylandı', `${u.full_name} artık sisteme giriş yapabilir.`);
+      await loadAll();
+    } catch (err) {
+      notify('error', 'Onaylanamadı', err instanceof Error ? err.message : undefined);
+    }
+  }
+
+  async function handleReject(u: UserAccount) {
+    try {
+      await api.rejectUser(u.id);
+      notify('info', 'Başvuru reddedildi', `${u.full_name} başvurusu reddedildi.`);
+      await loadAll();
+    } catch (err) {
+      notify('error', 'Reddedilemedi', err instanceof Error ? err.message : undefined);
+    }
+  }
+
+  const pendingUsers = users.filter((u) => u.approval_status === 'pending');
   const adminCount = users.filter((u) => u.role === 'admin').length;
   const staffCount = users.filter((u) => u.role === 'staff').length;
   const newInquiryCount = inquiries.filter((q) => q.status === 'new').length;
@@ -208,6 +231,56 @@ export function UsersPage({ currentUser }: { currentUser: AuthUser | null }) {
           </button>
         </div>
       </div>
+
+      {/* Onay Bekleyen Personel Başvuruları */}
+      {pendingUsers.length > 0 && (
+        <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-300">
+              <Clock className="w-4 h-4 shrink-0" />
+              Onay Bekleyen Personel Başvuruları ({pendingUsers.length})
+            </div>
+            <span className="text-[11px] text-amber-700/80 dark:text-amber-300/80">
+              Onaylanan personel sisteme giriş yapabilir
+            </span>
+          </div>
+          <div className="space-y-2">
+            {pendingUsers.map((pu) => (
+              <div
+                key={pu.id}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-white dark:bg-[#161C24] border border-amber-500/20"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-zinc-950 dark:text-white truncate">
+                    {pu.full_name}
+                  </div>
+                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                    {pu.email} · Başvuru: {pu.created_at}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleApprove(pu)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold transition cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Onayla
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleReject(pu)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300 text-xs font-semibold transition cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    Reddet
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Sub-navigation tabs */}
       <div className="flex items-center gap-2 border-b border-zinc-200 dark:border-white/[0.08] pb-3">

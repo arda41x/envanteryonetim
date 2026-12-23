@@ -69,6 +69,7 @@ async function initSchema() {
     email TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'admin',
+    approval_status TEXT NOT NULL DEFAULT 'approved',
     company_name TEXT NOT NULL DEFAULT 'VarlıkPro Kurumsal A.Ş.',
     title TEXT DEFAULT 'Varlık Yöneticisi',
     plan TEXT NOT NULL DEFAULT 'pro',
@@ -579,6 +580,9 @@ async function runMigrations() {
     }
     if (!userCols.includes('phone')) {
       await db.exec("ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ''");
+    }
+    if (!userCols.includes('approval_status')) {
+      await db.exec("ALTER TABLE users ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'approved'");
     }
     await db.prepare("UPDATE settings SET value = 'VarlıkPro Kurumsal A.Ş.' WHERE key = 'company_name' AND value LIKE '%Kuzey Teknoloji%'").run();
     await db.prepare("UPDATE users SET company_name = 'VarlıkPro Kurumsal A.Ş.' WHERE company_name LIKE '%Kuzey Teknoloji%'").run();

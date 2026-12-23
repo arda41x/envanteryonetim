@@ -5,6 +5,7 @@ export interface AuthUser {
   full_name: string;
   email: string;
   role: 'admin' | 'staff';
+  approval_status?: 'pending' | 'approved' | 'rejected';
   company_name: string;
   title: string;
   plan?: 'starter' | 'pro' | 'enterprise';
@@ -42,6 +43,7 @@ export interface UserAccount {
   full_name: string;
   email: string;
   role: 'admin' | 'staff';
+  approval_status?: 'pending' | 'approved' | 'rejected';
   company_name: string;
   title: string;
   plan?: 'starter' | 'pro' | 'enterprise';

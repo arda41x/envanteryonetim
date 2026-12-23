@@ -72,7 +72,7 @@ export const api = {
     request<OtpChallengeResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
 
   verifyOtp: (body: { challengeId: string; code: string }) =>
-    request<{ token: string; user: AuthUser }>('/api/auth/verify-otp', {
+    request<{ token?: string; user?: AuthUser; pendingApproval?: boolean; message?: string }>('/api/auth/verify-otp', {
       method: 'POST',
       body: JSON.stringify(body)
     }),
@@ -137,6 +137,10 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ role })
     }),
+  approveUser: (id: number) =>
+    request<UserAccount>(`/api/users/${id}/approve`, { method: 'POST' }),
+  rejectUser: (id: number) =>
+    request<UserAccount>(`/api/users/${id}/reject`, { method: 'POST' }),
   deleteUser: (id: number) =>
     request<{ ok: boolean }>(`/api/users/${id}`, { method: 'DELETE' }),
 

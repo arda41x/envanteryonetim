@@ -177,6 +177,19 @@ export function AuthPage({
       }
 
       const res = await api.verifyOtp({ challengeId: challenge.challengeId, code });
+      if (res.pendingApproval) {
+        notify(
+          'info',
+          'Yönetici Onayı Bekleniyor',
+          res.message || 'Personel hesabınız şirket yöneticinizin onayına gönderildi.'
+        );
+        setLoginForm({ email: challenge.email, password: '' });
+        switchMode('login');
+        return;
+      }
+      if (!res.token || !res.user) {
+        throw new Error('Oturum yanıtı alınamadı.');
+      }
       setAuthToken(res.token);
       sessionStorage.removeItem('vp_view_mode');
       notify(

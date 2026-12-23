@@ -229,6 +229,16 @@ app.post('/api/auth/login', async (req, res) => {
     if (!row || !verifyPassword(password, row.password_hash)) {
       return res.status(401).json({ error: 'E-posta/telefon veya şifre hatalı.' });
     }
+    if (row.approval_status === 'pending') {
+      return res.status(403).json({
+        error: 'Personel hesabınız henüz şirket yöneticisi tarafından onaylanmadı. Onay sonrası giriş yapabilirsiniz.'
+      });
+    }
+    if (row.approval_status === 'rejected') {
+      return res.status(403).json({
+        error: 'Personel kayıt başvurunuz şirket yöneticisi tarafından reddedildi.'
+      });
+    }
     if (phone && !row.phone) {
       await db.prepare('UPDATE users SET phone = ? WHERE id = ?').run(String(phone).trim(), row.id);
     }
@@ -305,10 +315,11 @@ app.post('/api/auth/verify-otp', async (req, res) => {
     }
     const existingUsersCount = (await db.prepare('SELECT COUNT(*) AS c FROM users').get()).c;
     const assignedRole = payload.role === 'staff' ? 'staff' : 'admin';
+    const approvalStatus = assignedRole === 'staff' ? 'pending' : 'approved';
     const userPlan = normalizePlan(payload.plan);
     const info = await db
-      .prepare('INSERT INTO users (full_name, email, password_hash, role, company_name, title, plan, phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(payload.full_name, payload.email, payload.password_hash, assignedRole, payload.company_name, payload.title, userPlan, payload.phone || '');
+      .prepare('INSERT INTO users (full_name, email, password_hash, role, approval_status, company_name, title, plan, phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(payload.full_name, payload.email, payload.password_hash, assignedRole, approvalStatus, payload.company_name, payload.title, userPlan, payload.phone || '');
     userId = Number(info.lastInsertRowid);
     if (existingUsersCount === 0 || assignedRole === 'admin') {
       if (payload.company_name) {
@@ -321,9 +332,19 @@ app.post('/api/auth/verify-otp', async (req, res) => {
     await logActivity(
       'auth',
       payload.full_name,
-      `${payload.full_name} e-posta doğrulamasıyla ${assignedRole === 'admin' ? 'Kurucu Yönetici' : 'personel'} hesabı oluşturdu (${PLAN_LIMITS[userPlan].name} Paketi)`,
+      assignedRole === 'staff'
+        ? `${payload.full_name} (${payload.email}) personel hesabı için yönetici onayı bekliyor`
+        : `${payload.full_name} e-posta doğrulamasıyla Kurucu Yönetici hesabı oluşturdu (${PLAN_LIMITS[userPlan].name} Paketi)`,
       payload.full_name
     );
+
+    if (approvalStatus === 'pending') {
+      await db.prepare('UPDATE otp_codes SET used = 1 WHERE id = ?').run(record.id);
+      return res.json({
+        pendingApproval: true,
+        message: 'E-postanız doğrulandı! Personel hesabınız şirket yöneticinizin onayına gönderildi. Onaylandıktan sonra giriş yapabilirsiniz.'
+      });
+    }
   } else {
     userId = Number(payload.user_id);
   }
@@ -544,9 +565,30 @@ app.post('/api/auth/change-password', async (req, res) => {
 // ---- ADMIN USER MANAGEMENT (KULLANICILAR & YETKİLER) ----
 app.get('/api/users', requireAdmin, async (req, res) => {
   const rows = await db
-    .prepare('SELECT id, full_name, email, role, company_name, title, created_at FROM users ORDER BY CASE WHEN role = \'admin\' THEN 0 ELSE 1 END, id DESC')
+    .prepare("SELECT id, full_name, email, role, COALESCE(approval_status, 'approved') AS approval_status, company_name, title, created_at FROM users ORDER BY CASE WHEN COALESCE(approval_status, 'approved') = 'pending' THEN 0 WHEN role = 'admin' THEN 1 ELSE 2 END, id DESC")
     .all();
   res.json(rows);
+});
+
+app.post('/api/users/:id/approve', requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  const target = await db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+  if (!target) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+  await db.prepare("UPDATE users SET approval_status = 'approved' WHERE id = ?").run(id);
+  await logActivity('auth', target.full_name, `${target.full_name} (${target.email}) personel başvurusu onaylandı`, await getActor(req));
+  res.json(await db.prepare("SELECT id, full_name, email, role, COALESCE(approval_status, 'approved') AS approval_status, company_name, title, created_at FROM users WHERE id = ?").get(id));
+});
+
+app.post('/api/users/:id/reject', requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  const target = await db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+  if (!target) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+  if (target.role === 'admin') {
+    return res.status(400).json({ error: 'Yönetici hesabı reddedilemez.' });
+  }
+  await db.prepare("UPDATE users SET approval_status = 'rejected' WHERE id = ?").run(id);
+  await logActivity('auth', target.full_name, `${target.full_name} (${target.email}) personel başvurusu reddedildi`, await getActor(req));
+  res.json(await db.prepare("SELECT id, full_name, email, role, COALESCE(approval_status, 'approved') AS approval_status, company_name, title, created_at FROM users WHERE id = ?").get(id));
 });
 
 app.post('/api/users', requireAdmin, async (req, res) => {
