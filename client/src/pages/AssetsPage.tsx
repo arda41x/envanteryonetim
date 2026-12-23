@@ -404,7 +404,7 @@ export function AssetsPage({
           {
             label: 'Toplam Varlık',
             val: `${summary.total} Kayıt`,
-            sub: `Net Değer: ${formatTRY(summary.totalBook)}`,
+            sub: isAdmin ? `Net Değer: ${formatTRY(summary.totalBook)}` : 'Tüm kayıtlar',
             filterStatus: 'all',
             tone: 'border-zinc-200/90 dark:border-white/[0.08]'
           },
@@ -569,14 +569,16 @@ export function AssetsPage({
                   <th className="px-2.5 py-3">Zimmetli / Konum</th>
                   <th className="px-2.5 py-3 hidden lg:table-cell">Garanti</th>
                   <th className="px-2.5 py-3">Durum</th>
-                  <th className="px-2.5 py-3 text-right">
-                    <button
-                      onClick={() => toggleSort('purchase_price')}
-                      className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
-                    >
-                      Net Değer <ArrowUpDown className="w-3 h-3" />
-                    </button>
-                  </th>
+                  {isAdmin && (
+                    <th className="px-2.5 py-3 text-right">
+                      <button
+                        onClick={() => toggleSort('purchase_price')}
+                        className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+                      >
+                        Net Değer <ArrowUpDown className="w-3 h-3" />
+                      </button>
+                    </th>
+                  )}
                   <th className="px-2.5 py-3 text-right">İşlem</th>
                 </tr>
               </thead>
@@ -647,14 +649,16 @@ export function AssetsPage({
                       <td className="px-2.5 py-3 whitespace-nowrap">
                         <AssetStatusBadge status={a.status} />
                       </td>
-                      <td className="px-2.5 py-3 text-right whitespace-nowrap tabular-nums">
-                        <div className="font-bold text-zinc-900 dark:text-zinc-100">
-                          {formatTRY(a.depreciation?.bookValue ?? a.purchase_price)}
-                        </div>
-                        <div className="text-[10px] text-zinc-500">
-                          Alım: {formatTRY(a.purchase_price)}
-                        </div>
-                      </td>
+                      {isAdmin && (
+                        <td className="px-2.5 py-3 text-right whitespace-nowrap tabular-nums">
+                          <div className="font-bold text-zinc-900 dark:text-zinc-100">
+                            {formatTRY(a.depreciation?.bookValue ?? a.purchase_price)}
+                          </div>
+                          <div className="text-[10px] text-zinc-500">
+                            Alım: {formatTRY(a.purchase_price)}
+                          </div>
+                        </td>
+                      )}
                       <td
                         className="px-2.5 py-3 text-right whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
@@ -736,12 +740,14 @@ export function AssetsPage({
                     )}
                     <div className={`text-[10px] mt-0.5 ${warranty.cls}`}>Garanti: {warranty.label}</div>
                   </div>
-                  <div className="text-right shrink-0 tabular-nums">
-                    <div className="font-extrabold text-zinc-950 dark:text-zinc-100">
-                      {formatTRY(a.depreciation?.bookValue ?? a.purchase_price)}
+                  {isAdmin && (
+                    <div className="text-right shrink-0 tabular-nums">
+                      <div className="font-extrabold text-zinc-950 dark:text-zinc-100">
+                        {formatTRY(a.depreciation?.bookValue ?? a.purchase_price)}
+                      </div>
+                      <div className="text-[10px] text-zinc-500">Alım: {formatTRY(a.purchase_price)}</div>
                     </div>
-                    <div className="text-[10px] text-zinc-500">Alım: {formatTRY(a.purchase_price)}</div>
-                  </div>
+                  )}
                 </div>
               </div>
             );

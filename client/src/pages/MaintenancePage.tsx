@@ -235,18 +235,20 @@ export function MaintenancePage({
                 <option value="high">Yüksek Öncelik</option>
               </select>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                Tahmini Maliyet (₺)
-              </label>
-              <input
-                type="number"
-                min="0"
-                value={form.cost}
-                onChange={(e) => setForm({ ...form, cost: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
-              />
-            </div>
+            {isAdmin && (
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                  Tahmini Maliyet (₺)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={form.cost}
+                  onChange={(e) => setForm({ ...form, cost: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0F1419]"
+                />
+              </div>
+            )}
             <div className="col-span-2">
               <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                 Servis Firması *

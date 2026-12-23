@@ -116,6 +116,141 @@ export function Dashboard({
   } = data;
 
   const showSetupGuide = isAdmin && (totals.totalAssets === 0 || employeeCount === 0);
+
+  if (!isAdmin) {
+    const pendingReqs = requests.filter((r) => r.status === 'pending');
+    return (
+      <div className="space-y-5">
+        {/* Sade Personel Başlığı */}
+        <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="font-display text-lg font-bold text-zinc-950 dark:text-white tracking-tight">
+              Personel Çalışma Alanı
+            </h2>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+              Zimmetlerinizi inceleyin, yeni talep oluşturun veya arıza bildirimi açın.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('requests')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#059669] hover:bg-[#047857] text-white transition cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Talep Aç
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('maintenance')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-300 border border-amber-500/25 transition cursor-pointer"
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              Arıza Bildir
+            </button>
+            {onOpenQr && (
+              <button
+                type="button"
+                onClick={onOpenQr}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
+              >
+                <QrCode className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
+                QR Tara
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 4 Sade Operasyon Kartı (₺ yok) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            { label: 'Toplam Demirbaş', val: `${totals.totalAssets ?? 0} Adet`, sub: 'Görüntüle →', tab: 'assets', icon: Package, badgeCls: 'bg-emerald-500/15 text-[#059669] dark:text-[#34D399]' },
+            { label: 'Zimmetli Varlık', val: `${totals.assignedCount ?? 0} Adet`, sub: 'Zimmetler →', tab: 'assignments', icon: UserCheck, badgeCls: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400' },
+            { label: 'Bekleyen Talepler', val: `${pendingReqs.length} Adet`, sub: 'Talepler →', tab: 'requests', icon: ClipboardList, badgeCls: 'bg-blue-500/15 text-blue-600 dark:text-blue-400' },
+            { label: 'Aktif Servis', val: `${totals.maintenanceCount ?? 0} Cihaz`, sub: 'Bakım & Arıza →', tab: 'maintenance', icon: Wrench, badgeCls: 'bg-amber-500/15 text-amber-600 dark:text-amber-400' }
+          ].map((k) => {
+            const KIcon = k.icon;
+            return (
+              <button
+                key={k.label}
+                type="button"
+                onClick={() => onNavigate(k.tab)}
+                className="group text-left p-4 rounded-2xl bg-white dark:bg-[#161C24] border border-zinc-200 dark:border-white/10 hover:border-[#059669]/60 transition flex flex-col justify-between gap-2.5 cursor-pointer"
+              >
+                <div className="flex items-center justify-between gap-2 w-full">
+                  <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 truncate">
+                    {k.label}
+                  </span>
+                  <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${k.badgeCls}`}>
+                    <KIcon className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+                <div className="font-display text-xl font-bold text-zinc-950 dark:text-white tabular-nums">
+                  {k.val}
+                </div>
+                <span className="text-[10px] font-semibold text-[#059669] dark:text-[#34D399]">
+                  {k.sub}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 2 Sade Özet Liste */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-zinc-200/80 dark:border-white/10 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-zinc-950 dark:text-white">Bekleyen Talepler</h3>
+              <button onClick={() => onNavigate('requests')} className="text-xs font-semibold text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer">
+                Tümü →
+              </button>
+            </div>
+            <div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
+              {pendingReqs.slice(0, 5).map((r) => (
+                <div key={r.id} className="px-5 py-3 flex items-center justify-between gap-3 text-xs">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-zinc-900 dark:text-zinc-100 truncate">{r.title}</div>
+                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">{r.requester_name} · {r.department}</div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300 shrink-0">
+                    Bekliyor
+                  </span>
+                </div>
+              ))}
+              {pendingReqs.length === 0 && (
+                <div className="p-8 text-center text-xs text-zinc-400">Bekleyen talep bulunmuyor.</div>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-zinc-200/80 dark:border-white/10 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-zinc-950 dark:text-white">Aktif Servis Kayıtları</h3>
+              <button onClick={() => onNavigate('maintenance')} className="text-xs font-semibold text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer">
+                Tümü →
+              </button>
+            </div>
+            <div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
+              {activeMaintenance.slice(0, 5).map((m) => (
+                <div key={m.id} className="px-5 py-3 flex items-center justify-between gap-3 text-xs">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-zinc-900 dark:text-zinc-100 truncate">{m.asset_name}</div>
+                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">{m.issue}</div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300 shrink-0">
+                    Serviste
+                  </span>
+                </div>
+              ))}
+              {activeMaintenance.length === 0 && (
+                <div className="p-8 text-center text-xs text-zinc-400">Aktif servis kaydı bulunmuyor.</div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const setupSteps = [
     {
       title: '1. Kurum & Şubeleri Tanımla',

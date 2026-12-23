@@ -168,11 +168,11 @@ const NAV_PILLARS: NavPillar[] = [
     label: 'Operasyon',
     icon: Truck,
     items: [
-      { id: 'audits', label: 'Fiziksel Sayım', icon: ClipboardList },
+      { id: 'audits', label: 'Fiziksel Sayım', icon: ClipboardList, adminOnly: true },
       { id: 'shipments', label: 'Dağıtım & Kargo', icon: Truck, adminOnly: true },
       { id: 'requests', label: 'Talepler & Onay', icon: Inbox },
       { id: 'maintenance', label: 'Bakım & Servis', icon: Wrench },
-      { id: 'calendar', label: 'Operasyon Takvimi', icon: Calendar }
+      { id: 'calendar', label: 'Operasyon Takvimi', icon: Calendar, adminOnly: true }
     ]
   },
   {
@@ -1307,7 +1307,7 @@ export default function App() {
                 onOpenAsset={setDetailAssetId}
               />
             )}
-            {effectiveTab === 'calendar' && (
+            {effectiveTab === 'calendar' && isAdmin && (
               <CalendarPage
                 assets={assets}
                 licenses={licenses}
@@ -1329,7 +1329,7 @@ export default function App() {
                 onOpenAsset={setDetailAssetId}
               />
             )}
-            {effectiveTab === 'audits' && (
+            {effectiveTab === 'audits' && isAdmin && (
               <AuditsPage
                 isAdmin={isAdmin}
                 settings={settings}
