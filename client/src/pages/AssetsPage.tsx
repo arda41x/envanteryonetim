@@ -687,7 +687,7 @@ export function AssetsPage({
                 })}
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={isAdmin ? 9 : 8} className="py-12 text-center text-xs text-zinc-500">
+                    <td colSpan={isAdmin ? 9 : 7} className="py-12 text-center text-xs text-zinc-500">
                       Kriterlere uygun demirbaş kaydı bulunamadı.
                     </td>
                   </tr>

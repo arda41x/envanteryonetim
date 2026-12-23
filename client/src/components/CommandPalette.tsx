@@ -16,11 +16,13 @@ import { AssetStatusBadge } from './Badge';
 
 export function CommandPalette({
   open,
+  isAdmin = false,
   onClose,
   onNavigate,
   onOpenAsset
 }: {
   open: boolean;
+  isAdmin?: boolean;
   onClose: () => void;
   onNavigate: (tab: string) => void;
   onOpenAsset: (assetId: number) => void;
@@ -65,14 +67,20 @@ export function CommandPalette({
   const quickNav = [
     { id: 'assets', label: 'Demirbaş Listesine Git', icon: Package },
     { id: 'assignments', label: 'Zimmet Yönetimi & Tutanaklar', icon: ClipboardCheck },
-    { id: 'inventory', label: 'Sarf Malzeme & Stok Kontrolü', icon: Boxes },
+    ...(isAdmin ? [{ id: 'inventory', label: 'Sarf Malzeme & Stok Kontrolü', icon: Boxes }] : []),
     { id: 'maintenance', label: 'Bakım & Servis Kayıtları', icon: Wrench },
-    { id: 'reports', label: 'Amortisman & Finans Raporları', icon: Calculator },
-    { id: 'settings', label: 'Kurum Ayarları', icon: Settings }
+    ...(isAdmin
+      ? [
+          { id: 'reports', label: 'Amortisman & Finans Raporları', icon: Calculator },
+          { id: 'settings', label: 'Kurum Ayarları', icon: Settings }
+        ]
+      : [])
   ];
 
   const hasResults =
-    results.assets.length > 0 || results.employees.length > 0 || results.inventory.length > 0;
+    results.assets.length > 0 ||
+    (isAdmin && results.employees.length > 0) ||
+    (isAdmin && results.inventory.length > 0);
 
   return (
     <div
@@ -163,7 +171,7 @@ export function CommandPalette({
                 </div>
               )}
 
-              {results.employees.length > 0 && (
+              {isAdmin && results.employees.length > 0 && (
                 <div>
                   <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                     Personel
@@ -193,7 +201,7 @@ export function CommandPalette({
                 </div>
               )}
 
-              {results.inventory.length > 0 && (
+              {isAdmin && results.inventory.length > 0 && (
                 <div>
                   <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                     Sarf Malzemeler

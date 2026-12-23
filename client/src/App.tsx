@@ -1392,7 +1392,9 @@ export default function App() {
         <footer className="border-t border-zinc-200 dark:border-white/10 bg-white dark:bg-[#0F1419] text-zinc-500 dark:text-zinc-300 px-4 sm:px-6 py-3 text-[11px] no-print">
           <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
             <span>
-              varlıkpro · {assets.length} Demirbaş · {employees.length} Personel · {shipments.filter((s) => s.status === 'in_transit').length} Yoldaki Kargo
+              {isAdmin
+                ? `varlıkpro · ${assets.length} Demirbaş · ${employees.length} Personel · ${shipments.filter((s) => s.status === 'in_transit').length} Yoldaki Kargo`
+                : `varlıkpro · ${assets.length} Demirbaş`}
             </span>
             <div className="flex items-center gap-4">
               <button
@@ -1470,6 +1472,7 @@ export default function App() {
       {/* Overlays */}
       <CommandPalette
         open={cmdOpen}
+        isAdmin={isAdmin}
         onClose={() => setCmdOpen(false)}
         onNavigate={navigateTab}
         onOpenAsset={setDetailAssetId}
