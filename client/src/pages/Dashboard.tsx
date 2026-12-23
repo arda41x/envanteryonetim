@@ -287,7 +287,7 @@ export function Dashboard({
             onClick={() => onNavigate('assets')}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-[#059669] hover:bg-[#047857] text-white transition cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" />
+            {isAdmin ? <Plus className="w-3.5 h-3.5" /> : <Package className="w-3.5 h-3.5" />}
             Demirbaşlar
           </button>
           <button
@@ -324,22 +324,26 @@ export function Dashboard({
             <CalendarClock className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
             Takvim
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('reports')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-            VUK
-          </button>
-          <button
-            type="button"
-            onClick={handleQuickCsvExport}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
-            CSV
-          </button>
+          {isAdmin && (
+            <>
+              <button
+                type="button"
+                onClick={() => onNavigate('reports')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
+                VUK
+              </button>
+              <button
+                type="button"
+                onClick={handleQuickCsvExport}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-white/10 transition cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
+                CSV
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={() => window.print()}
@@ -394,70 +398,114 @@ export function Dashboard({
         </div>
       )}
 
-      {/* ROW 1: 6 MODERN KPI CARDS WITH ICON BADGES & PROGRESS INDICATORS */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
-        {[
-          {
-            label: 'Net Defter Değeri',
-            val: formatTRY(totals.totalBookValue ?? 0),
-            sub: `${totals.totalAssets ?? 0} Varlık`,
-            tab: 'reports',
-            icon: Landmark,
-            badgeCls: 'bg-emerald-500/15 text-[#059669] dark:text-[#34D399]',
-            barCls: 'bg-[#059669]',
-            pct: totals.totalPurchaseValue > 0 ? Math.min(100, Math.round((totals.totalBookValue / totals.totalPurchaseValue) * 100)) : 0
-          },
-          {
-            label: 'Brüt Alım Bedeli',
-            val: formatCompactTRY(totals.totalPurchaseValue ?? 0),
-            sub: selectedBranch === 'all' ? 'Tüm Şubeler' : selectedBranch,
-            tab: 'assets',
-            icon: FileSpreadsheet,
-            badgeCls: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-            barCls: 'bg-blue-500',
-            pct: totals.totalAssets > 0 ? 100 : 0
-          },
-          {
-            label: 'Zimmetli Varlık',
-            val: `${totals.assignedCount ?? 0} Adet`,
-            sub: `%${totals.utilizationRate ?? 0} kullanım`,
-            tab: 'assignments',
-            icon: UserCheck,
-            badgeCls: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
-            barCls: 'bg-cyan-500',
-            pct: totals.utilizationRate ?? 0
-          },
-          {
-            label: 'Depoda Hazır',
-            val: `${totals.availableCount ?? 0} Adet`,
-            sub: 'Teslime hazır',
-            tab: 'assets',
-            icon: Package,
-            badgeCls: 'bg-teal-500/15 text-teal-600 dark:text-teal-400',
-            barCls: 'bg-teal-500',
-            pct: totals.totalAssets > 0 ? Math.round((totals.availableCount / totals.totalAssets) * 100) : 0
-          },
-          {
-            label: 'Aktif Servis',
-            val: `${totals.maintenanceCount ?? 0} Cihaz`,
-            sub: formatTRY(totals.totalMaintenanceCost ?? 0),
-            tab: 'maintenance',
-            icon: Wrench,
-            badgeCls: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-            barCls: 'bg-amber-500',
-            pct: totals.totalAssets > 0 ? Math.round((totals.maintenanceCount / totals.totalAssets) * 100) : 0
-          },
-          {
-            label: 'Kritik Stok',
-            val: `${inventoryStats.lowStockCount ?? 0} Kalem`,
-            sub: `${expiringWarranties.length} garanti uyarısı`,
-            tab: 'inventory',
-            icon: AlertTriangle,
-            badgeCls: (inventoryStats.lowStockCount ?? 0) > 0 ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-zinc-500/15 text-zinc-500 dark:text-zinc-400',
-            barCls: (inventoryStats.lowStockCount ?? 0) > 0 ? 'bg-rose-500' : 'bg-zinc-400',
-            pct: (inventoryStats.lowStockCount ?? 0) > 0 ? 100 : 0
-          }
-        ].map((k) => {
+      {/* ROW 1: KPI CARDS (6 Executive for Admin, 4 Operational without ₺ for Staff) */}
+      <div className={`grid grid-cols-2 gap-3 ${isAdmin ? 'sm:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-4'}`}>
+        {(isAdmin
+          ? [
+              {
+                label: 'Net Defter Değeri',
+                val: formatTRY(totals.totalBookValue ?? 0),
+                sub: `${totals.totalAssets ?? 0} Varlık`,
+                tab: 'reports',
+                icon: Landmark,
+                badgeCls: 'bg-emerald-500/15 text-[#059669] dark:text-[#34D399]',
+                barCls: 'bg-[#059669]',
+                pct: totals.totalPurchaseValue > 0 ? Math.min(100, Math.round((totals.totalBookValue / totals.totalPurchaseValue) * 100)) : 0
+              },
+              {
+                label: 'Brüt Alım Bedeli',
+                val: formatCompactTRY(totals.totalPurchaseValue ?? 0),
+                sub: selectedBranch === 'all' ? 'Tüm Şubeler' : selectedBranch,
+                tab: 'assets',
+                icon: FileSpreadsheet,
+                badgeCls: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
+                barCls: 'bg-blue-500',
+                pct: totals.totalAssets > 0 ? 100 : 0
+              },
+              {
+                label: 'Zimmetli Varlık',
+                val: `${totals.assignedCount ?? 0} Adet`,
+                sub: `%${totals.utilizationRate ?? 0} kullanım`,
+                tab: 'assignments',
+                icon: UserCheck,
+                badgeCls: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
+                barCls: 'bg-cyan-500',
+                pct: totals.utilizationRate ?? 0
+              },
+              {
+                label: 'Depoda Hazır',
+                val: `${totals.availableCount ?? 0} Adet`,
+                sub: 'Teslime hazır',
+                tab: 'assets',
+                icon: Package,
+                badgeCls: 'bg-teal-500/15 text-teal-600 dark:text-teal-400',
+                barCls: 'bg-teal-500',
+                pct: totals.totalAssets > 0 ? Math.round((totals.availableCount / totals.totalAssets) * 100) : 0
+              },
+              {
+                label: 'Aktif Servis',
+                val: `${totals.maintenanceCount ?? 0} Cihaz`,
+                sub: formatTRY(totals.totalMaintenanceCost ?? 0),
+                tab: 'maintenance',
+                icon: Wrench,
+                badgeCls: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+                barCls: 'bg-amber-500',
+                pct: totals.totalAssets > 0 ? Math.round((totals.maintenanceCount / totals.totalAssets) * 100) : 0
+              },
+              {
+                label: 'Kritik Stok',
+                val: `${inventoryStats.lowStockCount ?? 0} Kalem`,
+                sub: `${expiringWarranties.length} garanti uyarısı`,
+                tab: 'inventory',
+                icon: AlertTriangle,
+                badgeCls: (inventoryStats.lowStockCount ?? 0) > 0 ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-zinc-500/15 text-zinc-500 dark:text-zinc-400',
+                barCls: (inventoryStats.lowStockCount ?? 0) > 0 ? 'bg-rose-500' : 'bg-zinc-400',
+                pct: (inventoryStats.lowStockCount ?? 0) > 0 ? 100 : 0
+              }
+            ]
+          : [
+              {
+                label: 'Toplam Demirbaş',
+                val: `${totals.totalAssets ?? 0} Adet`,
+                sub: selectedBranch === 'all' ? 'Tüm Şubeler' : selectedBranch,
+                tab: 'assets',
+                icon: Package,
+                badgeCls: 'bg-emerald-500/15 text-[#059669] dark:text-[#34D399]',
+                barCls: 'bg-[#059669]',
+                pct: totals.totalAssets > 0 ? 100 : 0
+              },
+              {
+                label: 'Zimmetli Varlık',
+                val: `${totals.assignedCount ?? 0} Adet`,
+                sub: `%${totals.utilizationRate ?? 0} kullanım`,
+                tab: 'assignments',
+                icon: UserCheck,
+                badgeCls: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
+                barCls: 'bg-cyan-500',
+                pct: totals.utilizationRate ?? 0
+              },
+              {
+                label: 'Depoda Hazır',
+                val: `${totals.availableCount ?? 0} Adet`,
+                sub: 'Teslime hazır',
+                tab: 'assets',
+                icon: Package,
+                badgeCls: 'bg-teal-500/15 text-teal-600 dark:text-teal-400',
+                barCls: 'bg-teal-500',
+                pct: totals.totalAssets > 0 ? Math.round((totals.availableCount / totals.totalAssets) * 100) : 0
+              },
+              {
+                label: 'Aktif Servis',
+                val: `${totals.maintenanceCount ?? 0} Cihaz`,
+                sub: 'Bakım & onarım',
+                tab: 'maintenance',
+                icon: Wrench,
+                badgeCls: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+                barCls: 'bg-amber-500',
+                pct: totals.totalAssets > 0 ? Math.round((totals.maintenanceCount / totals.totalAssets) * 100) : 0
+              }
+            ]
+        ).map((k) => {
           const KIcon = k.icon;
           return (
             <button

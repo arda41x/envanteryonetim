@@ -265,13 +265,6 @@ export default function App() {
   }
   const [route, setRoute] = useState<RouteState>(() => parseLocation(window.location.pathname));
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [viewAsStaff, setViewAsStaff] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem('vp_view_mode') === 'staff';
-    } catch {
-      return false;
-    }
-  });
   const [authChecked, setAuthChecked] = useState(false);
   const [publicConfig, setPublicConfig] = useState<PublicConfig>({
     demoEnabled: true,
@@ -591,7 +584,6 @@ export default function App() {
         }
         onBack={() => navigatePath('/')}
         onSuccess={(u) => {
-          setViewAsStaff(u.role === 'admin' && sessionStorage.getItem('vp_view_mode') === 'staff');
           setUser(u);
           loadPublicConfig();
           navigatePath('/panel');
@@ -609,8 +601,7 @@ export default function App() {
   }
 
   const activeTab = route.tab;
-  const isRealAdmin = user.role === 'admin';
-  const isAdmin = isRealAdmin && !viewAsStaff;
+  const isAdmin = user.role === 'admin';
   const lowStockCount = dashboard?.inventoryStats.lowStockCount ?? 0;
   const activeMaintCount = dashboard?.totals.maintenanceCount ?? 0;
   const pendingReqCount = requests.filter((r) => r.status === 'pending').length;
@@ -832,7 +823,7 @@ export default function App() {
             )}
           </div>
 
-          <nav className="flex-1 w-full overflow-y-auto overflow-x-hidden flex flex-col justify-evenly gap-1 py-0.5 pr-0.5">
+          <nav className={`flex-1 w-full overflow-y-auto overflow-x-hidden flex flex-col ${isAdmin ? 'justify-evenly gap-1 py-0.5' : 'justify-start gap-2.5 py-2'} pr-0.5`}>
             {visiblePillars.map((pillar, pIdx) => (
               <div key={pillar.id} className="w-full flex flex-col gap-0.5">
                 {pIdx > 0 && <div className="w-full border-t border-zinc-200/70 dark:border-white/10 my-1" />}
@@ -1047,36 +1038,6 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0" data-tour="topbar-tools">
-              {isRealAdmin && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = !viewAsStaff;
-                    setViewAsStaff(next);
-                    try {
-                      if (next) sessionStorage.setItem('vp_view_mode', 'staff');
-                      else sessionStorage.removeItem('vp_view_mode');
-                    } catch {
-                      // ignore
-                    }
-                    if (next) {
-                      navigateTab('dashboard');
-                      notify('info', 'Personel Görünümü Aktif', 'Şu an personelin görebildiği ekranları önizliyorsunuz.');
-                    } else {
-                      notify('success', 'Yönetici Modu Aktif', 'Tüm modül ve yetkilere geri dönüldü.');
-                    }
-                  }}
-                  title={viewAsStaff ? 'Yönetici Moduna Dön' : 'Personel Gözüyle Gör'}
-                  className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${
-                    viewAsStaff
-                      ? 'border-blue-500/40 bg-blue-500/15 text-blue-500 dark:text-blue-300 hover:bg-blue-500/25'
-                      : 'border-zinc-200 dark:border-slate-700 bg-zinc-50 dark:bg-slate-800/80 hover:border-blue-500/50 text-zinc-700 dark:text-slate-200'
-                  }`}
-                >
-                  <Users className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden xl:inline">{viewAsStaff ? 'Yönetici Moduna Dön' : 'Personel Görünümü'}</span>
-                </button>
-              )}
               <button
                 onClick={() => setTourOpen(true)}
               title="Panel Kullanım Kılavuzu"
@@ -1280,26 +1241,9 @@ export default function App() {
           {!isAdmin && (
             <div className="mb-4 px-4 py-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-500 dark:text-blue-300 text-xs flex flex-wrap items-center justify-between gap-2">
               <span>
-                <strong>{isRealAdmin && viewAsStaff ? 'Personel Görünümü (Önizleme):' : 'Personel Yetkisi:'}</strong>{' '}
-                Yalnızca zimmet, demirbaş görüntüleme, fiziksel sayım, talep ve arıza ekranlarına erişebilirsiniz.
+                <strong>Personel Yetkisi:</strong> Yalnızca zimmet, demirbaş görüntüleme, fiziksel sayım, talep ve arıza ekranlarına erişebilirsiniz.
                 Finansal raporlar ve yönetim ayarları gizlenmiştir.
               </span>
-              {isRealAdmin && viewAsStaff && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewAsStaff(false);
-                    try {
-                      sessionStorage.removeItem('vp_view_mode');
-                    } catch {
-                      // ignore
-                    }
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-[11px] transition cursor-pointer shrink-0"
-                >
-                  Yönetici Moduna Dön
-                </button>
-              )}
             </div>
           )}
 
@@ -1339,6 +1283,7 @@ export default function App() {
                 assets={assets}
                 employees={employees}
                 settings={settings}
+                isAdmin={isAdmin}
                 onRefresh={refreshAll}
                 onOpenAsset={setDetailAssetId}
               />

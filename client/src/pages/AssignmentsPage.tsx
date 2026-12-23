@@ -12,6 +12,7 @@ export function AssignmentsPage({
   assets,
   employees,
   settings,
+  isAdmin = false,
   onRefresh,
   onOpenAsset
 }: {
@@ -19,6 +20,7 @@ export function AssignmentsPage({
   assets: Asset[];
   employees: Employee[];
   settings: CompanySettings | null;
+  isAdmin?: boolean;
   onRefresh: () => Promise<void>;
   onOpenAsset: (id: number) => void;
 }) {
@@ -120,13 +122,15 @@ export function AssignmentsPage({
             Aktif personel zimmetleri, iade süreçleri ve resmi teslim tutanakları
           </p>
         </div>
-        <button
-          onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#059669] hover:bg-zinc-800 dark:hover:bg-blue-700 transition cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          Yeni Zimmet Ver
-        </button>
+        {isAdmin && (
+          <button
+            onClick={() => setCreateOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#059669] hover:bg-zinc-800 dark:hover:bg-blue-700 transition cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Yeni Zimmet Ver
+          </button>
+        )}
       </div>
 
       <div className="flex items-center gap-1.5 bg-zinc-100 dark:bg-zinc-900 p-1 rounded-xl w-fit border border-zinc-200/80 dark:border-zinc-800">
@@ -238,7 +242,7 @@ export function AssignmentsPage({
                         <FileText className="w-3.5 h-3.5" />
                         Tutanak
                       </button>
-                      {z.status === 'active' && (
+                      {isAdmin && z.status === 'active' && (
                         <button
                           onClick={() => {
                             setReturnForm({
