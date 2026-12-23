@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Building2,
   Check,
   CheckCircle2,
   Clock,
@@ -12,6 +13,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Users,
   X
 } from 'lucide-react';
 import { api, setAuthToken } from '../api';
@@ -51,11 +53,13 @@ export function AuthPage({
   const [legalDoc, setLegalDoc] = useState<LegalDocType>(null);
 
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
+  const [regRole, setRegRole] = useState<'admin' | 'staff'>('admin');
   const [forgotEmail, setForgotEmail] = useState('');
   const [resetNewPassword, setResetNewPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [regForm, setRegForm] = useState({
     company_name: '',
+    invite_code: '',
     full_name: '',
     email: '',
     phone: '',
@@ -119,7 +123,7 @@ export function AuthPage({
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await api.register({ ...regForm, plan: selectedPlan });
+      const res = await api.register({ ...regForm, role: regRole, plan: selectedPlan });
       startChallenge(res);
       notify('info', 'Doğrulama kodu gönderildi', `${res.email} adresini onaylayarak hesabınızı açın.`);
     } catch (err) {
@@ -174,6 +178,7 @@ export function AuthPage({
 
       const res = await api.verifyOtp({ challengeId: challenge.challengeId, code });
       setAuthToken(res.token);
+      sessionStorage.removeItem('vp_view_mode');
       notify(
         'success',
         challenge.purpose === 'register'
@@ -536,6 +541,44 @@ export function AuthPage({
                       {ac.regSubtitle}
                     </p>
                   </div>
+
+                  {/* Hesap Türü Seçimi (Şirket / Yönetici vs Personel) */}
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Hesap Türü *
+                    </label>
+                    <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 border border-slate-200">
+                      <button
+                        type="button"
+                        onClick={() => setRegRole('admin')}
+                        className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                          regRole === 'admin'
+                            ? 'bg-white text-slate-950 shadow-sm border border-slate-200/80'
+                            : 'text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        <Building2 className="w-3.5 h-3.5 text-[#059669]" />
+                        <span>Şirket / Yönetici</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRegRole('staff')}
+                        className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                          regRole === 'staff'
+                            ? 'bg-white text-slate-950 shadow-sm border border-slate-200/80'
+                            : 'text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        <Users className="w-3.5 h-3.5 text-blue-600" />
+                        <span>Personel</span>
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      {regRole === 'admin'
+                        ? 'Şirket yöneticisi olarak tüm modüllere, raporlara ve ekip yönetimine tam erişim.'
+                        : 'Personel olarak yalnızca zimmet, demirbaş görüntüleme, sayım ve talep/arıza ekranlarına erişim.'}
+                    </p>
+                  </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
                       {ac.fullName}
@@ -548,18 +591,38 @@ export function AuthPage({
                       className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      {ac.companyName}
-                    </label>
-                    <input
-                      required
-                      value={regForm.company_name}
-                      onChange={(e) => setRegForm({ ...regForm, company_name: e.target.value })}
-                      placeholder="Örn: Anadolu Lojistik A.Ş."
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
-                    />
-                  </div>
+                  {regRole === 'admin' ? (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        {ac.companyName}
+                      </label>
+                      <input
+                        required
+                        value={regForm.company_name}
+                        onChange={(e) => setRegForm({ ...regForm, company_name: e.target.value })}
+                        placeholder="Örn: Anadolu Lojistik A.Ş."
+                        className="w-full h-10 px-3 text-sm rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
+                      />
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Şirket Davet Kodu *
+                      </label>
+                      <input
+                        required
+                        value={regForm.invite_code}
+                        onChange={(e) =>
+                          setRegForm({ ...regForm, invite_code: e.target.value.toUpperCase() })
+                        }
+                        placeholder="Örn: VP-7F2A9C"
+                        className="w-full h-10 px-3 text-sm font-mono uppercase tracking-wider rounded-lg bg-white border border-slate-300 text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
+                      />
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        Yöneticinizin Kullanıcılar panelinden paylaştığı davet kodunu girin.
+                      </p>
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -613,7 +676,9 @@ export function AuthPage({
                     </div>
                   </div>
 
-                  {/* Compact Mobile-only Package Selector + Desktop Selected Pill */}
+                  {/* Compact Mobile-only Package Selector + Desktop Selected Pill (Admin only) */}
+                  {regRole === 'admin' && (
+                    <>
                   <div className="lg:hidden pt-1 space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-bold text-slate-800">Paket Seçimi *</label>
@@ -670,6 +735,8 @@ export function AuthPage({
                       ).toLocaleString('tr-TR')}/ay
                     </span>
                   </div>
+                    </>
+                  )}
 
                   <button
                     disabled={loading}
@@ -678,10 +745,12 @@ export function AuthPage({
                   >
                     {loading
                       ? '...'
-                      : `${ac.createBtn} · ${getPlanTier(selectedPlan).name} (₺${(billingCycle === 'yearly'
-                          ? getPlanTier(selectedPlan).yearlyMonthlyPrice
-                          : getPlanTier(selectedPlan).monthlyPrice
-                        ).toLocaleString('tr-TR')}/ay)`}
+                      : regRole === 'staff'
+                        ? 'Personel Hesabı Oluştur'
+                        : `${ac.createBtn} · ${getPlanTier(selectedPlan).name} (₺${(billingCycle === 'yearly'
+                            ? getPlanTier(selectedPlan).yearlyMonthlyPrice
+                            : getPlanTier(selectedPlan).monthlyPrice
+                          ).toLocaleString('tr-TR')}/ay)`}
                     <ArrowRight className="w-4 h-4" />
                   </button>
                   <p className="text-[11px] text-center text-slate-500 leading-relaxed">
@@ -737,7 +806,52 @@ export function AuthPage({
           style={{ backgroundColor: 'var(--vp-accent-soft)' }}
         />
         <div className="relative z-10 flex-1 flex flex-col justify-between">
-        {mode === 'register' && !challenge ? (
+        {mode === 'register' && !challenge && regRole === 'staff' ? (
+          <div className="space-y-6 my-auto">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/25 text-xs font-semibold text-blue-300">
+              <Users className="w-3.5 h-3.5" />
+              Personel Hesabı · Ek Paket Gerekmez
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-2xl font-bold leading-snug text-white">
+                Ekibinizle uyumlu, sade ve yetkili erişim.
+              </h3>
+              <p className="text-sm text-zinc-400 leading-relaxed">
+                Şirket paketi ve faturalandırma yöneticiniz tarafından yönetilir. Personel hesabınızla yalnızca günlük operasyon ekranlarına erişirsiniz.
+              </p>
+            </div>
+            <div className="space-y-3">
+              {[
+                {
+                  title: 'Demirbaş & QR Görüntüleme',
+                  desc: 'Şirket varlıklarını ve QR etiketlerini inceleyebilirsiniz.'
+                },
+                {
+                  title: 'Zimmet & Teslim Takibi',
+                  desc: 'Üzerinizdeki zimmetleri ve teslim durumlarını takip edin.'
+                },
+                {
+                  title: 'Fiziksel Sayım & Talep / Arıza',
+                  desc: 'Sayım oturumlarına katılın, donanım talebi veya arıza kaydı açın.'
+                }
+              ].map((item, idx) => (
+                <div
+                  key={`staff-card-${item.title}`}
+                  style={{
+                    animation: `planCardEnter 0.48s cubic-bezier(0.16, 1, 0.3, 1) ${idx * 110}ms both`
+                  }}
+                  className="p-4 rounded-xl bg-white/[0.04] border border-white/10 space-y-1"
+                >
+                  <div className="text-sm font-semibold text-white flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />
+                    {item.title}
+                  </div>
+                  <p className="text-xs text-zinc-400 pl-6">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : mode === 'register' && !challenge ? (
           <>
             <div className="flex items-center justify-between gap-2">
               <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-300">
@@ -771,14 +885,17 @@ export function AuthPage({
             </div>
 
             <div className="space-y-3 my-auto py-4">
-              {PLAN_TIERS.map((tier) => {
+              {PLAN_TIERS.map((tier, idx) => {
                 const active = selectedPlan === tier.id;
                 const price = billingCycle === 'yearly' ? tier.yearlyMonthlyPrice : tier.monthlyPrice;
                 return (
                   <button
-                    key={tier.id}
+                    key={`${regRole}-${tier.id}`}
                     type="button"
                     onClick={() => setSelectedPlan(tier.id)}
+                    style={{
+                      animation: `planCardEnter 0.5s cubic-bezier(0.16, 1, 0.3, 1) ${idx * 120}ms both`
+                    }}
                     className={`w-full text-left rounded-xl p-4 border transition cursor-pointer ${
                       active
                         ? 'border-[#34D399] bg-[#059669]/15 ring-2 ring-[#34D399]/25'

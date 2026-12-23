@@ -125,10 +125,24 @@ function generateOtpCode() {
   return String(crypto.randomInt(100000, 1000000));
 }
 
+function generateInviteCode() {
+  return `VP-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+}
+
+async function ensureInviteCode() {
+  const s = await getSettingsMap();
+  if (s.staff_invite_code && String(s.staff_invite_code).trim()) {
+    return String(s.staff_invite_code).trim().toUpperCase();
+  }
+  const code = generateInviteCode();
+  await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('staff_invite_code', ?)").run(code);
+  return code;
+}
+
 // ---- AUTHENTICATION (WITH 6-DIGIT EMAIL OTP) ----
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const { full_name, email, password, company_name, title, plan, phone } = req.body;
+    const { full_name, email, password, company_name, title, plan, phone, role, invite_code } = req.body;
     if (!full_name || !email || !password || password.length < 6) {
       return res.status(400).json({ error: 'Ad soyad, geçerli e-posta ve en az 6 karakterli şifre zorunludur.' });
     }
@@ -139,7 +153,22 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(409).json({ error: 'Bu e-posta adresi ile zaten bir hesap kayıtlı.' });
     }
 
-    const company = (company_name || (await getSettingsMap()).company_name || 'VarlıkPro Kurumsal A.Ş.').trim();
+    const chosenRole = role === 'staff' ? 'staff' : 'admin';
+    const settingsMap = await getSettingsMap();
+    if (chosenRole === 'staff') {
+      const expectedCode = await ensureInviteCode();
+      const providedCode = String(invite_code || '').trim().toUpperCase();
+      if (!providedCode || providedCode !== expectedCode) {
+        return res.status(403).json({
+          error: 'Geçersiz veya eksik Şirket Davet Kodu. Lütfen şirket yöneticinizden güncel davet kodunu alın.'
+        });
+      }
+    }
+
+    const company =
+      chosenRole === 'staff'
+        ? (settingsMap.company_name || company_name || 'VarlıkPro Kurumsal A.Ş.').trim()
+        : (company_name || settingsMap.company_name || 'VarlıkPro Kurumsal A.Ş.').trim();
     const challengeId = crypto.randomBytes(24).toString('hex');
     const code = generateOtpCode();
     const now = Date.now();
@@ -151,9 +180,9 @@ app.post('/api/auth/register', async (req, res) => {
       email: cleanEmail,
       phone: cleanPhone,
       password_hash: hashPassword(password),
-      role: 'staff',
+      role: chosenRole,
       company_name: company,
-      title: (title || 'Personel').trim(),
+      title: (title || (chosenRole === 'admin' ? 'Yönetici' : 'Personel')).trim(),
       plan: chosenPlan
     };
 
@@ -275,18 +304,19 @@ app.post('/api/auth/verify-otp', async (req, res) => {
       return res.status(409).json({ error: 'Bu e-posta adresi ile zaten bir hesap kayıtlı.' });
     }
     const existingUsersCount = (await db.prepare('SELECT COUNT(*) AS c FROM users').get()).c;
-    const assignedRole = existingUsersCount === 0 ? 'admin' : 'staff';
+    const assignedRole = payload.role === 'staff' ? 'staff' : 'admin';
     const userPlan = normalizePlan(payload.plan);
     const info = await db
       .prepare('INSERT INTO users (full_name, email, password_hash, role, company_name, title, plan, phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .run(payload.full_name, payload.email, payload.password_hash, assignedRole, payload.company_name, payload.title, userPlan, payload.phone || '');
     userId = Number(info.lastInsertRowid);
-    if (existingUsersCount === 0) {
+    if (existingUsersCount === 0 || assignedRole === 'admin') {
       if (payload.company_name) {
         await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('company_name', ?)").run(payload.company_name);
       }
       await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_name', ?)").run(payload.full_name);
       await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('org_plan', ?)").run(userPlan);
+      await ensureInviteCode();
     }
     await logActivity(
       'auth',
@@ -682,7 +712,21 @@ app.post('/api/upload-document', requireAdmin, async (req, res) => {
 
 // ---- SETTINGS ----
 app.get('/api/settings', async (req, res) => {
-  res.json(await getSettingsMap());
+  const s = await getSettingsMap();
+  const sessionUser = await getSessionUser(req);
+  if (sessionUser?.role === 'admin') {
+    s.staff_invite_code = await ensureInviteCode();
+  } else {
+    delete s.staff_invite_code;
+  }
+  res.json(s);
+});
+
+app.post('/api/settings/regenerate-invite-code', requireAdmin, async (req, res) => {
+  const nextCode = generateInviteCode();
+  await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('staff_invite_code', ?)").run(nextCode);
+  await logActivity('settings_update', 'Davet Kodu', 'Şirket personel davet kodu yenilendi', await getActor(req));
+  res.json({ staff_invite_code: nextCode });
 });
 
 app.put('/api/settings', requireAdmin, async (req, res) => {
@@ -1410,7 +1454,7 @@ app.post('/api/assignments/:id/confirm', async (req, res) => {
 });
 
 // ---- INVENTORY ----
-app.get('/api/inventory', async (req, res) => {
+app.get('/api/inventory', requireAdmin, async (req, res) => {
   const branch = req.query.branch && req.query.branch !== 'all' ? String(req.query.branch) : null;
   const rows = branch
     ? await db.prepare('SELECT * FROM inventory_items WHERE branch = ? ORDER BY (quantity <= min_quantity) DESC, id DESC').all(branch)
@@ -1418,7 +1462,7 @@ app.get('/api/inventory', async (req, res) => {
   res.json(rows);
 });
 
-app.get('/api/inventory/:id/movements', async (req, res) => {
+app.get('/api/inventory/:id/movements', requireAdmin, async (req, res) => {
   res.json(await db.prepare('SELECT * FROM stock_movements WHERE item_id = ? ORDER BY id DESC LIMIT 30').all(Number(req.params.id)));
 });
 
@@ -1748,7 +1792,7 @@ app.post('/api/audits/:id/complete', requireAdmin, async (req, res) => {
 });
 
 // ---- SHIPMENTS / CARGO DISTRIBUTION (DAĞITIM & KARGO) ----
-app.get('/api/shipments', async (req, res) => {
+app.get('/api/shipments', requireAdmin, async (req, res) => {
   const rows = await db
     .prepare(
       `SELECT s.*, a.code AS asset_code, a.name AS asset_name, a.branch AS current_branch
@@ -1887,7 +1931,7 @@ app.post('/api/requests/:id/decide', requireAdmin, async (req, res) => {
 });
 
 // ---- SOFTWARE LICENSES (YAZILIM LİSANSLARI) ----
-app.get('/api/licenses', async (req, res) => {
+app.get('/api/licenses', requireAdmin, async (req, res) => {
   const rows = await db.prepare('SELECT * FROM software_licenses ORDER BY renewal_date ASC').all();
   const now = new Date();
   res.json(rows.map((l) => {
@@ -1942,7 +1986,7 @@ app.delete('/api/licenses/:id', requireAdmin, async (req, res) => {
 });
 
 // ---- SUPPLIERS (TEDARİKÇİLER) ----
-app.get('/api/suppliers', async (req, res) => {
+app.get('/api/suppliers', requireAdmin, async (req, res) => {
   const vendors = await db.prepare('SELECT * FROM suppliers ORDER BY name ASC').all();
   const assetStats = await db.prepare(`
     SELECT supplier, COUNT(*) AS asset_count, COALESCE(SUM(purchase_price), 0) AS total_spend
@@ -2154,7 +2198,7 @@ app.post('/api/restore', requireAdmin, async (req, res) => {
 });
 
 // ---- REPORTS & EXPORTS ----
-app.get('/api/reports/depreciation', async (req, res) => {
+app.get('/api/reports/depreciation', requireAdmin, async (req, res) => {
   const assets = await db.prepare('SELECT * FROM assets ORDER BY purchase_date ASC').all();
   const maintCostMap = await getMaintenanceCostMap();
   res.json(
@@ -2167,7 +2211,7 @@ app.get('/api/reports/depreciation', async (req, res) => {
   );
 });
 
-app.get('/api/logs', async (req, res) => {
+app.get('/api/logs', requireAdmin, async (req, res) => {
   res.json(await db.prepare('SELECT * FROM activity_logs ORDER BY id DESC LIMIT 120').all());
 });
 

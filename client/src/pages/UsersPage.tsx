@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  Copy,
   Inbox,
+  KeyRound,
   Mail,
   Plus,
+  RefreshCw,
   ShieldCheck,
   Trash2,
   UserCheck,
@@ -19,6 +22,8 @@ export function UsersPage({ currentUser }: { currentUser: AuthUser | null }) {
   const [subTab, setSubTab] = useState<'accounts' | 'inquiries'>('accounts');
   const [users, setUsers] = useState<UserAccount[]>([]);
   const [inquiries, setInquiries] = useState<ContactInquiry[]>([]);
+  const [inviteCode, setInviteCode] = useState('');
+  const [regeneratingCode, setRegeneratingCode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState<UserAccount | null>(null);
   const [deleteInquiry, setDeleteInquiry] = useState<ContactInquiry | null>(null);
@@ -36,13 +41,41 @@ export function UsersPage({ currentUser }: { currentUser: AuthUser | null }) {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [uList, cList] = await Promise.all([api.getUsers(), api.getContactInquiries()]);
+      const [uList, cList, set] = await Promise.all([
+        api.getUsers(),
+        api.getContactInquiries(),
+        api.getSettings()
+      ]);
       setUsers(uList);
       setInquiries(cList);
+      setInviteCode(set.staff_invite_code || '');
     } finally {
       setLoading(false);
     }
   }, []);
+
+  async function handleCopyInvite() {
+    if (!inviteCode) return;
+    try {
+      await navigator.clipboard.writeText(inviteCode);
+      notify('success', 'Davet kodu kopyalandı', inviteCode);
+    } catch {
+      notify('info', 'Davet Kodu', inviteCode);
+    }
+  }
+
+  async function handleRegenerateInvite() {
+    setRegeneratingCode(true);
+    try {
+      const res = await api.regenerateInviteCode();
+      setInviteCode(res.staff_invite_code);
+      notify('success', 'Davet kodu yenilendi', `Yeni kod: ${res.staff_invite_code}`);
+    } catch (err) {
+      notify('error', 'Kod yenilenemedi', err instanceof Error ? err.message : undefined);
+    } finally {
+      setRegeneratingCode(false);
+    }
+  }
 
   useEffect(() => {
     loadAll();
@@ -135,6 +168,45 @@ export function UsersPage({ currentUser }: { currentUser: AuthUser | null }) {
           <Plus className="w-3.5 h-3.5" />
           Yeni Kullanıcı Ekle
         </button>
+      </div>
+
+      {/* Şirket Personel Davet Kodu Kartı */}
+      <div className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#161C24] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center shrink-0">
+            <KeyRound className="w-5 h-5 text-blue-500" />
+          </div>
+          <div>
+            <div className="text-xs font-bold text-zinc-950 dark:text-white">
+              Şirket Personel Davet Kodu
+            </div>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Dışarıdan yetkisiz kayıtları önlemek için personel kayıt olurken bu kodu girmelidir.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <code className="px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200 dark:border-white/10 font-mono text-sm font-bold tracking-wider text-zinc-950 dark:text-white select-all">
+            {inviteCode || '—'}
+          </code>
+          <button
+            type="button"
+            onClick={handleCopyInvite}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.04] hover:bg-zinc-100 dark:hover:bg-white/[0.08] text-xs font-semibold text-zinc-700 dark:text-zinc-200 transition cursor-pointer"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            Kopyala
+          </button>
+          <button
+            type="button"
+            disabled={regeneratingCode}
+            onClick={handleRegenerateInvite}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-xs font-semibold text-blue-600 dark:text-blue-300 transition cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${regeneratingCode ? 'animate-spin' : ''}`} />
+            Yenile
+          </button>
+        </div>
       </div>
 
       {/* Sub-navigation tabs */}

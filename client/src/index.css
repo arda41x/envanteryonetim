@@ -377,3 +377,16 @@ html[data-accent]:not([data-accent="emerald"]) .hero-grid-bg {
     display: none !important;
   }
 }
+
+@keyframes planCardEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}

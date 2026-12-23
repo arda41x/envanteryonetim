@@ -63,6 +63,8 @@ export const api = {
     company_name: string;
     phone?: string;
     title?: string;
+    role?: 'admin' | 'staff';
+    invite_code?: string;
     plan?: 'starter' | 'pro' | 'enterprise';
   }) => request<OtpChallengeResponse>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
 
@@ -164,6 +166,8 @@ export const api = {
     request<{ url: string }>('/api/upload', { method: 'POST', body: JSON.stringify({ dataUrl }) }),
 
   getSettings: () => request<CompanySettings>('/api/settings'),
+  regenerateInviteCode: () =>
+    request<{ staff_invite_code: string }>('/api/settings/regenerate-invite-code', { method: 'POST' }),
   updateSettings: (body: Partial<CompanySettings>) =>
     request<CompanySettings>('/api/settings', { method: 'PUT', body: JSON.stringify(body) }),
 

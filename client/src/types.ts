@@ -74,6 +74,7 @@ export interface CompanySettings {
   departments_json?: string;
   categories_json?: string;
   inv_categories_json?: string;
+  staff_invite_code?: string;
 }
 
 export interface Employee {

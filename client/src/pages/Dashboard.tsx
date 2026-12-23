@@ -493,7 +493,8 @@ export function Dashboard({
         })}
       </div>
 
-      {/* ROW 2: 2 SIDE-BY-SIDE CHARTS (BarChart + Trend AreaChart in #059669) */}
+      {/* ROW 2: 2 SIDE-BY-SIDE CHARTS (Admin / Patron only — hidden from Staff) */}
+      {isAdmin && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 hover:border-[#059669]/40 transition p-5">
           <div className="flex items-center justify-between mb-4">
@@ -587,6 +588,7 @@ export function Dashboard({
           </div>
         </div>
       </div>
+      )}
 
       {/* ROW 3: 2 SIDE-BY-SIDE PANELS (Department Breakdown + Actionable Live Feed) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
@@ -597,12 +599,14 @@ export function Dashboard({
               <h3 className="text-sm font-bold text-zinc-950 dark:text-white">Departman Zimmet Dağılımı</h3>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">Birimlere göre aktif varlık değeri</p>
             </div>
+            {isAdmin && (
             <button
               onClick={() => onNavigate('reports')}
               className="text-xs font-semibold text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer"
             >
               Rapor →
             </button>
+            )}
           </div>
           <div className="divide-y divide-zinc-100 dark:divide-white/[0.06] flex-1 flex flex-col">
             {byDepartment.slice(0, 6).map((dept) => {
@@ -622,9 +626,11 @@ export function Dashboard({
                       <div className="h-full rounded-full bg-[#059669]" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
+                  {isAdmin && (
                   <div className="font-bold text-zinc-950 dark:text-zinc-100 tabular-nums shrink-0 w-24 text-right">
                     {formatTRY(Number(dept.value) || 0)}
                   </div>
+                  )}
                 </div>
               );
             })}
