@@ -63,6 +63,14 @@ function verifyPassword(password, stored) {
 async function initSchema() {
   await db.exec('PRAGMA foreign_keys = ON;');
   await db.exec(`
+  CREATE TABLE IF NOT EXISTS companies (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    invite_code TEXT UNIQUE NOT NULL,
+    plan TEXT NOT NULL DEFAULT 'pro',
+    created_at TEXT DEFAULT (datetime('now', 'localtime'))
+  );
+
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     full_name TEXT NOT NULL,
@@ -583,6 +591,36 @@ async function runMigrations() {
     }
     if (!userCols.includes('approval_status')) {
       await db.exec("ALTER TABLE users ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'approved'");
+    }
+    const tenantTables = [
+      'users',
+      'employees',
+      'assets',
+      'assignments',
+      'inventory_items',
+      'maintenance_records',
+      'activity_logs',
+      'suppliers',
+      'software_licenses',
+      'requests',
+      'audit_sessions',
+      'shipments'
+    ];
+    for (const tbl of tenantTables) {
+      const cols = (await db.prepare(`PRAGMA table_info(${tbl})`).all()).map((c) => c.name);
+      if (!cols.includes('company_id')) {
+        await db.exec(`ALTER TABLE ${tbl} ADD COLUMN company_id TEXT NOT NULL DEFAULT 'default'`);
+      }
+    }
+    const defaultCompany = await db.prepare("SELECT id FROM companies WHERE id = 'default'").get();
+    if (!defaultCompany) {
+      const cnameRow = await db.prepare("SELECT value FROM settings WHERE key = 'company_name'").get();
+      const invRow = await db.prepare("SELECT value FROM settings WHERE key = 'staff_invite_code'").get();
+      const planRow = await db.prepare("SELECT value FROM settings WHERE key = 'org_plan'").get();
+      const invCode = invRow?.value || `VP-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+      await db
+        .prepare("INSERT OR IGNORE INTO companies (id, name, invite_code, plan) VALUES ('default', ?, ?, ?)")
+        .run(cnameRow?.value || 'VarlıkPro Kurumsal A.Ş.', invCode, planRow?.value || 'pro');
     }
     await db.prepare("UPDATE settings SET value = 'VarlıkPro Kurumsal A.Ş.' WHERE key = 'company_name' AND value LIKE '%Kuzey Teknoloji%'").run();
     await db.prepare("UPDATE users SET company_name = 'VarlıkPro Kurumsal A.Ş.' WHERE company_name LIKE '%Kuzey Teknoloji%'").run();

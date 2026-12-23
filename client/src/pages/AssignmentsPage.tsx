@@ -116,10 +116,12 @@ export function AssignmentsPage({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-zinc-950 dark:text-zinc-50 tracking-tight">
-            Zimmet Yönetimi
+            {isAdmin ? 'Zimmet Yönetimi' : 'Zimmetlerim'}
           </h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Aktif personel zimmetleri, iade süreçleri ve resmi teslim tutanakları
+            {isAdmin
+              ? 'Aktif personel zimmetleri, iade süreçleri ve resmi teslim tutanakları'
+              : 'Üzerinize zimmetlenmiş demirbaşlar, dijital imza onayı ve tutanaklarınız'}
           </p>
         </div>
         {isAdmin && (

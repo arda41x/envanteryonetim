@@ -165,8 +165,8 @@ export function Dashboard({
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             { label: 'Toplam Demirbaş', val: `${totals.totalAssets ?? 0} Adet`, sub: 'Görüntüle →', tab: 'assets', icon: Package, badgeCls: 'bg-emerald-500/15 text-[#059669] dark:text-[#34D399]' },
-            { label: 'Zimmetli Varlık', val: `${totals.assignedCount ?? 0} Adet`, sub: 'Zimmetler →', tab: 'assignments', icon: UserCheck, badgeCls: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400' },
-            { label: 'Bekleyen Talepler', val: `${pendingReqs.length} Adet`, sub: 'Talepler →', tab: 'requests', icon: ClipboardList, badgeCls: 'bg-blue-500/15 text-blue-600 dark:text-blue-400' },
+            { label: 'Zimmetlerim', val: `${assignments.filter((a) => a.status === 'active').length} Adet`, sub: 'Zimmetlerim →', tab: 'assignments', icon: UserCheck, badgeCls: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400' },
+            { label: 'Bekleyen Taleplerim', val: `${pendingReqs.length} Adet`, sub: 'Taleplerim →', tab: 'requests', icon: ClipboardList, badgeCls: 'bg-blue-500/15 text-blue-600 dark:text-blue-400' },
             { label: 'Aktif Servis', val: `${totals.maintenanceCount ?? 0} Cihaz`, sub: 'Bakım & Arıza →', tab: 'maintenance', icon: Wrench, badgeCls: 'bg-amber-500/15 text-amber-600 dark:text-amber-400' }
           ].map((k) => {
             const KIcon = k.icon;
@@ -200,7 +200,7 @@ export function Dashboard({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="bg-white dark:bg-[#161C24] rounded-2xl border border-zinc-200 dark:border-white/10 overflow-hidden">
             <div className="px-5 py-3.5 border-b border-zinc-200/80 dark:border-white/10 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-zinc-950 dark:text-white">Bekleyen Talepler</h3>
+              <h3 className="text-sm font-bold text-zinc-950 dark:text-white">Bekleyen Taleplerim</h3>
               <button onClick={() => onNavigate('requests')} className="text-xs font-semibold text-[#059669] dark:text-[#34D399] hover:underline cursor-pointer">
                 Tümü →
               </button>

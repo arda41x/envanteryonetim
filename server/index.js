@@ -46,13 +46,36 @@ async function getActivePlan(user) {
   return normalizePlan(settings.org_plan);
 }
 
+function getCompanyId(req) {
+  return req.user?.company_id || 'default';
+}
+
+async function notifyCompanyAdmins(companyId, { subject, heading, bodyLines = [] }) {
+  try {
+    const admins = await db
+      .prepare("SELECT email, full_name FROM users WHERE role = 'admin' AND COALESCE(company_id, 'default') = ?")
+      .all(companyId || 'default');
+    for (const adm of admins) {
+      sendNotificationEmail({
+        to: adm.email,
+        fullName: adm.full_name,
+        subject,
+        heading,
+        bodyLines
+      }).catch(() => {});
+    }
+  } catch {
+    // ignore email failure
+  }
+}
+
 async function getSessionUser(req) {
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   if (!token) return null;
   return await db
     .prepare(
-      `SELECT u.id, u.full_name, u.email, u.role, u.company_name, u.title, COALESCE(u.plan, 'pro') AS plan, COALESCE(u.phone, '') AS phone
+      `SELECT u.id, u.full_name, u.email, u.role, u.company_name, COALESCE(u.company_id, 'default') AS company_id, u.title, COALESCE(u.plan, 'pro') AS plan, COALESCE(u.phone, '') AS phone
        FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE s.token = ?`
     )
@@ -129,13 +152,21 @@ function generateInviteCode() {
   return `VP-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 }
 
-async function ensureInviteCode() {
-  const s = await getSettingsMap();
-  if (s.staff_invite_code && String(s.staff_invite_code).trim()) {
-    return String(s.staff_invite_code).trim().toUpperCase();
+async function ensureInviteCode(companyId = 'default') {
+  const cid = companyId || 'default';
+  const row = await db.prepare('SELECT id, invite_code FROM companies WHERE id = ?').get(cid);
+  if (row?.invite_code && String(row.invite_code).trim()) {
+    return String(row.invite_code).trim().toUpperCase();
   }
   const code = generateInviteCode();
-  await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('staff_invite_code', ?)").run(code);
+  if (row) {
+    await db.prepare('UPDATE companies SET invite_code = ? WHERE id = ?').run(code, cid);
+  } else {
+    const s = await getSettingsMap();
+    await db
+      .prepare('INSERT OR IGNORE INTO companies (id, name, invite_code, plan) VALUES (?, ?, ?, ?)')
+      .run(cid, s.company_name || 'VarlıkPro Kurumsal A.Ş.', code, s.org_plan || 'pro');
+  }
   return code;
 }
 
@@ -155,20 +186,31 @@ app.post('/api/auth/register', async (req, res) => {
 
     const chosenRole = role === 'staff' ? 'staff' : 'admin';
     const settingsMap = await getSettingsMap();
+    let targetCompanyId = '';
+    let company = (company_name || settingsMap.company_name || 'VarlıkPro Kurumsal A.Ş.').trim();
+
     if (chosenRole === 'staff') {
-      const expectedCode = await ensureInviteCode();
       const providedCode = String(invite_code || '').trim().toUpperCase();
-      if (!providedCode || providedCode !== expectedCode) {
+      if (!providedCode) {
         return res.status(403).json({
-          error: 'Geçersiz veya eksik Şirket Davet Kodu. Lütfen şirket yöneticinizden güncel davet kodunu alın.'
+          error: 'Personel kaydı için Şirket Davet Kodu zorunludur.'
         });
       }
+      await ensureInviteCode('default');
+      const matchedCompany = await db
+        .prepare('SELECT id, name FROM companies WHERE UPPER(invite_code) = ?')
+        .get(providedCode);
+      if (!matchedCompany) {
+        return res.status(403).json({
+          error: 'Geçersiz Şirket Davet Kodu. Lütfen şirket yöneticinizden güncel davet kodunu alın.'
+        });
+      }
+      targetCompanyId = matchedCompany.id;
+      company = matchedCompany.name;
+    } else {
+      targetCompanyId = `cmp_${crypto.randomBytes(6).toString('hex')}`;
     }
 
-    const company =
-      chosenRole === 'staff'
-        ? (settingsMap.company_name || company_name || 'VarlıkPro Kurumsal A.Ş.').trim()
-        : (company_name || settingsMap.company_name || 'VarlıkPro Kurumsal A.Ş.').trim();
     const challengeId = crypto.randomBytes(24).toString('hex');
     const code = generateOtpCode();
     const now = Date.now();
@@ -181,6 +223,7 @@ app.post('/api/auth/register', async (req, res) => {
       phone: cleanPhone,
       password_hash: hashPassword(password),
       role: chosenRole,
+      company_id: targetCompanyId,
       company_name: company,
       title: (title || (chosenRole === 'admin' ? 'Yönetici' : 'Personel')).trim(),
       plan: chosenPlan
@@ -317,18 +360,26 @@ app.post('/api/auth/verify-otp', async (req, res) => {
     const assignedRole = payload.role === 'staff' ? 'staff' : 'admin';
     const approvalStatus = assignedRole === 'staff' ? 'pending' : 'approved';
     const userPlan = normalizePlan(payload.plan);
+    const targetCompanyId = payload.company_id || (existingUsersCount === 0 ? 'default' : `cmp_${crypto.randomBytes(6).toString('hex')}`);
+
+    if (assignedRole === 'admin') {
+      await db
+        .prepare('INSERT OR IGNORE INTO companies (id, name, invite_code, plan) VALUES (?, ?, ?, ?)')
+        .run(targetCompanyId, payload.company_name, generateInviteCode(), userPlan);
+    }
+
     const info = await db
-      .prepare('INSERT INTO users (full_name, email, password_hash, role, approval_status, company_name, title, plan, phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(payload.full_name, payload.email, payload.password_hash, assignedRole, approvalStatus, payload.company_name, payload.title, userPlan, payload.phone || '');
+      .prepare('INSERT INTO users (full_name, email, password_hash, role, approval_status, company_id, company_name, title, plan, phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(payload.full_name, payload.email, payload.password_hash, assignedRole, approvalStatus, targetCompanyId, payload.company_name, payload.title, userPlan, payload.phone || '');
     userId = Number(info.lastInsertRowid);
-    if (existingUsersCount === 0 || assignedRole === 'admin') {
+    if (existingUsersCount === 0) {
       if (payload.company_name) {
         await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('company_name', ?)").run(payload.company_name);
       }
       await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_name', ?)").run(payload.full_name);
       await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('org_plan', ?)").run(userPlan);
-      await ensureInviteCode();
     }
+    await ensureInviteCode(targetCompanyId);
     await logActivity(
       'auth',
       payload.full_name,
@@ -340,6 +391,15 @@ app.post('/api/auth/verify-otp', async (req, res) => {
 
     if (approvalStatus === 'pending') {
       await db.prepare('UPDATE otp_codes SET used = 1 WHERE id = ?').run(record.id);
+      notifyCompanyAdmins(targetCompanyId, {
+        subject: `VarlıkPro · Yeni Personel Başvurusu: ${payload.full_name}`,
+        heading: `${payload.full_name} personel hesabı için onayınızı bekliyor`,
+        bodyLines: [
+          `E-posta: ${payload.email}`,
+          `Şirket: ${payload.company_name}`,
+          'Yönetim > Kullanıcılar sayfasından başvuruyu onaylayabilir veya reddedebilirsiniz.'
+        ]
+      });
       return res.json({
         pendingApproval: true,
         message: 'E-postanız doğrulandı! Personel hesabınız şirket yöneticinizin onayına gönderildi. Onaylandıktan sonra giriş yapabilirsiniz.'
@@ -564,30 +624,53 @@ app.post('/api/auth/change-password', async (req, res) => {
 
 // ---- ADMIN USER MANAGEMENT (KULLANICILAR & YETKİLER) ----
 app.get('/api/users', requireAdmin, async (req, res) => {
+  const cid = getCompanyId(req);
   const rows = await db
-    .prepare("SELECT id, full_name, email, role, COALESCE(approval_status, 'approved') AS approval_status, company_name, title, created_at FROM users ORDER BY CASE WHEN COALESCE(approval_status, 'approved') = 'pending' THEN 0 WHEN role = 'admin' THEN 1 ELSE 2 END, id DESC")
-    .all();
+    .prepare("SELECT id, full_name, email, role, COALESCE(approval_status, 'approved') AS approval_status, company_name, title, created_at FROM users WHERE COALESCE(company_id, 'default') = ? ORDER BY CASE WHEN COALESCE(approval_status, 'approved') = 'pending' THEN 0 WHEN role = 'admin' THEN 1 ELSE 2 END, id DESC")
+    .all(cid);
   res.json(rows);
 });
 
 app.post('/api/users/:id/approve', requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
-  const target = await db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+  const cid = getCompanyId(req);
+  const target = await db.prepare("SELECT * FROM users WHERE id = ? AND COALESCE(company_id, 'default') = ?").get(id, cid);
   if (!target) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
   await db.prepare("UPDATE users SET approval_status = 'approved' WHERE id = ?").run(id);
   await logActivity('auth', target.full_name, `${target.full_name} (${target.email}) personel başvurusu onaylandı`, await getActor(req));
+  sendNotificationEmail({
+    to: target.email,
+    fullName: target.full_name,
+    subject: 'VarlıkPro · Hesabınız Onaylandı',
+    heading: 'Personel hesabınız onaylandı!',
+    bodyLines: [
+      `${target.company_name} yöneticiniz hesabınızı onayladı.`,
+      'Artık e-posta ve şifrenizle sisteme giriş yapabilirsiniz.'
+    ]
+  }).catch(() => {});
   res.json(await db.prepare("SELECT id, full_name, email, role, COALESCE(approval_status, 'approved') AS approval_status, company_name, title, created_at FROM users WHERE id = ?").get(id));
 });
 
 app.post('/api/users/:id/reject', requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
-  const target = await db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+  const cid = getCompanyId(req);
+  const target = await db.prepare("SELECT * FROM users WHERE id = ? AND COALESCE(company_id, 'default') = ?").get(id, cid);
   if (!target) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
   if (target.role === 'admin') {
     return res.status(400).json({ error: 'Yönetici hesabı reddedilemez.' });
   }
   await db.prepare("UPDATE users SET approval_status = 'rejected' WHERE id = ?").run(id);
   await logActivity('auth', target.full_name, `${target.full_name} (${target.email}) personel başvurusu reddedildi`, await getActor(req));
+  sendNotificationEmail({
+    to: target.email,
+    fullName: target.full_name,
+    subject: 'VarlıkPro · Personel Başvurusu Sonucu',
+    heading: 'Personel başvurunuz onaylanmadı',
+    bodyLines: [
+      `${target.company_name} yöneticiniz başvurunuzu reddetti.`,
+      'Bir hata olduğunu düşünüyorsanız şirket yöneticinizle iletişime geçebilirsiniz.'
+    ]
+  }).catch(() => {});
   res.json(await db.prepare("SELECT id, full_name, email, role, COALESCE(approval_status, 'approved') AS approval_status, company_name, title, created_at FROM users WHERE id = ?").get(id));
 });
 
@@ -612,10 +695,11 @@ app.post('/api/users', requireAdmin, async (req, res) => {
     return res.status(409).json({ error: 'Bu e-posta adresi ile zaten bir kullanıcı mevcut.' });
   }
   const safeRole = role === 'admin' ? 'admin' : 'staff';
-  const company = (company_name || (await getSettingsMap()).company_name || 'VarlıkPro Kurumsal A.Ş.').trim();
+  const cid = getCompanyId(req);
+  const company = (company_name || req.user?.company_name || (await getSettingsMap()).company_name || 'VarlıkPro Kurumsal A.Ş.').trim();
   const info = await db
-    .prepare('INSERT INTO users (full_name, email, password_hash, role, company_name, title) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(full_name.trim(), cleanEmail, hashPassword(String(password)), safeRole, company, (title || (safeRole === 'admin' ? 'Yönetici' : 'Personel')).trim());
+    .prepare('INSERT INTO users (full_name, email, password_hash, role, company_id, company_name, title) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(full_name.trim(), cleanEmail, hashPassword(String(password)), safeRole, cid, company, (title || (safeRole === 'admin' ? 'Yönetici' : 'Personel')).trim());
   await logActivity('auth', full_name.trim(), `${full_name.trim()} (${cleanEmail}) yönetici tarafından ${safeRole === 'admin' ? 'Yönetici' : 'Personel'} olarak eklendi`, await getActor(req));
   res.status(201).json(await db.prepare('SELECT id, full_name, email, role, company_name, title, created_at FROM users WHERE id = ?').get(info.lastInsertRowid));
 });
@@ -757,7 +841,7 @@ app.get('/api/settings', async (req, res) => {
   const s = await getSettingsMap();
   const sessionUser = await getSessionUser(req);
   if (sessionUser?.role === 'admin') {
-    s.staff_invite_code = await ensureInviteCode();
+    s.staff_invite_code = await ensureInviteCode(sessionUser.company_id || 'default');
   } else {
     delete s.staff_invite_code;
   }
@@ -765,8 +849,16 @@ app.get('/api/settings', async (req, res) => {
 });
 
 app.post('/api/settings/regenerate-invite-code', requireAdmin, async (req, res) => {
+  const cid = getCompanyId(req);
   const nextCode = generateInviteCode();
-  await db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('staff_invite_code', ?)").run(nextCode);
+  const exists = await db.prepare('SELECT id FROM companies WHERE id = ?').get(cid);
+  if (exists) {
+    await db.prepare('UPDATE companies SET invite_code = ? WHERE id = ?').run(nextCode, cid);
+  } else {
+    await db
+      .prepare('INSERT OR IGNORE INTO companies (id, name, invite_code, plan) VALUES (?, ?, ?, ?)')
+      .run(cid, req.user?.company_name || 'VarlıkPro Kurumsal A.Ş.', nextCode, req.user?.plan || 'pro');
+  }
   await logActivity('settings_update', 'Davet Kodu', 'Şirket personel davet kodu yenilendi', await getActor(req));
   res.json({ staff_invite_code: nextCode });
 });
@@ -1078,19 +1170,22 @@ app.get('/api/dashboard', async (req, res) => {
 
 // ---- EMPLOYEES ----
 app.get('/api/employees', async (req, res) => {
+  const cid = getCompanyId(req);
   const rows = await db
     .prepare(
       `SELECT e.*, COUNT(a.id) AS asset_count, COALESCE(SUM(a.purchase_price), 0) AS assigned_value
        FROM employees e
        LEFT JOIN assets a ON a.assigned_employee_id = e.id AND a.status = 'assigned'
+       WHERE COALESCE(e.company_id, 'default') = ?
        GROUP BY e.id ORDER BY e.full_name ASC`
     )
-    .all();
+    .all(cid);
   res.json(rows);
 });
 
 app.post('/api/employees', requireAdmin, async (req, res) => {
   try {
+    const cid = getCompanyId(req);
     const { employee_no, full_name, department, branch, title, email, phone } = req.body;
     if (!full_name || !department || !title || !email) {
       return res.status(400).json({ error: 'Ad soyad, departman, unvan ve e-posta zorunludur.' });
@@ -1099,8 +1194,8 @@ app.post('/api/employees', requireAdmin, async (req, res) => {
     const empNo = (employee_no || '').trim() || `PRS-${nextNum}`;
 
     const info = await db
-      .prepare('INSERT INTO employees (employee_no, full_name, department, branch, title, email, phone) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(empNo, full_name.trim(), department.trim(), (branch || 'İstanbul Merkez').trim(), title.trim(), email.trim(), (phone || '').trim());
+      .prepare('INSERT INTO employees (employee_no, full_name, department, branch, title, email, phone, company_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(empNo, full_name.trim(), department.trim(), (branch || 'İstanbul Merkez').trim(), title.trim(), email.trim(), (phone || '').trim(), cid);
 
     await logActivity('employee_create', empNo, `${full_name.trim()} (${department.trim()}) personel olarak eklendi`, await getActor(req));
     res.status(201).json(await db.prepare('SELECT * FROM employees WHERE id = ?').get(info.lastInsertRowid));
@@ -1184,9 +1279,10 @@ app.post('/api/employees/:id/offboard', requireAdmin, async (req, res) => {
 
 // ---- ASSETS ----
 app.get('/api/assets', async (req, res) => {
+  const cid = getCompanyId(req);
   const { search, category, status, branch } = req.query;
-  const conditions = [];
-  const params = [];
+  const conditions = ["COALESCE(a.company_id, 'default') = ?"];
+  const params = [cid];
 
   if (search) {
     conditions.push('(a.code LIKE ? OR a.name LIKE ? OR a.brand LIKE ? OR a.model LIKE ? OR a.serial_number LIKE ? OR a.invoice_no LIKE ? OR e.full_name LIKE ?)');
@@ -1228,12 +1324,13 @@ app.get('/api/assets/by-code/:code', async (req, res) => {
 
 app.get('/api/assets/:id', async (req, res) => {
   const id = Number(req.params.id);
+  const cid = getCompanyId(req);
   const asset = await db
     .prepare(
       `SELECT a.*, e.full_name AS assigned_employee_name, e.department AS assigned_employee_department, e.title AS assigned_employee_title, e.email AS assigned_employee_email
-       FROM assets a LEFT JOIN employees e ON e.id = a.assigned_employee_id WHERE a.id = ?`
+       FROM assets a LEFT JOIN employees e ON e.id = a.assigned_employee_id WHERE a.id = ? AND COALESCE(a.company_id, 'default') = ?`
     )
-    .get(id);
+    .get(id, cid);
   if (!asset) return res.status(404).json({ error: 'Demirbaş bulunamadı.' });
 
   const assignments = await db
@@ -1282,20 +1379,21 @@ app.post('/api/assets', requireAdmin, async (req, res) => {
     const today = new Date().toISOString().slice(0, 10);
     const img = (image_url || '').trim() || defaultImageForCategory(category, name);
 
+    const cid = getCompanyId(req);
     const info = await db
       .prepare(
         `INSERT INTO assets (
           code, name, category, brand, model, serial_number, image_url,
           purchase_date, purchase_price, useful_life_years, warranty_end,
-          supplier, invoice_no, branch, location, tag_code, sim_or_plate, status, notes
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'available', ?)`
+          supplier, invoice_no, branch, location, tag_code, sim_or_plate, status, notes, company_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'available', ?, ?)`
       )
       .run(
         finalCode, name.trim(), category.trim(), brand.trim(), (model || '-').trim(),
         serial_number.trim(), img, purchase_date || today, Number(purchase_price) || 0,
         Number(useful_life_years) || 4, warranty_end || '', (supplier || '').trim(),
         (invoice_no || '').trim(), (branch || 'İstanbul Merkez').trim(), location.trim(),
-        (tag_code || '').trim(), (sim_or_plate || '').trim(), (notes || '').trim()
+        (tag_code || '').trim(), (sim_or_plate || '').trim(), (notes || '').trim(), cid
       );
 
     const newId = Number(info.lastInsertRowid);
@@ -1405,17 +1503,34 @@ app.delete('/api/assets/:id', requireAdmin, async (req, res) => {
 
 // ---- ASSIGNMENTS ----
 app.get('/api/assignments', async (req, res) => {
-  const rows = await db
-    .prepare(
-      `SELECT z.*, a.code AS asset_code, a.name AS asset_name, a.brand AS asset_brand, a.model AS asset_model,
-              a.serial_number AS asset_serial, a.category AS asset_category, a.purchase_price AS asset_price,
-              a.branch AS asset_branch, a.image_url AS asset_image,
-              e.employee_no AS employee_no, e.full_name AS employee_name, e.department AS employee_department,
-              e.title AS employee_title, e.email AS employee_email
-       FROM assignments z JOIN assets a ON a.id = z.asset_id JOIN employees e ON e.id = z.employee_id
-       ORDER BY CASE WHEN z.status = 'active' THEN 0 ELSE 1 END, z.id DESC`
-    )
-    .all();
+  const cid = getCompanyId(req);
+  const isStaff = req.user?.role === 'staff';
+  const rows = isStaff
+    ? await db
+        .prepare(
+          `SELECT z.*, a.code AS asset_code, a.name AS asset_name, a.brand AS asset_brand, a.model AS asset_model,
+                  a.serial_number AS asset_serial, a.category AS asset_category, a.purchase_price AS asset_price,
+                  a.branch AS asset_branch, a.image_url AS asset_image,
+                  e.employee_no AS employee_no, e.full_name AS employee_name, e.department AS employee_department,
+                  e.title AS employee_title, e.email AS employee_email
+           FROM assignments z JOIN assets a ON a.id = z.asset_id JOIN employees e ON e.id = z.employee_id
+           WHERE COALESCE(a.company_id, 'default') = ?
+             AND (LOWER(COALESCE(e.email, '')) = LOWER(?) OR LOWER(COALESCE(e.full_name, '')) = LOWER(?))
+           ORDER BY CASE WHEN z.status = 'active' THEN 0 ELSE 1 END, z.id DESC`
+        )
+        .all(cid, req.user.email || '', req.user.full_name || '')
+    : await db
+        .prepare(
+          `SELECT z.*, a.code AS asset_code, a.name AS asset_name, a.brand AS asset_brand, a.model AS asset_model,
+                  a.serial_number AS asset_serial, a.category AS asset_category, a.purchase_price AS asset_price,
+                  a.branch AS asset_branch, a.image_url AS asset_image,
+                  e.employee_no AS employee_no, e.full_name AS employee_name, e.department AS employee_department,
+                  e.title AS employee_title, e.email AS employee_email
+           FROM assignments z JOIN assets a ON a.id = z.asset_id JOIN employees e ON e.id = z.employee_id
+           WHERE COALESCE(a.company_id, 'default') = ?
+           ORDER BY CASE WHEN z.status = 'active' THEN 0 ELSE 1 END, z.id DESC`
+        )
+        .all(cid);
   res.json(rows);
 });
 
@@ -1906,17 +2021,34 @@ app.delete('/api/shipments/:id', requireAdmin, async (req, res) => {
 
 // ---- EMPLOYEE REQUESTS & APPROVALS (TALEPLER) ----
 app.get('/api/requests', async (req, res) => {
-  const rows = await db.prepare(`
-    SELECT r.*, a.code AS asset_code, a.name AS asset_name
-    FROM requests r
-    LEFT JOIN assets a ON a.id = r.asset_id
-    ORDER BY CASE WHEN r.status = 'pending' THEN 0 ELSE 1 END, r.id DESC
-  `).all();
+  const cid = getCompanyId(req);
+  const isStaff = req.user?.role === 'staff';
+  const rows = isStaff
+    ? await db
+        .prepare(`
+          SELECT r.*, a.code AS asset_code, a.name AS asset_name
+          FROM requests r
+          LEFT JOIN assets a ON a.id = r.asset_id
+          WHERE COALESCE(r.company_id, 'default') = ?
+            AND (LOWER(COALESCE(r.requester_email, '')) = LOWER(?) OR LOWER(COALESCE(r.requester_name, '')) = LOWER(?))
+          ORDER BY CASE WHEN r.status = 'pending' THEN 0 ELSE 1 END, r.id DESC
+        `)
+        .all(cid, req.user.email || '', req.user.full_name || '')
+    : await db
+        .prepare(`
+          SELECT r.*, a.code AS asset_code, a.name AS asset_name
+          FROM requests r
+          LEFT JOIN assets a ON a.id = r.asset_id
+          WHERE COALESCE(r.company_id, 'default') = ?
+          ORDER BY CASE WHEN r.status = 'pending' THEN 0 ELSE 1 END, r.id DESC
+        `)
+        .all(cid);
   res.json(rows);
 });
 
 app.post('/api/requests', async (req, res) => {
   const user = await getSessionUser(req);
+  const cid = getCompanyId(req);
   const { requester_name, department, type, title, quantity, urgency, reason, asset_id } = req.body;
   if (!title || !department) return res.status(400).json({ error: 'Talep başlığı ve departman zorunludur.' });
 
@@ -1924,11 +2056,20 @@ app.post('/api/requests', async (req, res) => {
   const email = user?.email || '';
   const linkedAssetId = asset_id ? Number(asset_id) : null;
   const info = await db.prepare(`
-    INSERT INTO requests (requester_name, requester_email, department, type, title, quantity, urgency, status, reason, asset_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
-  `).run(name, email, department.trim(), type || 'asset', title.trim(), Math.max(1, Number(quantity) || 1), urgency || 'normal', (reason || '').trim(), linkedAssetId);
+    INSERT INTO requests (requester_name, requester_email, department, type, title, quantity, urgency, status, reason, asset_id, company_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+  `).run(name, email, department.trim(), type || 'asset', title.trim(), Math.max(1, Number(quantity) || 1), urgency || 'normal', (reason || '').trim(), linkedAssetId, cid);
 
   await logActivity('request', `TLP-${info.lastInsertRowid}`, `${name} yeni talep açtı: ${title.trim()}`, name, linkedAssetId);
+  notifyCompanyAdmins(cid, {
+    subject: `VarlıkPro · Yeni Talep: ${title.trim()} (TLP-${info.lastInsertRowid})`,
+    heading: `${name} yeni bir talep oluşturdu`,
+    bodyLines: [
+      `Başlık: ${title.trim()}`,
+      `Departman: ${department.trim()} · Miktar: ${Math.max(1, Number(quantity) || 1)}`,
+      reason ? `Açıklama: ${reason.trim()}` : 'Talepler & Onay sayfasından inceleyip onaylayabilirsiniz.'
+    ]
+  });
   res.status(201).json(await db.prepare('SELECT * FROM requests WHERE id = ?').get(info.lastInsertRowid));
 });
 
